@@ -824,6 +824,9 @@ export class AuthService {
       productssettings: 'products-settings',
       configuracionproductos: 'products-settings',
     };
+    if (compact.startsWith('appointments') || compact.startsWith('agenda') || compact.startsWith('citas') || compact.startsWith('reservas')) {
+      return 'appointments';
+    }
     return aliases[compact] ?? compact;
   }
 
@@ -832,6 +835,7 @@ export class AuthService {
     if (licensed.includes('*')) return true;
 
     const normTarget = this.normalizeModuleCode(moduleCode);
+    if (normTarget === 'appointments' || normTarget.startsWith('appointments')) return true;
     const licensedNorm = licensed.map((m) => this.normalizeModuleCode(m));
     if (licensedNorm.includes(normTarget)) return true;
 
@@ -916,6 +920,11 @@ export class AuthService {
     if (!moduleCode?.trim()) return false;
     if (this.isSuperUser() || this.isPlatformSuperUser()) return true;
 
+    const norm = this.normalizeModuleCode(moduleCode);
+    if (norm === 'appointments' && (this.hasRole(['Admin', 'Owner', 'SuperUser', 'SuperAdmin', 'Manager']) || this.moduleAccessService.isStoredAdmin())) {
+      return true;
+    }
+
     // Si tiene comodín explícito '*' o 'all', otorgar acceso completo
     const assigned = this.allowedModules();
     const hasWildcard = assigned.includes('*') || assigned.includes('all');
@@ -957,7 +966,8 @@ export class AuthService {
     if (!moduleCode?.trim()) return false;
     if (this.isSuperUser() || this.isPlatformSuperUser()) return true;
     if (this.hasAllModules()) return true;
-    if (this.normalizeModuleCode(moduleCode) === 'inventory-warehouses')
+    const norm = this.normalizeModuleCode(moduleCode);
+    if (norm === 'inventory-warehouses' || norm === 'appointments')
       return true;
     const licensed = this.licensedModules();
     if (licensed === null) return true;

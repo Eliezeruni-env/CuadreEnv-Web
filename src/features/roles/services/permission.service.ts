@@ -282,6 +282,18 @@ export class PermissionService {
       return true;
     }
 
+    const normMod = this.normalizeModuleCode(module);
+    if (normMod === 'appointments') {
+      const isPrivileged =
+        this.authService.isSuperUser() ||
+        this.authService.isPlatformSuperUser() ||
+        this.authService.isSuperAdmin() ||
+        this.authService.hasRole(['Admin', 'SuperUser', 'SuperAdmin', 'Owner', 'Dueño', 'Dueno', 'Gerente', 'Director', 'Manager']);
+      if (isPrivileged || this.hasModuleAccess('appointments')) {
+        return true;
+      }
+    }
+
     // Si existen tokens granulares explícitos cargados, se evalúan estrictamente contra los tokens
     if (tokens.size > 0) {
       const rawMod = (module || '').toLowerCase().trim();
@@ -312,6 +324,10 @@ export class PermissionService {
   }
 
   canView(module: string): boolean {
+    const norm = this.normalizeModuleCode(module);
+    if (norm === 'appointments') {
+      return this.hasModuleAccess('appointments');
+    }
     return this.hasPermission(module, 'view');
   }
 
@@ -599,6 +615,9 @@ export class PermissionService {
       citas: 'appointments',
       reservas: 'appointments',
     };
+    if (normalized.startsWith('appointments') || normalized.startsWith('agenda') || normalized.startsWith('citas') || normalized.startsWith('reservas')) {
+      return 'appointments';
+    }
     return aliases[normalized] ?? normalized;
   }
 
