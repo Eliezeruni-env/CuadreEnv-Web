@@ -508,6 +508,21 @@ export class BillingService {
     }
 
     const voucherInfo = this.mapBackendVoucherToFrontend(s.voucherType ?? s.VoucherType, s.voucherTypeId);
+    const isCreditSale =
+      s.paymentType === 1 ||
+      String(s.paymentType || '').toUpperCase() === 'CREDIT' ||
+      s.billingTypeId === 2;
+    const statusStr = String(s.status || '').toUpperCase();
+    const isCancelledSale =
+      s.status === 4 ||
+      statusStr === 'CANCELLED' ||
+      s.isCancelled === true ||
+      (typeof s.notes === 'string' && s.notes.includes('DEVUELTA'));
+    const isPartialOrPending =
+      s.status === 2 ||
+      statusStr === 'PARTIAL' ||
+      statusStr === 'PENDING' ||
+      s.statusId === 2;
 
     return {
       id: s.id,
@@ -516,13 +531,13 @@ export class BillingService {
       clientId: s.customerId || s.clientId || 0,
       clientName: s.customerName || s.clientName || s.fiscalBusinessName || `Cliente #${s.customerId || s.clientId || ''}`,
       clientRnc: s.customerRnc || s.fiscalRnc || s.clientRnc || '',
-      billingTypeId: s.paymentType === 1 || s.billingTypeId === 2 ? 2 : 1,
-      billingTypeName: s.billingTypeName || (s.paymentType === 1 || s.billingTypeId === 2 ? 'Crédito' : 'Contado'),
+      billingTypeId: isCreditSale ? 2 : 1,
+      billingTypeName: s.billingTypeName || (isCreditSale ? 'Crédito' : 'Contado'),
       voucherTypeId: voucherInfo.id,
       voucherTypeName: s.voucherTypeName || voucherInfo.name,
       ncf: s.ncf || (s.invoiceFolio && s.invoiceFolio.startsWith('B') ? s.invoiceFolio : ''),
-      statusId: (s.status === 4 || s.isCancelled || (typeof s.notes === 'string' && s.notes.includes('DEVUELTA'))) ? 3 : (s.status === 2 || s.statusId === 2 ? 2 : 1),
-      hasAFullCreditNote: (s.status === 4 || s.isCancelled || (typeof s.notes === 'string' && s.notes.includes('DEVUELTA')) || s.hasAFullCreditNote === true),
+      statusId: isCancelledSale ? 3 : (isPartialOrPending ? 2 : 1),
+      hasAFullCreditNote: isCancelledSale || s.hasAFullCreditNote === true,
       notes: s.notes,
       amountSubTotal: subTotal,
       amountDesc: Number(s.discount ?? s.amountDesc ?? 0),

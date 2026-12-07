@@ -368,7 +368,7 @@ export interface SaleDetailDto {
   tax?: number;
   warehouseId?: number | null;
 }
-export type SaleOriginChannel = 'POS_PRESENCIAL' | 'CREDITO' | 'ADMINISTRATIVO' | 'SERVICIO' | 'ONLINE' | 'MOBILE' | 'MOBILE_POS' | number;
+export type SaleOriginChannel = 'POS_PRESENCIAL' | 'CREDITO' | 'ADMINISTRATIVO' | 'SERVICIO' | 'ONLINE' | 'MOBILE' | 'MOBILE_POS';
 
 export interface SaleRequestDto {
   customerId?: number | null;
@@ -381,7 +381,7 @@ export interface SaleRequestDto {
   paymentType?: number;
   dueDate?: string | null;
   details: SaleDetailDto[];
-  originChannel?: SaleOriginChannel;
+  originChannel?: SaleOriginChannel | number;
   paymentMethod?: string | number;
   taxRate?: number;
   taxAmount?: number;
@@ -421,7 +421,7 @@ export interface SaleResponseDto {
   createdAt?: string;
   date?: string;
   originChannel?: SaleOriginChannel;
-  paymentMethod?: string | number;
+  paymentMethod?: string;
   invoiceNumber?: string;
   invoiceFolio?: string;
   fiscalRnc?: string;
