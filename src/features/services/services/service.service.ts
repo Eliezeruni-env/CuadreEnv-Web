@@ -113,7 +113,10 @@ export class ServiceService {
     if (query?.search) {
       const q = query.search.toLowerCase().trim();
       result = result.filter(
-        (s) => s.code.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || (s.description && s.description.toLowerCase().includes(q))
+        (s) =>
+          (s.code || '').toLowerCase().includes(q) ||
+          (s.name || '').toLowerCase().includes(q) ||
+          (s.description ? s.description.toLowerCase().includes(q) : false)
       );
     }
 

@@ -40,6 +40,9 @@ export class CreatebillingComponent implements OnInit {
     warehouseId: 1,
     rncOrCedula: '000-0000000-0',
     paymentTermDays: 30,
+    isDelivery: false,
+    deliveryAddress: '',
+    deliveryFee: 0,
   };
 
   productDetails: ProductDetails[] = [];
@@ -142,6 +145,22 @@ export class CreatebillingComponent implements OnInit {
         'Agrega al menos un producto a la factura.',
       );
       return;
+    }
+
+    if (this.currentHeader.isDelivery) {
+      if (!this.currentHeader.deliveryAddress || !this.currentHeader.deliveryAddress.trim()) {
+        this.notificationService.warning(
+          'Ingresa la dirección de envío a domicilio para continuar.',
+        );
+        return;
+      }
+      const fee = Number(this.currentHeader.deliveryFee ?? 0);
+      if (isNaN(fee) || fee < 0) {
+        this.notificationService.warning(
+          'El costo de envío / delivery no puede ser negativo.',
+        );
+        return;
+      }
     }
 
     this.isSubmitting = true;

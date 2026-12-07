@@ -273,6 +273,9 @@ export interface SendInvoiceEmailRequest {
   itbis?: number | null;
   total?: number | null;
   notes?: string | null;
+  isDelivery?: boolean | null;
+  deliveryAddress?: string | null;
+  deliveryFee?: number | null;
 }
 
 // Invitation

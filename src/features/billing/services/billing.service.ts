@@ -130,7 +130,10 @@ export class BillingService {
     subtotalAmount = Math.round(subtotalAmount * 100) / 100;
     totalDiscount = Math.round(totalDiscount * 100) / 100;
     totalItbis = Math.round(totalItbis * 100) / 100;
-    totalAmount = Math.round(totalAmount * 100) / 100;
+    const deliveryFee = options?.isDelivery
+      ? Math.max(0, Math.round((Number(options.deliveryFee) || 0) * 100) / 100)
+      : 0;
+    totalAmount = Math.round((totalAmount + deliveryFee) * 100) / 100;
 
     // 10% Propina Legal Ley 16-92 (Sector Gastronómico / Restaurantes / Hotelería)
     const legalTipAmount = options?.applyLegalTip
@@ -157,6 +160,7 @@ export class BillingService {
       subtotalAmount,
       totalDiscount,
       totalItbis,
+      deliveryFee,
       totalAmount,
       legalTipAmount,
       retentionItbisAmount,
@@ -479,6 +483,9 @@ export class BillingService {
       amountDesc: Number(s.discount ?? s.amountDesc ?? 0),
       amountItbis: itbis,
       amountTotal: totalAmount,
+      isDelivery: Boolean(s.isDelivery ?? s.IsDelivery ?? false),
+      deliveryAddress: s.deliveryAddress ?? s.DeliveryAddress ?? '',
+      deliveryFee: Number(s.deliveryFee ?? s.DeliveryFee ?? 0),
       productDetails: mappedItems,
       details: mappedItems,
     };
@@ -510,6 +517,9 @@ export class BillingService {
       subtotal: totals.subtotalAmount,
       discount: totals.totalDiscount,
       itbis: totals.totalItbis,
+      deliveryFee: totals.deliveryFee || 0,
+      isDelivery: Boolean(header.isDelivery),
+      deliveryAddress: header.isDelivery ? (header.deliveryAddress || '').trim() : null,
       total: totals.totalAmount,
       legalTip: totals.legalTipAmount || 0,
       retentionItbis: totals.retentionItbisAmount || 0,
@@ -541,6 +551,12 @@ export class BillingService {
           customerId: header.clientId,
           voucherTypeId: header.voucherTypeId,
           billingTypeId: header.billingTypeId,
+          paymentType: header.billingTypeId === 2 ? 1 : 0,
+          taxAmount: totals.totalItbis,
+          discount: totals.totalDiscount,
+          isDelivery: Boolean(header.isDelivery),
+          deliveryAddress: header.isDelivery ? (header.deliveryAddress || '').trim() : null,
+          deliveryFee: header.isDelivery ? (totals.deliveryFee || 0) : 0,
           total: totals.totalAmount,
           paidAmount: header.billingTypeId === 1 ? totals.totalAmount : 0,
           cashRegisterId: cashSessionId,
@@ -549,7 +565,8 @@ export class BillingService {
             productId: it.productId,
             quantity: it.quantity,
             unitPrice: it.price,
-            discount: (it as any).discount || 0,
+            discount: it.discountAmount || (it as any).discount || 0,
+            tax: it.itbisAmount || (it as any).itbis || 0,
             warehouseId: header.warehouseId || 1,
           })),
         });
@@ -581,7 +598,10 @@ export class BillingService {
       amountSubTotal: createdBilling?.amountSubTotal ?? totals.subtotalAmount,
       amountDesc: createdBilling?.amountDesc ?? totals.totalDiscount,
       amountItbis: createdBilling?.amountItbis ?? totals.totalItbis,
-      amountTotal: createdBilling?.amountTotal ?? totals.totalAmount,
+      amountTotal: createdBilling?.amountTotal ?? createdBilling?.total ?? totals.totalAmount,
+      isDelivery: Boolean(createdBilling?.isDelivery ?? header.isDelivery ?? false),
+      deliveryAddress: createdBilling?.deliveryAddress ?? (header.isDelivery ? (header.deliveryAddress || '').trim() : ''),
+      deliveryFee: Number(createdBilling?.deliveryFee ?? (header.isDelivery ? (totals.deliveryFee || 0) : 0)),
       legalTipAmount: totals.legalTipAmount,
       retentionItbisAmount: totals.retentionItbisAmount,
       retentionIsrAmount: totals.retentionIsrAmount,

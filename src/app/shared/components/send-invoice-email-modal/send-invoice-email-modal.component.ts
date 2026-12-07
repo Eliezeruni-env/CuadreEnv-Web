@@ -39,6 +39,9 @@ export interface InvoiceEmailData {
   subtotal?: number;
   discount?: number;
   itbis?: number;
+  isDelivery?: boolean;
+  deliveryAddress?: string;
+  deliveryFee?: number;
   notes?: string;
   date?: string;
   ncf?: string;
@@ -137,9 +140,31 @@ export class SendInvoiceEmailModalComponent {
     const discount = data.discount || 0;
     const itbis = data.itbis !== undefined ? data.itbis : ((data.totalAmount || 0) * 0.18);
     const total = data.totalAmount || 0;
+    const isDelivery = Boolean(data.isDelivery || (data.deliveryFee && data.deliveryFee > 0) || data.deliveryAddress);
+    const deliveryAddress = (data.deliveryAddress || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    const deliveryFee = isDelivery ? (Number(data.deliveryFee) || 0) : 0;
     const paymentMethod = data.paymentMethod || 'Efectivo';
     const notes = data.notes || '';
     const footerPhrase = data.invoiceFooterPhrase || '¡Gracias por su preferencia!';
+
+    const deliverySectionHtml = isDelivery ? `
+  <div style="padding: 8px 28px 8px 28px;">
+    <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 12px 16px;">
+      <div style="font-size: 11px; font-weight: 700; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.5px;">Detalles de Envío a Domicilio / Delivery</div>
+      <div style="font-size: 13px; color: #0f172a; margin-top: 4px;"><strong>Dirección de entrega:</strong> ${deliveryAddress || 'No especificada'}</div>
+      <div style="font-size: 13px; color: #1e40af; font-family: monospace; font-weight: 700; margin-top: 4px;">Costo de envío: RD$ ${deliveryFee.toFixed(2)}</div>
+    </div>
+  </div>` : '';
+
+    const deliverySummaryRowHtml = isDelivery ? `
+              <tr>
+                <td style="padding-bottom: 8px; color: #1d4ed8; font-weight: 600;">Envío / Delivery</td>
+                <td style="text-align: right; font-family: monospace; color: #1d4ed8; font-weight: 600;">RD$ ${deliveryFee.toFixed(2)}</td>
+              </tr>` : '';
 
     const items = data.items && data.items.length > 0 ? data.items : [
       {
@@ -208,6 +233,7 @@ export class SendInvoiceEmailModalComponent {
       <div style="font-size: 12px; color: #475569; font-family: monospace; margin-top: 2px;">RNC / Cédula: ${customerRnc}</div>
     </div>
   </div>
+  ${deliverySectionHtml}
 
   <div style="padding: 16px 28px;">
     <table style="width: 100%; border-collapse: collapse;">
@@ -256,6 +282,7 @@ export class SendInvoiceEmailModalComponent {
                 <td style="padding-bottom: 8px;">ITBIS (18%)</td>
                 <td style="text-align: right; font-family: monospace; color: #64748b;">RD$ ${Number(itbis).toFixed(2)}</td>
               </tr>
+              ${deliverySummaryRowHtml}
               <tr style="border-top: 2px solid #e2e8f0; font-size: 16px; font-weight: 800; color: #0f172a;">
                 <td style="padding-top: 8px;">Total</td>
                 <td style="text-align: right; font-family: monospace; color: #2563eb; padding-top: 8px;">RD$ ${Number(total).toFixed(2)}</td>
@@ -326,6 +353,9 @@ export class SendInvoiceEmailModalComponent {
       itbis: inv?.itbis,
       total: inv?.totalAmount,
       notes: inv?.notes,
+      isDelivery: inv?.isDelivery ?? false,
+      deliveryAddress: inv?.deliveryAddress || null,
+      deliveryFee: inv?.deliveryFee ?? 0,
     };
 
     this.isSending.set(true);

@@ -454,12 +454,20 @@ export class ListbillingComponent implements OnInit {
             billing.amountSubTotal = res.data.amountSubTotal;
           if (res.data.amountItbis) billing.amountItbis = res.data.amountItbis;
           if (res.data.amountTotal) billing.amountTotal = res.data.amountTotal;
+          if (res.data.isDelivery !== undefined) billing.isDelivery = res.data.isDelivery;
+          if (res.data.deliveryAddress !== undefined) billing.deliveryAddress = res.data.deliveryAddress;
+          if (res.data.deliveryFee !== undefined) billing.deliveryFee = res.data.deliveryFee;
         }
       } catch {}
     }
     const rawItems = billing.productDetails || billing.details || [];
     const code =
       billing.billingNumber || (billing.ncf ? billing.ncf : `#${billing.id}`);
+    const hasDelivery = Boolean(
+      billing.isDelivery ||
+      (billing.deliveryFee && Number(billing.deliveryFee) > 0) ||
+      (billing.deliveryAddress && billing.deliveryAddress.trim().length > 0),
+    );
     this.selectedReceiptData = {
       movementCode: code,
       movementType: 'sale',
@@ -510,8 +518,16 @@ export class ListbillingComponent implements OnInit {
           (acc: number, item: any) => acc + (Number(item.quantity) || 1),
           0,
         ) || 1,
+      subtotalAmount: Number(billing.amountSubTotal) || 0,
+      discountAmount: Number(billing.amountDesc) || 0,
+      itbisAmount: Number(billing.amountItbis) || 0,
+      isDelivery: hasDelivery,
+      deliveryAddress: billing.deliveryAddress || '',
+      deliveryFee: hasDelivery ? (Number(billing.deliveryFee) || 0) : 0,
       totalCost: Number(billing.amountTotal) || 0,
-      footerNote: 'Venta aplicada al inventario y arqueo de caja',
+      footerNote: hasDelivery
+        ? 'Venta con envío a domicilio aplicada al inventario y facturación'
+        : 'Venta aplicada al inventario y arqueo de caja',
     };
     this.isReceiptModalOpen.set(true);
   }
@@ -543,6 +559,9 @@ export class ListbillingComponent implements OnInit {
             billing.amountSubTotal = res.data.amountSubTotal;
           if (res.data.amountItbis) billing.amountItbis = res.data.amountItbis;
           if (res.data.amountTotal) billing.amountTotal = res.data.amountTotal;
+          if (res.data.isDelivery !== undefined) billing.isDelivery = res.data.isDelivery;
+          if (res.data.deliveryAddress !== undefined) billing.deliveryAddress = res.data.deliveryAddress;
+          if (res.data.deliveryFee !== undefined) billing.deliveryFee = res.data.deliveryFee;
         }
       } catch (err) {
         console.error('Error al cargar detalle de factura:', err);

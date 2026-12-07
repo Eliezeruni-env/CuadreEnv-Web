@@ -51,6 +51,9 @@ export class ClientSearchComponent implements OnInit {
     warehouseId: 1,
     rncOrCedula: '000-0000000-0',
     paymentTermDays: 30,
+    isDelivery: false,
+    deliveryAddress: '',
+    deliveryFee: 0,
   };
 
   async ngOnInit() {
@@ -128,7 +131,31 @@ export class ClientSearchComponent implements OnInit {
       if (cust.identification && cust.identification.length > 5 && this.header.voucherTypeId === 1) {
         this.header.voucherTypeId = 2;
       }
+      // Pre-fill delivery address if delivery is already active and address is blank
+      if (this.header.isDelivery && !this.header.deliveryAddress?.trim() && (cust as any).address) {
+        this.header.deliveryAddress = (cust as any).address;
+      }
     }
+    this.emitHeader();
+  }
+
+  onDeliveryToggle(enabled: boolean) {
+    this.header.isDelivery = enabled;
+    if (!enabled) {
+      this.header.deliveryAddress = '';
+      this.header.deliveryFee = 0;
+    } else if (!this.header.deliveryAddress?.trim()) {
+      const cust = this.customers().find((c) => c.id === this.header.clientId);
+      if ((cust as any)?.address) {
+        this.header.deliveryAddress = (cust as any).address;
+      }
+    }
+    this.emitHeader();
+  }
+
+  onDeliveryFeeChange(value: number | string) {
+    const parsed = Number(value);
+    this.header.deliveryFee = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
     this.emitHeader();
   }
 

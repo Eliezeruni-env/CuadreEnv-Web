@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BillingService } from '../../services/billing.service';
-import type { ProductDetails, TotalModels } from '../../../../app/models/billing';
+import type { HeaderDto, ProductDetails, TotalModels } from '../../../../app/models/billing';
 
 @Component({
   selector: 'app-product-table',
@@ -20,6 +20,7 @@ export class ProductTableComponent {
   private billingService = inject(BillingService);
 
   @Input() details: ProductDetails[] = [];
+  @Input() header?: Partial<HeaderDto>;
 
   @Output() editIndex = new EventEmitter<number>();
   @Output() deleteIndex = new EventEmitter<number>();
@@ -27,7 +28,7 @@ export class ProductTableComponent {
   @Output() clearRequested = new EventEmitter<void>();
 
   get totals(): TotalModels {
-    return this.billingService.calculateTotals(this.details);
+    return this.billingService.calculateTotals(this.details, this.header);
   }
 
   onEdit(index: number) {

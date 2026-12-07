@@ -12,12 +12,16 @@ export interface HeaderDto {
   retentionItbisPercentage?: number; // 0, 30, 100
   retentionIsrPercentage?: number;   // 0, 2, 10
   applyLegalTip?: boolean;           // 10% Propina Legal Ley 16-92
+  isDelivery?: boolean;              // Envío a domicilio / Delivery
+  deliveryAddress?: string;          // Dirección de destino del envío
+  deliveryFee?: number;              // Costo cobrado por envío / delivery
 }
 
 export interface TotalModels {
   totalItbis: number;
   totalDiscount: number;
   subtotalAmount: number;
+  deliveryFee?: number;
   totalAmount: number;
   legalTipAmount?: number;
   retentionItbisAmount?: number;
@@ -47,6 +51,9 @@ export interface Billing {
   amountDesc: number;
   amountItbis: number;
   amountTotal: number;
+  isDelivery?: boolean;
+  deliveryAddress?: string;
+  deliveryFee?: number;
   legalTipAmount?: number;
   retentionItbisAmount?: number;
   retentionIsrAmount?: number;

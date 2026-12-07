@@ -50,6 +50,11 @@ export class ServicesListComponent implements OnInit {
   statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   selectedCategoryId = signal<number | null>(null);
 
+  // Pagination
+  currentPage = signal<number>(1);
+  pageSize = signal<number>(10);
+  readonly Math = Math;
+
   getSelectedCategoryName(): string {
     const id = this.selectedCategoryId();
     if (!id) return '';
@@ -57,10 +62,38 @@ export class ServicesListComponent implements OnInit {
     return cat ? (cat.name || cat.description || '') : '';
   }
 
+  onSearchChange(value: string): void {
+    this.searchQuery.set(value || '');
+    this.currentPage.set(1);
+  }
+
+  onCategoryChange(value: number | null): void {
+    this.selectedCategoryId.set(value);
+    this.currentPage.set(1);
+  }
+
+  onStatusChange(value: 'ALL' | 'ACTIVE' | 'INACTIVE'): void {
+    this.statusFilter.set(value);
+    this.currentPage.set(1);
+  }
+
+  onPageSizeChange(size: number): void {
+    this.pageSize.set(Number(size) || 10);
+    this.currentPage.set(1);
+  }
+
+  goToPage(page: number): void {
+    const total = this.totalPages();
+    if (page >= 1 && page <= total) {
+      this.currentPage.set(page);
+    }
+  }
+
   clearFilters(): void {
     this.searchQuery.set('');
     this.statusFilter.set('ALL');
     this.selectedCategoryId.set(null);
+    this.currentPage.set(1);
   }
 
   // Sorting
@@ -74,6 +107,7 @@ export class ServicesListComponent implements OnInit {
       this.sortColumn.set(column);
       this.sortDirection.set('asc');
     }
+    this.currentPage.set(1);
   }
 
   // KPIs
@@ -82,25 +116,25 @@ export class ServicesListComponent implements OnInit {
   avgPrice = computed(() => {
     const list = this.services();
     if (list.length === 0) return 0;
-    const sum = list.reduce((acc, s) => acc + (s.price || 0), 0);
+    const sum = list.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
     return sum / list.length;
   });
 
   filteredServices = computed(() => {
     let list = this.services();
 
-    const q = this.searchQuery().toLowerCase().trim();
+    const q = (this.searchQuery() || '').toLowerCase().trim();
     if (q) {
       list = list.filter(
         (s) =>
-          s.code.toLowerCase().includes(q) ||
-          s.name.toLowerCase().includes(q) ||
-          (s.description && s.description.toLowerCase().includes(q))
+          (s.code || '').toLowerCase().includes(q) ||
+          (s.name || '').toLowerCase().includes(q) ||
+          (s.description ? s.description.toLowerCase().includes(q) : false)
       );
     }
 
     const catId = this.selectedCategoryId();
-    if (catId) {
+    if (catId !== null && catId !== undefined) {
       list = list.filter((s) => Number(s.categoryId) === Number(catId));
     }
 
@@ -114,28 +148,28 @@ export class ServicesListComponent implements OnInit {
     const col = this.sortColumn();
     const dir = this.sortDirection();
     return [...list].sort((a, b) => {
-      let valA: any = '';
-      let valB: any = '';
+      let valA: string | number = '';
+      let valB: string | number = '';
       switch (col) {
         case 'code':
-          valA = a.code.toLowerCase();
-          valB = b.code.toLowerCase();
+          valA = (a.code || '').toLowerCase();
+          valB = (b.code || '').toLowerCase();
           break;
         case 'name':
-          valA = a.name.toLowerCase();
-          valB = b.name.toLowerCase();
+          valA = (a.name || '').toLowerCase();
+          valB = (b.name || '').toLowerCase();
           break;
         case 'category':
           valA = (a.categoryName || '').toLowerCase();
           valB = (b.categoryName || '').toLowerCase();
           break;
         case 'price':
-          valA = a.price || 0;
-          valB = b.price || 0;
+          valA = Number(a.price) || 0;
+          valB = Number(b.price) || 0;
           break;
         case 'cost':
-          valA = a.cost || 0;
-          valB = b.cost || 0;
+          valA = Number(a.cost) || 0;
+          valB = Number(b.cost) || 0;
           break;
         case 'margin':
           valA = this.getProfitMargin(a);
@@ -146,13 +180,23 @@ export class ServicesListComponent implements OnInit {
           valB = b.isActive ? 1 : 0;
           break;
         default:
-          valA = a.code.toLowerCase();
-          valB = b.code.toLowerCase();
+          valA = (a.code || '').toLowerCase();
+          valB = (b.code || '').toLowerCase();
       }
       if (valA < valB) return dir === 'asc' ? -1 : 1;
       if (valA > valB) return dir === 'asc' ? 1 : -1;
       return 0;
     });
+  });
+
+  totalPages = computed(() => Math.max(1, Math.ceil(this.filteredServices().length / this.pageSize())));
+
+  pagedServices = computed(() => {
+    const list = this.filteredServices();
+    const size = this.pageSize();
+    const safePage = Math.min(this.currentPage(), Math.max(1, Math.ceil(list.length / size)));
+    const start = (safePage - 1) * size;
+    return list.slice(start, start + size);
   });
 
   async ngOnInit() {
