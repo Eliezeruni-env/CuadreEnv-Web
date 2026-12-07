@@ -38,6 +38,7 @@
               "src/favicon.ico",
               "src/assets",
               "src/_redirects",
+              "src/_headers",
               {
                 "glob": "sw.js",
                 "input": "src/assets",
