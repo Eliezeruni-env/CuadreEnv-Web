@@ -273,6 +273,9 @@ export interface SendInvoiceEmailRequest {
   itbis?: number | null;
   total?: number | null;
   notes?: string | null;
+  isDelivery?: boolean | null;
+  deliveryAddress?: string | null;
+  deliveryFee?: number | null;
 }
 
 // Invitation
@@ -361,6 +364,9 @@ export interface SaleDetailDto {
   productId: number;
   quantity: number;
   unitPrice: number;
+  discount?: number;
+  tax?: number;
+  warehouseId?: number | null;
 }
 export type SaleOriginChannel = 'POS_PRESENCIAL' | 'CREDITO' | 'ADMINISTRATIVO' | 'SERVICIO' | 'ONLINE' | 'MOBILE' | 'MOBILE_POS';
 
@@ -369,10 +375,24 @@ export interface SaleRequestDto {
   total: number;
   paidAmount: number;
   cashRegisterId?: number | null;
+  cashSessionId?: number | null;
+  warehouseId?: number | null;
+  voucherType?: number;
+  paymentType?: number;
   dueDate?: string | null;
   details: SaleDetailDto[];
-  originChannel?: SaleOriginChannel;
-  paymentMethod?: string;
+  originChannel?: SaleOriginChannel | number;
+  paymentMethod?: string | number;
+  taxRate?: number;
+  taxAmount?: number;
+  discount?: number;
+  taxWithheld?: number;
+  legalTip?: number;
+  fiscalRnc?: string | null;
+  fiscalBusinessName?: string | null;
+  isDelivery?: boolean;
+  deliveryAddress?: string | null;
+  deliveryFee?: number;
   notes?: string;
   isMobile?: boolean;
 }
@@ -381,10 +401,17 @@ export interface SaleResponseDto {
   id: number;
   customerId?: number | null;
   customerName?: string;
+  customerRnc?: string;
+  subTotal?: number;
+  discount?: number;
+  tax?: number;
   total: number;
   paidAmount: number;
   status?: number;
+  voucherType?: number;
+  paymentType?: number;
   cashRegisterId?: number | null;
+  cashSessionId?: number | null;
   cashRegisterName?: string;
   dueDate?: string | null;
   isCancelled: boolean;
@@ -392,9 +419,16 @@ export interface SaleResponseDto {
   cancelledAt?: string;
   creationDate: string;
   createdAt?: string;
+  date?: string;
   originChannel?: SaleOriginChannel;
   paymentMethod?: string;
   invoiceNumber?: string;
+  invoiceFolio?: string;
+  fiscalRnc?: string;
+  fiscalBusinessName?: string;
+  isDelivery?: boolean;
+  deliveryAddress?: string | null;
+  deliveryFee?: number;
   notes?: string;
   isMobile?: boolean;
   hasPartialCreditNote?: boolean;
@@ -407,6 +441,9 @@ export interface SaleResponseDto {
     productId: number;
     quantity: number;
     unitPrice: number;
+    discount?: number;
+    tax?: number;
+    warehouseId?: number | null;
     productName?: string;
     productCode?: string;
     productTypeId?: number;
@@ -525,7 +562,7 @@ export interface PayInstallmentRequestDto {
 
 export interface PermissionDto {
   id: number;
-  module: 'Sales' | 'Inventory' | 'Billing' | 'CashRegister' | 'Receivables' | 'Customers' | 'Audit' | 'Reports' | 'Company';
+  module: 'Sales' | 'Inventory' | 'Billing' | 'CashRegister' | 'Receivables' | 'Customers' | 'Audit' | 'Reports' | 'Company' | 'Appointments';
   action: 'View' | 'Create' | 'Edit' | 'Delete' | 'Approve' | 'Export';
   description?: string;
 }

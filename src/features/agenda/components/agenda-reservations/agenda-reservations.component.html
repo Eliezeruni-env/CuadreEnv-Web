@@ -72,46 +72,87 @@
       </button>
     </div>
 
-    <!-- Filters Bar -->
-    <div class="filters-bar row g-2 align-items-center">
-      <div class="col-12 col-md-4">
-        <div class="search-input-wrapper">
-          <i class="cil-search"></i>
+    <!-- Filters Bar (Barra Unificada) -->
+    <div class="unified-filter-bar border-0 border-bottom rounded-0 shadow-none mb-0">
+      <div class="unified-filter-row">
+        <div class="input-group input-group-sm unified-search-group">
+          <span class="input-group-text">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
           <input
             type="text"
-            class="form-control form-control-sm"
-            placeholder="Buscar cliente o código (ej. CIT-000128)"
+            class="form-control"
+            placeholder="Buscar cliente o código (ej. CIT-000128)..."
             [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
+            (ngModelChange)="searchQuery.set($event); currentPage.set(1)"
           />
+        </div>
+
+        <div class="unified-inline-select">
+          <span class="unified-select-label">Servicio</span>
+          <select class="form-select form-select-sm" [ngModel]="selectedServiceId()" (ngModelChange)="selectedServiceId.set($event ? +$event : null); currentPage.set(1)">
+            <option [ngValue]="null">Todos</option>
+            @for (s of services(); track s.id) {
+              <option [value]="s.id">{{ s.productName }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="unified-inline-select">
+          <span class="unified-select-label">Profesional</span>
+          <select class="form-select form-select-sm" [ngModel]="selectedProfessionalId()" (ngModelChange)="selectedProfessionalId.set($event ? +$event : null); currentPage.set(1)">
+            <option [ngValue]="null">Todos</option>
+            @for (p of professionals(); track p.id) {
+              <option [value]="p.id">{{ p.fullName }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="unified-inline-select">
+          <span class="unified-select-label">Origen</span>
+          <select class="form-select form-select-sm" [ngModel]="selectedOrigin()" (ngModelChange)="selectedOrigin.set($event); currentPage.set(1)">
+            <option value="all">Todos los orígenes</option>
+            <option value="web">Web</option>
+            <option value="manual">Manual</option>
+          </select>
         </div>
       </div>
 
-      <div class="col-6 col-md-2">
-        <select class="form-select form-select-sm" [ngModel]="selectedServiceId()" (ngModelChange)="selectedServiceId.set($event ? +$event : null)">
-          <option [ngValue]="null">Servicio: Todos</option>
-          @for (s of services(); track s.id) {
-            <option [value]="s.id">{{ s.productName }}</option>
+      @if (hasActiveFilters) {
+        <div class="unified-active-chips">
+          <span class="chips-title">Filtros activos:</span>
+          @if (searchQuery().trim()) {
+            <span class="filter-chip-pill">
+              <span>Búsqueda: "{{ searchQuery() }}"</span>
+              <button type="button" class="chip-remove-btn" (click)="searchQuery.set(''); currentPage.set(1)">✕</button>
+            </span>
           }
-        </select>
-      </div>
-
-      <div class="col-6 col-md-3">
-        <select class="form-select form-select-sm" [ngModel]="selectedProfessionalId()" (ngModelChange)="selectedProfessionalId.set($event ? +$event : null)">
-          <option [ngValue]="null">Profesional: Todos</option>
-          @for (p of professionals(); track p.id) {
-            <option [value]="p.id">{{ p.fullName }}</option>
+          @if (selectedServiceId() !== null) {
+            <span class="filter-chip-pill">
+              <span>Servicio: {{ getSelectedServiceName() }}</span>
+              <button type="button" class="chip-remove-btn" (click)="selectedServiceId.set(null); currentPage.set(1)">✕</button>
+            </span>
           }
-        </select>
-      </div>
-
-      <div class="col-6 col-md-2">
-        <select class="form-select form-select-sm" [ngModel]="selectedOrigin()" (ngModelChange)="selectedOrigin.set($event)">
-          <option value="all">Origen: Todos</option>
-          <option value="web">Web</option>
-          <option value="manual">Manual</option>
-        </select>
-      </div>
+          @if (selectedProfessionalId() !== null) {
+            <span class="filter-chip-pill">
+              <span>Profesional: {{ getSelectedProfessionalName() }}</span>
+              <button type="button" class="chip-remove-btn" (click)="selectedProfessionalId.set(null); currentPage.set(1)">✕</button>
+            </span>
+          }
+          @if (selectedOrigin() !== 'all') {
+            <span class="filter-chip-pill">
+              <span>Origen: {{ selectedOrigin() === 'web' ? 'Web' : 'Manual' }}</span>
+              <button type="button" class="chip-remove-btn" (click)="selectedOrigin.set('all'); currentPage.set(1)">✕</button>
+            </span>
+          }
+          <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+            Limpiar filtros
+          </button>
+        </div>
+      }
     </div>
 
     <!-- Table -->
@@ -144,7 +185,7 @@
               </td>
             </tr>
           } @else {
-            @for (appt of filteredAppointments; track appt.id) {
+            @for (appt of paginatedAppointments; track appt.id) {
               <tr>
                 <td><span class="code-pill">{{ appt.bookingCode }}</span></td>
                 <td>
@@ -203,6 +244,34 @@
         </tbody>
       </table>
     </div>
+
+    <!-- Pagination Controls -->
+    @if (!isLoading() && filteredAppointments.length > 0) {
+      <div class="d-flex justify-content-between align-items-center p-3 border-top flex-wrap gap-2">
+        <div class="text-muted small">
+          Mostrando {{ (currentPage() - 1) * pageSize() + 1 }} - {{ Math.min(currentPage() * pageSize(), filteredAppointments.length) }} de {{ filteredAppointments.length }} reservas
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <select class="form-select form-select-sm w-auto" [ngModel]="pageSize()" (ngModelChange)="pageSize.set(+$event); currentPage.set(1)">
+            <option [value]="5">5 por pág.</option>
+            <option [value]="10">10 por pág.</option>
+            <option [value]="25">25 por pág.</option>
+            <option [value]="50">50 por pág.</option>
+          </select>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-secondary" [disabled]="currentPage() <= 1" (click)="goToPage(currentPage() - 1)">
+              &laquo; Anterior
+            </button>
+            <button class="btn btn-outline-secondary" disabled>
+              Página {{ currentPage() }} de {{ totalPages }}
+            </button>
+            <button class="btn btn-outline-secondary" [disabled]="currentPage() >= totalPages" (click)="goToPage(currentPage() + 1)">
+              Siguiente &raquo;
+            </button>
+          </div>
+        </div>
+      </div>
+    }
   </div>
 </div>
 

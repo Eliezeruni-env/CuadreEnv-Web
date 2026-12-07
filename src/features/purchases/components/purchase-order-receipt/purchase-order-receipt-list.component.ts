@@ -21,7 +21,8 @@ export class PurchaseOrderReceiptListComponent implements OnInit {
 
   receipts = signal<PurchaseOrderReceipt[]>([]);
   isLoading = signal<boolean>(false);
-  searchTerm = '';
+  searchTerm = signal<string>('');
+  datePeriod = signal<string>('ALL');
 
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
@@ -43,7 +44,7 @@ export class PurchaseOrderReceiptListComponent implements OnInit {
   }
 
   readonly filteredReceipts = computed(() => {
-    const q = this.searchTerm.toLowerCase().trim();
+    const q = this.searchTerm().toLowerCase().trim();
     let list = this.receipts();
     if (q) {
       list = list.filter(
@@ -54,6 +55,19 @@ export class PurchaseOrderReceiptListComponent implements OnInit {
           r.supplierName.toLowerCase().includes(q) ||
           (r.warehouseName && r.warehouseName.toLowerCase().includes(q)),
       );
+    }
+    const period = this.datePeriod();
+    if (period !== 'ALL') {
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (period === 'TODAY') {
+        list = list.filter((r) => r.receiptDate && new Date(r.receiptDate).getTime() >= startToday);
+      } else if (period === '7D') {
+        list = list.filter((r) => r.receiptDate && new Date(r.receiptDate).getTime() >= startToday - 7 * 86400000);
+      } else if (period === 'MONTH') {
+        const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        list = list.filter((r) => r.receiptDate && new Date(r.receiptDate).getTime() >= startMonth);
+      }
     }
 
     const col = this.sortColumn();

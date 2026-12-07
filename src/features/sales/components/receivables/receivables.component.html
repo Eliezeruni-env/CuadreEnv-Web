@@ -1,16 +1,4 @@
 <div class="receivables-page-container">
-  <!-- Breadcrumbs -->
-  <div class="page-breadcrumb">
-    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="home-icon">
-      <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-      <polyline points="9 22 9 12 15 12 15 22"></polyline>
-    </svg>
-    <span class="separator">/</span>
-    <span>Ventas</span>
-    <span class="separator">/</span>
-    <span class="active">Ventas por cobrar</span>
-  </div>
-
   <!-- Page Header -->
   <div class="view-header-card">
     <div class="view-header-left">
@@ -129,58 +117,48 @@
     </button>
   </div>
 
-  <!-- Filter Toolbar (Diseño Unificado Estilo Billing) -->
-  <div class="card border-0 shadow-2xs rounded-3 p-3 mb-4 bg-white">
-    <div class="row g-2 align-items-center">
-      <!-- Search Input -->
-      <div class="col-md-4">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white border-end-0 text-muted">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </span>
-          <input
-            type="text"
-            class="form-control border-start-0 ps-1"
-            placeholder="Buscar cliente o factura..."
-            [value]="searchQuery()"
-            (input)="onSearchChange($event)"
-          />
-        </div>
+  <!-- Filter Toolbar (Barra Unificada) -->
+  <div class="unified-filter-bar mb-4">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar cliente o factura..."
+          [value]="searchQuery()"
+          (input)="onSearchChange($event)"
+        />
       </div>
 
-      <!-- Estado Filter -->
-      <div class="col-md-3">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium">Estado</span>
-          <select class="form-select form-select-sm" [value]="selectedStatus()" (change)="onStatusChange($event)">
-            <option value="">Todos los estados</option>
-            <option value="Pendiente">Pendiente</option>
-            <option value="Parcial">Parcial</option>
-            <option value="Pagado">Pagado</option>
-            <option value="Vencido">Vencido</option>
-          </select>
-        </div>
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select class="form-select form-select-sm" [value]="selectedStatus()" (change)="onStatusChange($event)">
+          <option value="">Todos</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="Parcial">Parcial</option>
+          <option value="Pagado">Pagado</option>
+          <option value="Vencido">Vencido</option>
+        </select>
       </div>
 
-      <!-- Ordenar Filter -->
-      <div class="col-md-3">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium text-nowrap">Ordenar por</span>
-          <select class="form-select form-select-sm" [value]="selectedSort()" (change)="onSortChange($event)">
-            <option value="newest">Más reciente</option>
-            <option value="oldest">Más antiguo</option>
-            <option value="amount-desc">Mayor monto</option>
-            <option value="amount-asc">Menor monto</option>
-            <option value="name-asc">Cliente (A-Z)</option>
-          </select>
-        </div>
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Ordenar por</span>
+        <select class="form-select form-select-sm" [value]="selectedSort()" (change)="onSortChange($event)">
+          <option value="newest">Más reciente</option>
+          <option value="oldest">Más antiguo</option>
+          <option value="amount-desc">Mayor monto</option>
+          <option value="amount-asc">Menor monto</option>
+          <option value="name-asc">Cliente (A-Z)</option>
+        </select>
       </div>
 
-      <!-- Table/Grid View Switcher -->
-      <div class="col-md-2 d-flex justify-content-end align-items-center gap-1.5 ms-auto">
+      <div class="unified-filter-actions">
         <div class="view-mode-toggle d-flex align-items-center p-1 bg-slate-100 rounded-3 border">
           <button
             type="button"
@@ -216,29 +194,28 @@
       </div>
     </div>
 
-    <!-- Active filter chips row -->
     @if (hasActiveFilters()) {
-      <div class="d-flex align-items-center gap-2 mt-2 pt-2 border-top">
-        <span class="small text-muted">Filtros activos:</span>
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
         @if (selectedStatus()) {
-          <span class="badge bg-primary-subtle text-primary rounded-pill d-inline-flex align-items-center gap-1 px-2.5 py-1">
-            Estado: {{ selectedStatus() }}
-            <button type="button" class="btn-close btn-close-xs" (click)="selectedStatus.set('')"></button>
+          <span class="filter-chip-pill">
+            <span>Estado: {{ selectedStatus() }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedStatus.set('')">✕</button>
           </span>
         }
         @if (searchQuery().trim()) {
-          <span class="badge bg-primary-subtle text-primary rounded-pill d-inline-flex align-items-center gap-1 px-2.5 py-1">
-            Búsqueda: "{{ searchQuery() }}"
-            <button type="button" class="btn-close btn-close-xs" (click)="searchQuery.set('')"></button>
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchQuery() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchQuery.set('')">✕</button>
           </span>
         }
         @if (selectedSort() !== 'newest') {
-          <span class="badge bg-primary-subtle text-primary rounded-pill d-inline-flex align-items-center gap-1 px-2.5 py-1">
-            Orden: {{ selectedSort() }}
-            <button type="button" class="btn-close btn-close-xs" (click)="selectedSort.set('newest')"></button>
+          <span class="filter-chip-pill">
+            <span>Orden: {{ selectedSort() === 'oldest' ? 'Más antiguo' : selectedSort() === 'amount-desc' ? 'Mayor monto' : selectedSort() === 'amount-asc' ? 'Menor monto' : 'Cliente (A-Z)' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedSort.set('newest')">✕</button>
           </span>
         }
-        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small text-primary ms-2" (click)="clearFilters()">
+        <button type="button" class="btn-clear-filters" (click)="clearFilters()">
           Limpiar filtros
         </button>
       </div>

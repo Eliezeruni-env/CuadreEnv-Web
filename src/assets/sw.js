@@ -1,5 +1,5 @@
-// CuadreEnv POS - Service Worker v2.1 (Estrategia Freshness para APIs y Cache de Assets)
-const CACHE_NAME = 'cuadreenv-pwa-v2.1';
+// CuadreEnv POS - Service Worker v2.2 (Estrategia Freshness para APIs y Cache de Assets)
+const CACHE_NAME = 'cuadreenv-pwa-v2.2';
 
 const STATIC_PRECACHE = [
   '/',

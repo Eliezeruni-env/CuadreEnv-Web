@@ -105,6 +105,11 @@ export class DefaultLayoutComponent {
 
       const moduleCode = item.moduleCode || '';
       if (!moduleCode) return item;
+      if (moduleCode === 'appointments' || moduleCode.startsWith('appointments') || (typeof item.url === 'string' && item.url.startsWith('/agenda'))) {
+        if (this.moduleAccess.hasModule('appointments') || this.moduleAccess.isStoredAdmin() || this.authService.hasRole(['Admin', 'Owner', 'SuperUser', 'SuperAdmin', 'Manager'])) {
+          return item;
+        }
+      }
       if (!this.moduleAccess.hasModule(moduleCode)) {
         return null;
       }

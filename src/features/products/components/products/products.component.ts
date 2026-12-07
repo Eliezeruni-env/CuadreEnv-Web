@@ -138,6 +138,7 @@ export class ProductsComponent implements OnInit {
       key: 'stock',
       label: this.translationService.t('products.filterStock'),
       type: 'numberRange',
+      advanced: true,
       placeholder: this.translationService.t('filterPanel.from'),
     },
     {

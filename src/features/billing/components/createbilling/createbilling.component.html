@@ -56,6 +56,7 @@
   <!-- Step 3: Tabla de Productos y Totales -->
   <app-product-table
     [details]="productDetails"
+    [header]="currentHeader"
     (editIndex)="onEditLine($event)"
     (deleteIndex)="onDeleteLine($event)"
     (clearRequested)="onClearLines()"

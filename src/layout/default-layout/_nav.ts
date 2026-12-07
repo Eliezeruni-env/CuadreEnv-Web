@@ -42,7 +42,7 @@ export const navItems: ModuleNavItem[] = [
     name: 'Ventas Corporativas B2B',
     url: '/sales/corporate',
     moduleCode: 'sales-corporate',
-    iconComponent: { name: 'cil-briefcase' },
+    iconComponent: { name: 'cil-handshake' },
     linkProps: { routerLinkActiveOptions: { exact: true } },
   },
   {
@@ -63,7 +63,7 @@ export const navItems: ModuleNavItem[] = [
     name: 'Facturación',
     url: '/billing',
     moduleCode: 'billing',
-    iconComponent: { name: 'cil-notes' },
+    iconComponent: { name: 'cil-description' },
     linkProps: { routerLinkActiveOptions: { exact: true } },
   },
   {
@@ -77,14 +77,14 @@ export const navItems: ModuleNavItem[] = [
     name: 'Servicios',
     url: '/services',
     moduleCode: 'services',
-    iconComponent: { name: 'cil-settings' },
+    iconComponent: { name: 'cil-briefcase' },
     linkProps: { routerLinkActiveOptions: { exact: true } },
   },
   {
     name: 'Notas de Crédito',
     url: '/credit-notes',
     moduleCode: 'credit-notes',
-    iconComponent: { name: 'cil-description' },
+    iconComponent: { name: 'cil-file' },
     linkProps: { routerLinkActiveOptions: { exact: true } },
   },
   {
@@ -107,21 +107,25 @@ export const navItems: ModuleNavItem[] = [
       {
         name: 'Calendario',
         url: '/agenda/calendar',
+        iconComponent: { name: 'cil-clock' },
         moduleCode: 'appointments',
       },
       {
         name: 'Reservas y Solicitudes',
         url: '/agenda/reservations',
+        iconComponent: { name: 'cil-task' },
         moduleCode: 'appointments',
       },
       {
         name: 'Clientes de Citas',
         url: '/agenda/clients',
+        iconComponent: { name: 'cil-contact' },
         moduleCode: 'appointments',
       },
       {
         name: 'Mi Página de Reservas',
         url: '/agenda/booking-page',
+        iconComponent: { name: 'cil-globe-alt' },
         moduleCode: 'appointments',
       },
     ],
@@ -130,14 +134,14 @@ export const navItems: ModuleNavItem[] = [
     name: 'Servicios Reservables',
     url: '/agenda/services',
     moduleCode: 'appointments',
-    iconComponent: { name: 'cil-briefcase' },
+    iconComponent: { name: 'cil-star' },
     linkProps: { routerLinkActiveOptions: { exact: true } },
   },
   {
     name: 'Personal & Horarios',
     url: '/agenda/professionals',
     moduleCode: 'appointments',
-    iconComponent: { name: 'cil-people' },
+    iconComponent: { name: 'cil-user-follow' },
     linkProps: { routerLinkActiveOptions: { exact: true } },
   },
   {
@@ -151,7 +155,7 @@ export const navItems: ModuleNavItem[] = [
     name: 'Configuración de Agenda',
     url: '/agenda/settings',
     moduleCode: 'appointments',
-    iconComponent: { name: 'cil-settings' },
+    iconComponent: { name: 'cil-options' },
     linkProps: { routerLinkActiveOptions: { exact: true } },
   },
   {

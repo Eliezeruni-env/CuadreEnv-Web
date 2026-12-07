@@ -7,11 +7,11 @@
     </div>
     <div class="d-flex align-items-center gap-3">
       <div class="date-selector-pill">
-        <i class="cil-calendar me-2"></i>
+        <svg cIcon name="cilCalendar" class="me-2" style="width: 16px; height: 16px;"></svg>
         <span>{{ selectedDate() }}</span>
       </div>
       <button class="btn btn-primary d-flex align-items-center gap-2" [routerLink]="['/agenda/reservations']">
-        <i class="cil-plus"></i>
+        <svg cIcon name="cilPlus" style="width: 16px; height: 16px;"></svg>
         <span>Nueva cita</span>
       </button>
     </div>
@@ -29,7 +29,7 @@
       <div class="col-12 col-sm-6 col-xl-3">
         <div class="kpi-card">
           <div class="kpi-icon kpi-blue">
-            <i class="cil-calendar"></i>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           </div>
           <div class="kpi-info">
             <span class="kpi-label">Citas hoy</span>
@@ -41,7 +41,7 @@
       <div class="col-12 col-sm-6 col-xl-3">
         <div class="kpi-card">
           <div class="kpi-icon kpi-amber">
-            <i class="cil-clock"></i>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
           </div>
           <div class="kpi-info">
             <span class="kpi-label">Pendientes</span>
@@ -53,7 +53,7 @@
       <div class="col-12 col-sm-6 col-xl-3">
         <div class="kpi-card">
           <div class="kpi-icon kpi-green">
-            <i class="cil-check"></i>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
           </div>
           <div class="kpi-info">
             <span class="kpi-label">Confirmadas</span>
@@ -65,12 +65,41 @@
       <div class="col-12 col-sm-6 col-xl-3">
         <div class="kpi-card">
           <div class="kpi-icon kpi-purple">
-            <i class="cil-money"></i>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
           </div>
           <div class="kpi-info">
             <span class="kpi-label">Ingresos facturados</span>
             <h3 class="kpi-value">RD${{ (dashboardData()?.kpis?.invoicedRevenue ?? 0) | number:'1.2-2' }}</h3>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Share Booking Link Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="p-2 bg-primary-subtle text-primary rounded-3">
+            <svg cIcon name="cilCalendarCheck" style="width: 24px; height: 24px;"></svg>
+          </div>
+          <div>
+            <h6 class="mb-0 fw-bold">Comparte tu enlace de reservas públicas</h6>
+            <small class="text-muted">Permite a tus clientes agendar sus citas desde WhatsApp, redes sociales o tu enlace web.</small>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" (click)="copyBookingLink()">
+            <svg cIcon name="cilCopy" style="width: 14px; height: 14px;"></svg>
+            <span>Copiar enlace</span>
+          </button>
+          <button class="btn btn-sm btn-outline-success d-flex align-items-center gap-1" (click)="shareOnWhatsApp()">
+            <svg cIcon name="cilSpeech" style="width: 14px; height: 14px;"></svg>
+            <span>WhatsApp</span>
+          </button>
+          <a class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" [routerLink]="['/agenda/booking-page']">
+            <svg cIcon name="cilOptions" style="width: 14px; height: 14px;"></svg>
+            <span>Configurar página</span>
+          </a>
         </div>
       </div>
     </div>
@@ -145,7 +174,7 @@
                         <div>
                           <h6 class="pending-client mb-0">{{ pending.customerName }}</h6>
                           <div class="pending-meta">
-                            <i class="cil-calendar"></i>
+                            <svg cIcon name="cilCalendar" style="width: 14px; height: 14px;"></svg>
                             <span>{{ pending.startAt | date:'EEE, d MMM - HH:mm' }}</span> &bull;
                             <span>{{ pending.serviceName }}</span>
                           </div>
@@ -171,19 +200,19 @@
               <div class="row g-2">
                 <div class="col-4">
                   <button class="quick-access-btn" [routerLink]="['/agenda/reservations']">
-                    <i class="cil-calendar-check"></i>
+                    <svg cIcon name="cilCalendarCheck" style="width: 20px; height: 20px;"></svg>
                     <span>Nueva cita</span>
                   </button>
                 </div>
                 <div class="col-4">
                   <button class="quick-access-btn" (click)="copyBookingLink()">
-                    <i class="cil-link"></i>
+                    <svg cIcon name="cilCopy" style="width: 20px; height: 20px;"></svg>
                     <span>Copiar enlace</span>
                   </button>
                 </div>
                 <div class="col-4">
                   <button class="quick-access-btn" [routerLink]="['/agenda/professionals']">
-                    <i class="cil-clock"></i>
+                    <svg cIcon name="cilClock" style="width: 20px; height: 20px;"></svg>
                     <span>Horarios</span>
                   </button>
                 </div>

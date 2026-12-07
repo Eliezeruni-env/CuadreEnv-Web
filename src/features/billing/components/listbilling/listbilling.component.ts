@@ -5,9 +5,11 @@ import { FormsModule } from '@angular/forms';
 import { BillingService } from '../../services/billing.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import {
-  GenericFiltersComponent,
-  BillingFilterValues,
-} from '../generic-filters/generic-filters.component';
+  FilterPanelComponent,
+  type FilterConfig,
+  type FilterValues,
+  type FilterColumnOption,
+} from '../../../cuadreEnv/components/filter-panel/filter-panel.component';
 import { KtPaginatorComponent } from '../kt-paginator/kt-paginator.component';
 import { SendInvoiceEmailModalComponent } from '../../../../app/shared/components/send-invoice-email-modal/send-invoice-email-modal.component';
 import { NcfAlertBannerComponent } from '../ncf-alert-banner/ncf-alert-banner.component';
@@ -25,6 +27,7 @@ import type { Billing } from '../../../../app/models/billing';
   imports: [
     CommonModule,
     FormsModule,
+    FilterPanelComponent,
     SendInvoiceEmailModalComponent,
     NcfAlertBannerComponent,
     WarehouseMovementReceiptModalComponent,
@@ -42,15 +45,108 @@ export class ListbillingComponent implements OnInit {
   billings = signal<Billing[]>([]);
   isLoading = signal<boolean>(false);
 
-  filters: BillingFilterValues = {};
-  searchQuery = signal<string>('');
-  selectedStatusFilter = signal<string>('all');
-  selectedOriginFilter = signal<string>('all');
-  dateRangeFilter = signal<string>('01/11/2026 - 30/11/2026');
+  filterValues = signal<FilterValues>({});
 
-  // Active filter chips management
-  activeStatusChip = signal<string | null>('Pagada');
-  activeAmountChip = signal<string | null>('RD$ 500 – 15,000');
+  readonly filterConfig: FilterConfig[] = [
+    {
+      key: 'search',
+      label: 'Búsqueda',
+      type: 'text',
+      placeholder: 'Buscar cliente, factura o NCF...',
+    },
+    {
+      key: 'datePreset',
+      label: 'Fecha',
+      type: 'datePreset',
+      options: [
+        { label: 'Todas las fechas', value: '' },
+        { label: 'Hoy', value: 'today' },
+        { label: 'Últimos 7 días', value: '7d' },
+        { label: 'Este mes', value: 'month' },
+      ],
+    },
+    {
+      key: 'status',
+      label: 'Estado',
+      type: 'select',
+      options: [
+        { label: 'Todos', value: '' },
+        { label: 'Pagada', value: 'pagada' },
+        { label: 'Pendiente', value: 'pendiente' },
+        { label: 'Anulada', value: 'anulada' },
+      ],
+    },
+    {
+      key: 'origin',
+      label: 'Origen',
+      type: 'select',
+      options: [
+        { label: 'Todos los orígenes', value: '' },
+        { label: 'Facturación directa', value: 'Facturación directa' },
+        { label: 'POS - Caja', value: 'POS' },
+      ],
+    },
+    {
+      key: 'amount',
+      label: 'Monto',
+      type: 'numberRange',
+      valuePrefix: 'RD$',
+      advanced: true,
+    },
+    {
+      key: 'dateRange',
+      label: 'Rango de fechas',
+      type: 'dateRange',
+      advanced: true,
+    },
+  ];
+
+  visibleColumns = signal<FilterColumnOption[]>([
+    { key: 'invoice', label: 'Factura', visible: true },
+    { key: 'date', label: 'Fecha / hora', visible: true },
+    { key: 'client', label: 'Cliente', visible: true },
+    { key: 'origin', label: 'Origen', visible: true },
+    { key: 'total', label: 'Total', visible: true },
+    { key: 'paid', label: 'Cobrado', visible: true },
+    { key: 'status', label: 'Estado', visible: true },
+  ]);
+
+  isColumnVisible(key: string): boolean {
+    const col = this.visibleColumns().find((c) => c.key === key);
+    return col ? col.visible : true;
+  }
+
+  onColumnsChange(cols: FilterColumnOption[]): void {
+    this.visibleColumns.set(cols);
+  }
+
+  exportBillingsCsv(): void {
+    const rows = this.filteredBillings();
+    if (!rows.length) {
+      this.notificationService.warning('No hay facturas para exportar.');
+      return;
+    }
+    const headers = ['Factura', 'NCF', 'Fecha', 'Cliente', 'Origen', 'Total', 'Estado'];
+    const csvRows = rows.map((b) => [
+      b.billingNumber || `#${b.id}`,
+      b.ncf || '',
+      b.creationDate ? new Date(b.creationDate).toLocaleString('es-DO') : '',
+      (b.clientName || 'Consumidor Final').replace(/"/g, '""'),
+      b.billingTypeName || 'Facturación directa',
+      (Number(b.amountTotal) || 0).toFixed(2),
+      b.statusName || 'Pagada',
+    ]);
+    const csv = [headers, ...csvRows]
+      .map((r) => r.map((v) => `"${v}"`).join(','))
+      .join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `facturas_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   currentPage = 1;
   pageSize = 10;
@@ -78,8 +174,9 @@ export class ListbillingComponent implements OnInit {
 
   readonly filteredBillings = computed(() => {
     let list = this.billings();
+    const f = this.filterValues();
 
-    const query = this.searchQuery().toLowerCase().trim();
+    const query = String(f['search'] || '').toLowerCase().trim();
     if (query) {
       list = list.filter(
         (b) =>
@@ -90,49 +187,72 @@ export class ListbillingComponent implements OnInit {
       );
     }
 
-    const origin = this.selectedOriginFilter();
-    if (origin !== 'all') {
+    const origin = String(f['origin'] || '').trim();
+    if (origin) {
       list = list.filter((b) =>
         (b.billingTypeName || '').toLowerCase().includes(origin.toLowerCase()),
       );
     }
 
-    const status = this.selectedStatusFilter();
-    if (status !== 'all') {
+    const status = String(f['status'] || '').toLowerCase().trim();
+    if (status) {
       if (status === 'pagada') {
         list = list.filter(
           (b) =>
-            b.statusId === 1 || (b.statusName || '').toLowerCase() === 'pagada',
+            !b.hasAFullCreditNote &&
+            b.statusId !== 3 &&
+            (b.statusId === 1 || (b.statusName || '').toLowerCase().includes('pagada')),
+        );
+      } else if (status === 'pendiente') {
+        list = list.filter(
+          (b) =>
+            b.statusId === 2 || (b.statusName || '').toLowerCase().includes('pendiente'),
+        );
+      } else if (status === 'anulada') {
+        list = list.filter(
+          (b) =>
+            b.hasAFullCreditNote ||
+            b.statusId === 3 ||
+            (b.statusName || '').toLowerCase().includes('anulada'),
         );
       }
     }
 
-    if (this.filters.documentNumber) {
-      const term = this.filters.documentNumber.toLowerCase().trim();
-      list = list.filter(
-        (b) =>
-          (b.billingNumber || '').toLowerCase().includes(term) ||
-          (b.ncf || '').toLowerCase().includes(term) ||
-          (b.clientName || '').toLowerCase().includes(term),
-      );
+    const datePreset = String(f['datePreset'] || '').trim();
+    if (datePreset) {
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (datePreset === 'today') {
+        list = list.filter((b) => new Date(b.creationDate).getTime() >= startOfToday);
+      } else if (datePreset === '7d') {
+        const sevenDaysAgo = startOfToday - 7 * 24 * 60 * 60 * 1000;
+        list = list.filter((b) => new Date(b.creationDate).getTime() >= sevenDaysAgo);
+      } else if (datePreset === 'month') {
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        list = list.filter((b) => new Date(b.creationDate).getTime() >= startOfMonth);
+      }
     }
 
-    if (this.filters.clientId) {
-      list = list.filter((b) => b.clientId === this.filters.clientId);
+    const minAmt = f['amount_min'];
+    if (minAmt !== undefined && minAmt !== null && minAmt !== '') {
+      const min = Number(minAmt);
+      if (!isNaN(min)) list = list.filter((b) => (Number(b.amountTotal) || 0) >= min);
+    }
+    const maxAmt = f['amount_max'];
+    if (maxAmt !== undefined && maxAmt !== null && maxAmt !== '') {
+      const max = Number(maxAmt);
+      if (!isNaN(max)) list = list.filter((b) => (Number(b.amountTotal) || 0) <= max);
     }
 
-    if (this.filters.statusId) {
-      list = list.filter((b) => b.statusId === this.filters.statusId);
+    const dateFrom = f['dateRange_from'];
+    if (dateFrom) {
+      const start = new Date(String(dateFrom)).getTime();
+      if (!isNaN(start)) list = list.filter((b) => new Date(b.creationDate).getTime() >= start);
     }
-
-    if (this.filters.startDate) {
-      const start = new Date(this.filters.startDate).getTime();
-      list = list.filter((b) => new Date(b.creationDate).getTime() >= start);
-    }
-
-    if (this.filters.endDate) {
-      const end = new Date(this.filters.endDate).getTime();
-      list = list.filter((b) => new Date(b.creationDate).getTime() <= end);
+    const dateTo = f['dateRange_to'];
+    if (dateTo) {
+      const end = new Date(String(dateTo) + 'T23:59:59').getTime();
+      if (!isNaN(end)) list = list.filter((b) => new Date(b.creationDate).getTime() <= end);
     }
 
     const col = this.sortColumn();
@@ -310,19 +430,8 @@ export class ListbillingComponent implements OnInit {
   }
 
   clearActiveFilters() {
-    this.activeStatusChip.set(null);
-    this.activeAmountChip.set(null);
-    this.searchQuery.set('');
-    this.selectedStatusFilter.set('all');
-    this.selectedOriginFilter.set('all');
-  }
-
-  removeStatusChip() {
-    this.activeStatusChip.set(null);
-  }
-
-  removeAmountChip() {
-    this.activeAmountChip.set(null);
+    this.filterValues.set({});
+    this.currentPage = 1;
   }
 
   goToPOS() {
@@ -345,12 +454,20 @@ export class ListbillingComponent implements OnInit {
             billing.amountSubTotal = res.data.amountSubTotal;
           if (res.data.amountItbis) billing.amountItbis = res.data.amountItbis;
           if (res.data.amountTotal) billing.amountTotal = res.data.amountTotal;
+          if (res.data.isDelivery !== undefined) billing.isDelivery = res.data.isDelivery;
+          if (res.data.deliveryAddress !== undefined) billing.deliveryAddress = res.data.deliveryAddress;
+          if (res.data.deliveryFee !== undefined) billing.deliveryFee = res.data.deliveryFee;
         }
       } catch {}
     }
     const rawItems = billing.productDetails || billing.details || [];
     const code =
       billing.billingNumber || (billing.ncf ? billing.ncf : `#${billing.id}`);
+    const hasDelivery = Boolean(
+      billing.isDelivery ||
+      (billing.deliveryFee && Number(billing.deliveryFee) > 0) ||
+      (billing.deliveryAddress && billing.deliveryAddress.trim().length > 0),
+    );
     this.selectedReceiptData = {
       movementCode: code,
       movementType: 'sale',
@@ -401,14 +518,22 @@ export class ListbillingComponent implements OnInit {
           (acc: number, item: any) => acc + (Number(item.quantity) || 1),
           0,
         ) || 1,
+      subtotalAmount: Number(billing.amountSubTotal) || 0,
+      discountAmount: Number(billing.amountDesc) || 0,
+      itbisAmount: Number(billing.amountItbis) || 0,
+      isDelivery: hasDelivery,
+      deliveryAddress: billing.deliveryAddress || '',
+      deliveryFee: hasDelivery ? (Number(billing.deliveryFee) || 0) : 0,
       totalCost: Number(billing.amountTotal) || 0,
-      footerNote: 'Venta aplicada al inventario y arqueo de caja',
+      footerNote: hasDelivery
+        ? 'Venta con envío a domicilio aplicada al inventario y facturación'
+        : 'Venta aplicada al inventario y arqueo de caja',
     };
     this.isReceiptModalOpen.set(true);
   }
 
-  onFiltersChange(values: BillingFilterValues) {
-    this.filters = { ...values };
+  onFiltersChange(values: FilterValues) {
+    this.filterValues.set({ ...values });
     this.currentPage = 1;
   }
 
@@ -434,6 +559,9 @@ export class ListbillingComponent implements OnInit {
             billing.amountSubTotal = res.data.amountSubTotal;
           if (res.data.amountItbis) billing.amountItbis = res.data.amountItbis;
           if (res.data.amountTotal) billing.amountTotal = res.data.amountTotal;
+          if (res.data.isDelivery !== undefined) billing.isDelivery = res.data.isDelivery;
+          if (res.data.deliveryAddress !== undefined) billing.deliveryAddress = res.data.deliveryAddress;
+          if (res.data.deliveryFee !== undefined) billing.deliveryFee = res.data.deliveryFee;
         }
       } catch (err) {
         console.error('Error al cargar detalle de factura:', err);

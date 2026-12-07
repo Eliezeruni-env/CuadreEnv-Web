@@ -28,6 +28,12 @@ export interface MovementReceiptData {
   itemsSectionTitle?: string; // e.g. 'Productos ingresados' or 'Artículos vendidos'
   items: MovementReceiptItem[];
   totalUnits: number;
+  subtotalAmount?: number;
+  discountAmount?: number;
+  itbisAmount?: number;
+  isDelivery?: boolean;
+  deliveryAddress?: string;
+  deliveryFee?: number;
   totalCost: number;
   footerNote?: string;
 }

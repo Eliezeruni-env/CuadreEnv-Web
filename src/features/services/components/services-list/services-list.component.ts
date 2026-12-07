@@ -46,9 +46,55 @@ export class ServicesListComponent implements OnInit {
   isLoading = signal<boolean>(false);
 
   // Filters
-  searchQuery = '';
-  statusFilter: 'ALL' | 'ACTIVE' | 'INACTIVE' = 'ALL';
-  selectedCategoryId: number | null = null;
+  searchQuery = signal<string>('');
+  statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  selectedCategoryId = signal<number | null>(null);
+
+  // Pagination
+  currentPage = signal<number>(1);
+  pageSize = signal<number>(10);
+  readonly Math = Math;
+
+  getSelectedCategoryName(): string {
+    const id = this.selectedCategoryId();
+    if (!id) return '';
+    const cat = this.categories().find((c) => Number(c.id) === Number(id));
+    return cat ? (cat.name || cat.description || '') : '';
+  }
+
+  onSearchChange(value: string): void {
+    this.searchQuery.set(value || '');
+    this.currentPage.set(1);
+  }
+
+  onCategoryChange(value: number | null): void {
+    this.selectedCategoryId.set(value);
+    this.currentPage.set(1);
+  }
+
+  onStatusChange(value: 'ALL' | 'ACTIVE' | 'INACTIVE'): void {
+    this.statusFilter.set(value);
+    this.currentPage.set(1);
+  }
+
+  onPageSizeChange(size: number): void {
+    this.pageSize.set(Number(size) || 10);
+    this.currentPage.set(1);
+  }
+
+  goToPage(page: number): void {
+    const total = this.totalPages();
+    if (page >= 1 && page <= total) {
+      this.currentPage.set(page);
+    }
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.statusFilter.set('ALL');
+    this.selectedCategoryId.set(null);
+    this.currentPage.set(1);
+  }
 
   // Sorting
   sortColumn = signal<string>('code');
@@ -61,6 +107,7 @@ export class ServicesListComponent implements OnInit {
       this.sortColumn.set(column);
       this.sortDirection.set('asc');
     }
+    this.currentPage.set(1);
   }
 
   // KPIs
@@ -69,58 +116,60 @@ export class ServicesListComponent implements OnInit {
   avgPrice = computed(() => {
     const list = this.services();
     if (list.length === 0) return 0;
-    const sum = list.reduce((acc, s) => acc + (s.price || 0), 0);
+    const sum = list.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
     return sum / list.length;
   });
 
   filteredServices = computed(() => {
     let list = this.services();
 
-    if (this.searchQuery.trim()) {
-      const q = this.searchQuery.toLowerCase().trim();
+    const q = (this.searchQuery() || '').toLowerCase().trim();
+    if (q) {
       list = list.filter(
         (s) =>
-          s.code.toLowerCase().includes(q) ||
-          s.name.toLowerCase().includes(q) ||
-          (s.description && s.description.toLowerCase().includes(q))
+          (s.code || '').toLowerCase().includes(q) ||
+          (s.name || '').toLowerCase().includes(q) ||
+          (s.description ? s.description.toLowerCase().includes(q) : false)
       );
     }
 
-    if (this.selectedCategoryId) {
-      list = list.filter((s) => s.categoryId === this.selectedCategoryId);
+    const catId = this.selectedCategoryId();
+    if (catId !== null && catId !== undefined) {
+      list = list.filter((s) => Number(s.categoryId) === Number(catId));
     }
 
-    if (this.statusFilter === 'ACTIVE') {
+    const st = this.statusFilter();
+    if (st === 'ACTIVE') {
       list = list.filter((s) => s.isActive);
-    } else if (this.statusFilter === 'INACTIVE') {
+    } else if (st === 'INACTIVE') {
       list = list.filter((s) => !s.isActive);
     }
 
     const col = this.sortColumn();
     const dir = this.sortDirection();
     return [...list].sort((a, b) => {
-      let valA: any = '';
-      let valB: any = '';
+      let valA: string | number = '';
+      let valB: string | number = '';
       switch (col) {
         case 'code':
-          valA = a.code.toLowerCase();
-          valB = b.code.toLowerCase();
+          valA = (a.code || '').toLowerCase();
+          valB = (b.code || '').toLowerCase();
           break;
         case 'name':
-          valA = a.name.toLowerCase();
-          valB = b.name.toLowerCase();
+          valA = (a.name || '').toLowerCase();
+          valB = (b.name || '').toLowerCase();
           break;
         case 'category':
           valA = (a.categoryName || '').toLowerCase();
           valB = (b.categoryName || '').toLowerCase();
           break;
         case 'price':
-          valA = a.price || 0;
-          valB = b.price || 0;
+          valA = Number(a.price) || 0;
+          valB = Number(b.price) || 0;
           break;
         case 'cost':
-          valA = a.cost || 0;
-          valB = b.cost || 0;
+          valA = Number(a.cost) || 0;
+          valB = Number(b.cost) || 0;
           break;
         case 'margin':
           valA = this.getProfitMargin(a);
@@ -131,13 +180,23 @@ export class ServicesListComponent implements OnInit {
           valB = b.isActive ? 1 : 0;
           break;
         default:
-          valA = a.code.toLowerCase();
-          valB = b.code.toLowerCase();
+          valA = (a.code || '').toLowerCase();
+          valB = (b.code || '').toLowerCase();
       }
       if (valA < valB) return dir === 'asc' ? -1 : 1;
       if (valA > valB) return dir === 'asc' ? 1 : -1;
       return 0;
     });
+  });
+
+  totalPages = computed(() => Math.max(1, Math.ceil(this.filteredServices().length / this.pageSize())));
+
+  pagedServices = computed(() => {
+    const list = this.filteredServices();
+    const size = this.pageSize();
+    const safePage = Math.min(this.currentPage(), Math.max(1, Math.ceil(list.length / size)));
+    const start = (safePage - 1) * size;
+    return list.slice(start, start + size);
   });
 
   async ngOnInit() {
@@ -168,81 +227,10 @@ export class ServicesListComponent implements OnInit {
   async loadServices() {
     this.isLoading.set(true);
     try {
-      let list = await this.serviceService.getServices();
-      if (!list || list.length === 0) {
-        list = [
-          {
-            id: 1,
-            code: 'SERV-3302',
-            name: 'Mantenimiento preventivo',
-            description: 'Mantenimiento regular y preventivo de equipos',
-            categoryName: 'Mantenimiento',
-            categoryId: 1,
-            price: 2500,
-            cost: 1000,
-            isActive: true,
-          },
-          {
-            id: 2,
-            code: 'SERV-3303',
-            name: 'Instalación técnica',
-            description: 'Servicio de soporte y configuración en sitio',
-            categoryName: 'Instalación',
-            categoryId: 2,
-            price: 2000,
-            cost: 800,
-            isActive: true,
-          },
-          {
-            id: 3,
-            code: 'SERV-3304',
-            name: 'Consultoría',
-            description: 'Asesoría y consultoría técnica por horas',
-            categoryName: 'Consultoría',
-            categoryId: 3,
-            price: 1500,
-            cost: 500,
-            isActive: true,
-          },
-        ];
-      }
-      this.services.set(list);
+      const list = await this.serviceService.getServices();
+      this.services.set(Array.isArray(list) ? list : []);
     } catch (e) {
-      this.services.set([
-        {
-          id: 1,
-          code: 'SERV-3302',
-          name: 'Mantenimiento preventivo',
-          description: 'Mantenimiento regular y preventivo de equipos',
-          categoryName: 'Mantenimiento',
-          categoryId: 1,
-          price: 2500,
-          cost: 1000,
-          isActive: true,
-        },
-        {
-          id: 2,
-          code: 'SERV-3303',
-          name: 'Instalación técnica',
-          description: 'Servicio de soporte y configuración en sitio',
-          categoryName: 'Instalación',
-          categoryId: 2,
-          price: 2000,
-          cost: 800,
-          isActive: true,
-        },
-        {
-          id: 3,
-          code: 'SERV-3304',
-          name: 'Consultoría',
-          description: 'Asesoría y consultoría técnica por horas',
-          categoryName: 'Consultoría',
-          categoryId: 3,
-          price: 1500,
-          cost: 500,
-          isActive: true,
-        },
-      ]);
+      this.services.set([]);
     } finally {
       this.isLoading.set(false);
     }

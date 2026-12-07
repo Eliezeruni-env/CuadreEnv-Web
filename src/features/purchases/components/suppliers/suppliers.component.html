@@ -85,27 +85,55 @@
     </div>
   </div>
 
-  <!-- Search Filter -->
-  <div class="card border-0 rounded-4 shadow-sm mb-4">
-    <div class="card-body p-3">
-      <div class="row g-2 align-items-center">
-        <div class="col-md-6 col-lg-5">
-          <div class="input-group">
-            <span class="input-group-text bg-light border-end-0">
-              <svg cIcon name="cilSearch" style="width: 16px; height: 16px;" class="text-secondary"></svg>
-            </span>
-            <input
-              type="text"
-              cFormControl
-              class="border-start-0 ps-0"
-              placeholder="Buscar por nombre, RNC, teléfono o correo..."
-              [ngModel]="searchTerm()"
-              (ngModelChange)="searchTerm.set($event)"
-            />
-          </div>
-        </div>
+  <!-- Unified Filter Bar -->
+  <div class="unified-filter-bar mb-4">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar por nombre, RNC, teléfono o correo..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+        />
+      </div>
+
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select class="form-select form-select-sm" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+          <option value="ALL">Todos</option>
+          <option value="ACTIVE">Activos</option>
+          <option value="INACTIVE">Inactivos</option>
+        </select>
       </div>
     </div>
+
+    @if (searchTerm().trim() || statusFilter() !== 'ALL') {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchTerm().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchTerm() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchTerm.set('')">✕</button>
+          </span>
+        }
+        @if (statusFilter() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ statusFilter() === 'ACTIVE' ? 'Activos' : 'Inactivos' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="statusFilter.set('ALL')">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="searchTerm.set(''); statusFilter.set('ALL')">
+          Limpiar filtros
+        </button>
+      </div>
+    }
   </div>
 
   <!-- Table Card -->

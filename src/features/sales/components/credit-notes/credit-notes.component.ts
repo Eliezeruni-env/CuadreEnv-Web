@@ -54,7 +54,8 @@ export class CreditNotesComponent implements OnInit {
 
   creditNotes = signal<CreditNote[]>([]);
   isLoading = signal<boolean>(false);
-  searchTerm = '';
+  searchTerm = signal<string>('');
+  datePeriod = signal<string>('ALL');
 
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
@@ -82,7 +83,7 @@ export class CreditNotesComponent implements OnInit {
 
   readonly filteredCreditNotes = computed(() => {
     let list = this.creditNotes();
-    const term = this.searchTerm.toLowerCase().trim();
+    const term = this.searchTerm().toLowerCase().trim();
     if (term) {
       list = list.filter(
         (n) =>
@@ -91,6 +92,20 @@ export class CreditNotesComponent implements OnInit {
           (n.billingNumber || '').toLowerCase().includes(term) ||
           (n.customerName || '').toLowerCase().includes(term),
       );
+    }
+
+    const period = this.datePeriod();
+    if (period !== 'ALL') {
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (period === 'TODAY') {
+        list = list.filter((n) => n.creationDate && new Date(n.creationDate).getTime() >= startToday);
+      } else if (period === '7D') {
+        list = list.filter((n) => n.creationDate && new Date(n.creationDate).getTime() >= startToday - 7 * 86400000);
+      } else if (period === 'MONTH') {
+        const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        list = list.filter((n) => n.creationDate && new Date(n.creationDate).getTime() >= startMonth);
+      }
     }
 
     const col = this.sortColumn();

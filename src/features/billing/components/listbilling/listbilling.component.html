@@ -47,118 +47,16 @@
   <!-- Alertas de Secuencias y Agotamiento DGII -->
   <app-ncf-alert-banner></app-ncf-alert-banner>
 
-  <!-- Filtros Principales (Diseño Unificado Captura 1) -->
-  <div class="card border-0 shadow-2xs rounded-3 p-3 mb-3 bg-white">
-    <div class="row g-2 align-items-center">
-      <div class="col-md-3">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white border-end-0 text-muted">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </span>
-          <input
-            type="text"
-            class="form-control border-start-0 ps-1"
-            placeholder="Buscar cliente, factura o NCF..."
-            [(ngModel)]="searchQuery"
-          />
-        </div>
-      </div>
-
-      <div class="col-md-2">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white border-end-0 text-muted">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-          </span>
-          <select class="form-select border-start-0 ps-1" [(ngModel)]="dateRangeFilter">
-            <option value="01/11/2026 - 30/11/2026">01/11/2026 - 30/11/2026</option>
-            <option value="Hoy">Hoy</option>
-            <option value="Últimos 7 días">Últimos 7 días</option>
-            <option value="Este mes">Este mes</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="col-md-2">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium">Estado</span>
-          <select class="form-select form-select-sm" [(ngModel)]="selectedStatusFilter">
-            <option value="all">Todos</option>
-            <option value="pagada">Pagada</option>
-            <option value="pendiente">Pendiente</option>
-            <option value="anulada">Anulada</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="col-md-2">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium">Origen</span>
-          <select class="form-select form-select-sm" [(ngModel)]="selectedOriginFilter">
-            <option value="all">Todos los orígenes</option>
-            <option value="Facturación directa">Facturación directa</option>
-            <option value="POS">POS - Caja</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="col-md-3 d-flex justify-content-end align-items-center gap-1.5">
-        <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" data-tooltip="Abrir filtros avanzados">
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-          </svg>
-          <span>Más filtros (2)</span>
-        </button>
-
-        <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" data-tooltip="Exportar registros a archivo">
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Exportar</span>
-        </button>
-
-        <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" data-tooltip="Configurar columnas visibles">
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="9" y1="3" x2="9" y2="21"></line>
-            <line x1="15" y1="3" x2="15" y2="21"></line>
-          </svg>
-          <span>Columnas</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Active filter chips matching Image 1 -->
-    @if (activeStatusChip() || activeAmountChip()) {
-      <div class="d-flex align-items-center gap-2 mt-2 pt-2 border-top">
-        <span class="text-secondary small fw-semibold">Filtros activos:</span>
-        @if (activeStatusChip()) {
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill d-flex align-items-center gap-1">
-            <span>Estado: {{ activeStatusChip() }}</span>
-            <button type="button" class="btn-close-chip btn p-0 border-0 bg-transparent text-primary ms-1" style="font-size: 0.72rem; line-height: 1;" (click)="removeStatusChip()">✕</button>
-          </span>
-        }
-        @if (activeAmountChip()) {
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill d-flex align-items-center gap-1">
-            <span>Monto: {{ activeAmountChip() }}</span>
-            <button type="button" class="btn-close-chip btn p-0 border-0 bg-transparent text-primary ms-1" style="font-size: 0.72rem; line-height: 1;" (click)="removeAmountChip()">✕</button>
-          </span>
-        }
-        <button type="button" class="btn btn-link p-0 text-primary small text-decoration-none ms-2" (click)="clearActiveFilters()">
-          Limpiar filtros
-        </button>
-      </div>
-    }
-  </div>
+  <!-- Filtros Principales (Barra Unificada) -->
+  <app-filter-panel
+    [config]="filterConfig"
+    [values]="filterValues()"
+    [showExport]="true"
+    [columns]="visibleColumns()"
+    (filtersChange)="onFiltersChange($event)"
+    (exportClick)="exportBillingsCsv()"
+    (columnsChange)="onColumnsChange($event)"
+  ></app-filter-panel>
 
   <!-- Master-Detail Table Card -->
   <div class="card shadow-sm border-0 mb-3 billing-table-card">
@@ -178,48 +76,62 @@
                     <polyline points="6 9 12 15 18 9"></polyline>
                   </svg>
                 </th>
+                @if (isColumnVisible('invoice')) {
                 <th class="th-sortable" (click)="toggleSort('invoice')">
                   Factura
                   <span class="sort-indicator" [class.active]="sortColumn() === 'invoice'">
                     {{ sortColumn() === 'invoice' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
                   </span>
                 </th>
+                }
+                @if (isColumnVisible('date')) {
                 <th class="th-sortable" (click)="toggleSort('date')">
                   Fecha / hora
                   <span class="sort-indicator" [class.active]="sortColumn() === 'date'">
                     {{ sortColumn() === 'date' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
                   </span>
                 </th>
+                }
+                @if (isColumnVisible('client')) {
                 <th class="th-sortable" (click)="toggleSort('client')">
                   Cliente
                   <span class="sort-indicator" [class.active]="sortColumn() === 'client'">
                     {{ sortColumn() === 'client' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
                   </span>
                 </th>
+                }
+                @if (isColumnVisible('origin')) {
                 <th class="th-sortable" (click)="toggleSort('origin')">
                   Origen
                   <span class="sort-indicator" [class.active]="sortColumn() === 'origin'">
                     {{ sortColumn() === 'origin' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
                   </span>
                 </th>
+                }
+                @if (isColumnVisible('total')) {
                 <th class="th-sortable text-end" (click)="toggleSort('total')">
                   Total
                   <span class="sort-indicator" [class.active]="sortColumn() === 'total'">
                     {{ sortColumn() === 'total' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
                   </span>
                 </th>
+                }
+                @if (isColumnVisible('paid')) {
                 <th class="th-sortable text-end" (click)="toggleSort('paid')">
                   Cobrado
                   <span class="sort-indicator" [class.active]="sortColumn() === 'paid'">
                     {{ sortColumn() === 'paid' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
                   </span>
                 </th>
+                }
+                @if (isColumnVisible('status')) {
                 <th class="th-sortable text-center" (click)="toggleSort('status')">
                   Estado
                   <span class="sort-indicator" [class.active]="sortColumn() === 'status'">
                     {{ sortColumn() === 'status' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
                   </span>
                 </th>
+                }
                 <th class="text-center pe-3" style="width: 110px;">Acciones</th>
               </tr>
             </thead>
@@ -253,18 +165,25 @@
                         }
                       </button>
                     </td>
+                    @if (isColumnVisible('invoice')) {
                     <td>
                       <div class="fw-bold text-dark font-monospace">
                         {{ b.billingNumber || ('#' + b.id) }}
                       </div>
                     </td>
+                    }
+                    @if (isColumnVisible('date')) {
                     <td class="text-secondary small font-monospace">
                       {{ b.creationDate | date:'dd/MM/yyyy hh:mm a' }}
                     </td>
+                    }
+                    @if (isColumnVisible('client')) {
                     <td>
                       <div class="fw-bold text-dark">{{ b.clientName || 'Consumidor Final' }}</div>
                       <div class="text-muted small font-monospace">{{ b.clientRnc || 'ID Cliente: 1' }}</div>
                     </td>
+                    }
+                    @if (isColumnVisible('origin')) {
                     <td>
                       <span class="badge border font-monospace px-2.5 py-1 rounded-2"
                             [ngClass]="{
@@ -294,13 +213,24 @@
                           {{ b.billingTypeName || 'Facturación directa' }}
                         }
                       </span>
+                      @if (b.isDelivery || (b.deliveryFee && b.deliveryFee > 0)) {
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill ms-1" style="font-size: 0.7rem;" title="Envío a domicilio: {{ b.deliveryAddress || 'Dirección registrada' }}">
+                          Delivery
+                        </span>
+                      }
                     </td>
+                    }
+                    @if (isColumnVisible('total')) {
                     <td class="text-end fw-bold text-dark font-monospace">
                       RD$ {{ b.amountTotal | number:'1.2-2' }}
                     </td>
+                    }
+                    @if (isColumnVisible('paid')) {
                     <td class="text-end fw-bold text-success font-monospace">
                       RD$ {{ (b.amountTotal || 0) | number:'1.2-2' }}
                     </td>
+                    }
+                    @if (isColumnVisible('status')) {
                     <td class="text-center">
                       @if (b.hasPartialCreditNote || b.creditNoteStatus === 'NC Parcial' || b.statusName === 'NC Parcial Aplicada') {
                         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1 rounded-pill fw-semibold" style="font-size: 0.75rem;" title="Nota de Crédito Parcial aplicada a esta factura">
@@ -316,6 +246,7 @@
                         </span>
                       }
                     </td>
+                    }
                     <td class="text-center pe-3">
                       <div class="d-flex align-items-center justify-content-center gap-1.5">
                         <!-- Ver Factura / Detalles -->
@@ -417,14 +348,38 @@
                               </table>
                             </div>
 
+                            <!-- Detalles de Envío a Domicilio (cuando aplica) -->
+                            @if (b.isDelivery || (b.deliveryFee && b.deliveryFee > 0) || b.deliveryAddress) {
+                              <div class="px-3 py-2.5 border-top d-flex flex-wrap justify-content-between align-items-center gap-2" style="background-color: #f0f7ff;">
+                                <div class="d-flex align-items-center gap-2 small">
+                                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="1" y="3" width="15" height="13"></rect>
+                                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                                    <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                                    <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                                  </svg>
+                                  <span class="fw-bold text-primary">Envío a Domicilio:</span>
+                                  <span class="text-dark">{{ b.deliveryAddress || 'Dirección no especificada' }}</span>
+                                </div>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2.5 py-1">
+                                  Costo de envío: RD$ {{ (b.deliveryFee || 0) | number:'1.2-2' }}
+                                </span>
+                              </div>
+                            }
+
                             <!-- Summary bar at bottom right of subtable card -->
-                            <div class="p-2.5 bg-light-subtle border-top d-flex justify-content-end align-items-center gap-4">
+                            <div class="p-2.5 bg-light-subtle border-top d-flex flex-wrap justify-content-end align-items-center gap-4">
                               <div class="small text-secondary font-monospace">
                                 Subtotal <strong class="text-dark">RD$ {{ b.amountSubTotal | number:'1.2-2' }}</strong>
                               </div>
                               <div class="small text-secondary font-monospace">
                                 ITBIS <strong class="text-dark">RD$ {{ b.amountItbis | number:'1.2-2' }}</strong>
                               </div>
+                              @if (b.isDelivery || (b.deliveryFee && b.deliveryFee > 0)) {
+                                <div class="small text-primary font-monospace">
+                                  Envío / Delivery <strong>RD$ {{ (b.deliveryFee || 0) | number:'1.2-2' }}</strong>
+                                </div>
+                              }
                               <div class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-3 py-1.5 fs-6">
                                 Total RD$ {{ b.amountTotal | number:'1.2-2' }}
                               </div>
@@ -496,6 +451,9 @@
       subtotal: selectedInvoiceForEmail.amountSubTotal || selectedInvoiceForEmail.amountTotal || 0,
       itbis: selectedInvoiceForEmail.amountItbis || 0,
       discount: selectedInvoiceForEmail.amountDesc || 0,
+      isDelivery: selectedInvoiceForEmail.isDelivery || false,
+      deliveryAddress: selectedInvoiceForEmail.deliveryAddress || '',
+      deliveryFee: selectedInvoiceForEmail.deliveryFee || 0,
       ncf: selectedInvoiceForEmail.ncf,
       companyName: companyService.currentSettings().companyName || 'CuadreEnv, SRL',
       commercialName: companyService.currentSettings().commercialName || 'Soluciones de Facturación & Control',

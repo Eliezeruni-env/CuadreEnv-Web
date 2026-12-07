@@ -23,19 +23,44 @@ export class StockComponent implements OnInit {
   warehouses = signal<Warehouse[]>([]);
   isLoading = signal<boolean>(false);
 
-  selectedWarehouseId: number | '' = '';
-  statusFilter: 'ALL' | 'CRITICAL' | 'LOW' | 'NORMAL' | 'OVERSTOCK' = 'ALL';
-  searchTerm = '';
+  selectedWarehouseId = signal<number | ''>('');
+  statusFilter = signal<'ALL' | 'CRITICAL' | 'LOW' | 'NORMAL' | 'OVERSTOCK'>('ALL');
+  searchTerm = signal<string>('');
+
+  getSelectedWarehouseName(): string {
+    const id = this.selectedWarehouseId();
+    if (!id) return '';
+    return this.warehouses().find((w) => Number(w.id) === Number(id))?.name || '';
+  }
+
+  getStatusFilterLabel(): string {
+    switch (this.statusFilter()) {
+      case 'CRITICAL': return 'Agotados';
+      case 'LOW': return 'Bajo Mínimo';
+      case 'NORMAL': return 'Normal';
+      case 'OVERSTOCK': return 'Sobre-stock';
+      default: return 'Todos';
+    }
+  }
+
+  clearFilters(): void {
+    this.selectedWarehouseId.set('');
+    this.statusFilter.set('ALL');
+    this.searchTerm.set('');
+    this.onFilterChange();
+  }
 
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
 
   readonly filteredStock = computed(() => {
     let list = this.stockList();
-    const q = this.searchTerm.toLowerCase().trim();
+    const q = this.searchTerm().toLowerCase().trim();
+    const whId = this.selectedWarehouseId();
+    const stFilter = this.statusFilter();
 
-    if (this.selectedWarehouseId) {
-      list = list.filter((s) => s.warehouseId === Number(this.selectedWarehouseId));
+    if (whId) {
+      list = list.filter((s) => s.warehouseId === Number(whId));
     }
 
     if (q) {
@@ -47,10 +72,10 @@ export class StockComponent implements OnInit {
       );
     }
 
-    if (this.statusFilter !== 'ALL') {
+    if (stFilter !== 'ALL') {
       list = list.filter((s) => {
         const st = this.stockService.getStockStatus(s.quantity, s.minimumQuantity || 5, s.maximumQuantity || null);
-        return st.type === this.statusFilter;
+        return st.type === stFilter;
       });
     }
 
@@ -95,12 +120,12 @@ export class StockComponent implements OnInit {
   });
 
   setStatusFilter(status: 'ALL' | 'CRITICAL' | 'LOW' | 'NORMAL' | 'OVERSTOCK'): void {
-    this.statusFilter = status;
+    this.statusFilter.set(status);
     this.onFilterChange();
   }
 
   setWarehouseFilter(whId: number | ''): void {
-    this.selectedWarehouseId = whId;
+    this.selectedWarehouseId.set(whId);
     this.onFilterChange();
   }
 

@@ -97,7 +97,16 @@ export class ModuleAccessService {
     'pos-digital-signature': ['pos-digital-signature', 'pos_digital_signature', 'digital-signature', 'firma'],
     // Preferencias de UI Global
     'system-language': ['system-language', 'system_language', 'language', 'idioma'],
-    'system-theme': ['system-theme', 'system_theme', 'theme', 'dark-mode', 'color-mode']
+    'system-theme': ['system-theme', 'system_theme', 'theme', 'dark-mode', 'color-mode'],
+    // Funciones granulares de Agenda & Citas
+    'appointments-calendar': ['appointments-calendar', 'calendar', 'agenda/calendar'],
+    'appointments-reservations': ['appointments-reservations', 'reservations', 'reservas'],
+    'appointments-clients': ['appointments-clients', 'agenda-clients'],
+    'appointments-booking-page': ['appointments-booking-page', 'booking-page'],
+    'appointments-services': ['appointments-services', 'agenda-services'],
+    'appointments-professionals': ['appointments-professionals', 'professionals', 'especialistas'],
+    'appointments-reports': ['appointments-reports', 'agenda-reports'],
+    'appointments-settings': ['appointments-settings', 'agenda-settings']
   };
 
   constructor() {
@@ -146,6 +155,14 @@ export class ModuleAccessService {
 
     this.allowedModules = list.map(m => m.trim()).filter(Boolean);
     const normalized = this.allowedModules.map(m => m.trim().toLowerCase());
+    if (normalized.length > 0 && !normalized.includes('appointments') && !normalized.includes('*')) {
+      const isPrivileged = this.isStoredAdmin() || ['admin', 'owner', 'superadmin', 'dueño', 'gerente'].includes((detectedRole || '').toLowerCase());
+      const hasOps = normalized.some(m => ['sales', 'billing', 'inventory', 'company', 'customers'].includes(m));
+      if (isPrivileged || hasOps) {
+        normalized.push('appointments');
+        this.allowedModules.push('appointments');
+      }
+    }
     this.allowedModulesSignal.set(normalized);
 
     const hasAll = this.hasAllModulesSignal();
@@ -283,7 +300,11 @@ export class ModuleAccessService {
 
     // Administradores y propietarios tienen acceso a agenda y módulos base
     if (this.isStoredAdmin()) {
-      if (['appointments', 'agenda', 'citas', 'reservas'].includes(targetCode)) {
+      if (
+        ['appointments', 'agenda', 'citas', 'reservas'].includes(targetCode) ||
+        targetCode.startsWith('appointments') ||
+        targetCode.startsWith('agenda')
+      ) {
         return true;
       }
     }
@@ -320,6 +341,29 @@ export class ModuleAccessService {
     if (targetCode === 'inventory' || targetCode === 'inventario') {
       const inventoryCodes = ['inventory', 'inventario', 'inventory-stock', 'inventory-entries', 'inventory-outlets', 'inventory-transfers', 'inventory-warehouses', 'inventory-manage-requests', 'inventory-intelligence', 'inventory-lot-expiration', 'stock', 'products'];
       return currentModules.some(m => inventoryCodes.includes(m));
+    }
+
+    // Acceso a ruta contenedora padre de agenda si tiene algún submódulo activo o módulos operativos
+    const isAppointmentsTarget =
+      targetCode === 'appointments' ||
+      targetCode === 'agenda' ||
+      targetCode === 'citas' ||
+      targetCode === 'reservas' ||
+      targetCode.startsWith('appointments') ||
+      targetCode.startsWith('agenda');
+
+    if (isAppointmentsTarget) {
+      const appointmentCodes = ['appointments', 'agenda', 'citas', 'reservas', 'prj-agenda'];
+      if (currentModules.some(m => appointmentCodes.includes(m) || m.startsWith('appointments') || m.startsWith('agenda'))) {
+        return true;
+      }
+      if (this.isStoredAdmin()) {
+        return true;
+      }
+      // Habilitar acceso a agenda para usuarios que tienen módulos operativos asignados
+      if (currentModules.some(m => ['sales', 'billing', 'company', 'customers', 'inventory', 'cash-register', 'cashregister', 'pos'].includes(m))) {
+        return true;
+      }
     }
 
     // 4. Mapeo Canónico de Módulos y Submódulos (MODULE_MAP)
@@ -397,6 +441,15 @@ export class ModuleAccessService {
       }
       // Por defecto activado para no romper experiencia legacy si no fue restringido en USM
       return true;
+    }
+
+    // 4. Control de familia Agenda & Citas
+    if (target.startsWith('appointments-')) {
+      const hasAnyAppointmentsConfigured = currentModules.some(m => m.startsWith('appointments-') || m.startsWith('appointments_'));
+      if (hasAnyAppointmentsConfigured) {
+        return currentModules.some(m => m === target || m.replace('-', '_') === target);
+      }
+      return parentModule ? this.hasModuleAccess(parentModule) : this.hasModuleAccess('appointments');
     }
 
     return parentModule ? this.hasModuleAccess(parentModule) : true;

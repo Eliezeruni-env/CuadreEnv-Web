@@ -23,8 +23,8 @@ export class ManageRequestListComponent implements OnInit {
 
   requests = signal<ManageRequest[]>([]);
   isLoading = signal<boolean>(false);
-  statusFilter = 0; // 0: Todos, 1: Pendiente, 2: Aprobado, 3: Rechazado
-  searchTerm = '';
+  statusFilter = signal<number>(0); // 0: Todos, 1: Pendiente, 2: Aprobado, 3: Rechazado
+  searchTerm = signal<string>('');
 
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
@@ -43,10 +43,11 @@ export class ManageRequestListComponent implements OnInit {
 
   readonly filteredRequests = computed(() => {
     let list = this.requests();
-    const q = this.searchTerm.toLowerCase().trim();
+    const q = this.searchTerm().toLowerCase().trim();
+    const st = this.statusFilter();
 
-    if (this.statusFilter !== 0) {
-      list = list.filter((r) => r.statusId === this.statusFilter);
+    if (st !== 0) {
+      list = list.filter((r) => r.statusId === st);
     }
 
     if (q) {

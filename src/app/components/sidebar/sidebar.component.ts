@@ -128,21 +128,25 @@ export const ROUTES: RouteInfo[] = [
         path: '/agenda/calendar',
         moduleCode: 'appointments',
         title: 'Calendario',
+        icon: 'cilClock',
       },
       {
         path: '/agenda/reservations',
         moduleCode: 'appointments',
         title: 'Reservas y Solicitudes',
+        icon: 'cilTask',
       },
       {
         path: '/agenda/clients',
         moduleCode: 'appointments',
         title: 'Clientes de Citas',
+        icon: 'cilContact',
       },
       {
         path: '/agenda/booking-page',
         moduleCode: 'appointments',
         title: 'Mi Página de Reservas',
+        icon: 'cilGlobeAlt',
       },
     ],
   },
@@ -150,14 +154,14 @@ export const ROUTES: RouteInfo[] = [
     path: '/agenda/services',
     moduleCode: 'appointments',
     title: 'Servicios Reservables',
-    icon: 'cilBriefcase',
+    icon: 'cilStar',
     class: '',
   },
   {
     path: '/agenda/professionals',
     moduleCode: 'appointments',
     title: 'Personal & Horarios',
-    icon: 'cilPeople',
+    icon: 'cilUserFollow',
     class: '',
   },
   {
@@ -171,7 +175,7 @@ export const ROUTES: RouteInfo[] = [
     path: '/agenda/settings',
     moduleCode: 'appointments',
     title: 'Configuración de Agenda',
-    icon: 'cilSettings',
+    icon: 'cilOptions',
     class: '',
   },
   {
@@ -231,7 +235,7 @@ export const ROUTES: RouteInfo[] = [
     path: '/inventory/intelligence',
     moduleCode: 'inventory-stock',
     title: 'Reposición Inteligente',
-    icon: 'cilChartLine',
+    icon: 'cilChart',
     class: '',
   },
   {
@@ -398,9 +402,7 @@ export class SidebarComponent {
       }
 
       const moduleCode = item.moduleCode || item.path;
-      return moduleCode && this.hasModule(moduleCode)
-        ? [{ ...item }]
-        : [];
+      return moduleCode && this.hasModule(moduleCode) ? [{ ...item }] : [];
     });
 
     return filtered.filter((item, index) => {
@@ -441,4 +443,3 @@ export class SidebarComponent {
     clearTimeout(this.hoverTimeout);
   }
 }
-

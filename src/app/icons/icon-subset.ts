@@ -129,7 +129,11 @@ import {
   cilHandshake,
   cilAddressBook,
   cilWallet,
-  cilCash
+  cilCash,
+  cilQrCode,
+  cilGlobeAlt,
+  cilCalendarCheck,
+  cilCut
 } from '@coreui/icons';
 
 export const cilWrench = [
@@ -292,6 +296,18 @@ export const iconSubset = {
   'cil-chevron-bottom': ['512 512', '<path fill="var(--ci-primary-color, currentColor)" d="M128 192l128 128 128-128z"/>'],
   cilBolt: ['512 512', '<path fill="var(--ci-primary-color, currentColor)" d="M296 16L120 272h120l-24 224 176-256H272z"/>'],
   'cil-bolt': ['512 512', '<path fill="var(--ci-primary-color, currentColor)" d="M296 16L120 272h120l-24 224 176-256H272z"/>'],
+  'cil-star': cilStar,
+  'cil-options': cilOptions,
+  'cil-calendar': cilCalendar,
+  'cil-user-follow': cilUserFollow,
+  'cil-qr-code': cilQrCode,
+  cilQrCode,
+  cilGlobeAlt,
+  'cil-globe-alt': cilGlobeAlt,
+  cilCalendarCheck,
+  'cil-calendar-check': cilCalendarCheck,
+  cilCut,
+  'cil-cut': cilCut,
   cilBriefcase,
   'cil-briefcase': cilBriefcase,
   cilContact,
@@ -454,6 +470,9 @@ export enum IconSubset {
   cilCash = 'cilCash',
   cilChevronBottom = 'cilChevronBottom',
   cilBolt = 'cilBolt',
+  cilGlobeAlt = 'cilGlobeAlt',
+  cilCalendarCheck = 'cilCalendarCheck',
+  cilCut = 'cilCut',
   logo = 'logo',
   signet = 'signet'
 }

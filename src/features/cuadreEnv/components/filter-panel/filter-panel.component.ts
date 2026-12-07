@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   EventEmitter,
+  HostListener,
   inject,
   Input,
   OnChanges,
@@ -15,16 +16,6 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, takeUntil } from 'rxjs';
-import {
-  ButtonDirective,
-  CardBodyComponent,
-  CardComponent,
-  FormControlDirective,
-  FormSelectDirective,
-  InputGroupComponent,
-  InputGroupTextDirective,
-} from '@coreui/angular';
-import { IconDirective } from '@coreui/icons-angular';
 import { TranslationService } from '../../services/translation.service';
 
 export interface FilterOption {
@@ -32,14 +23,30 @@ export interface FilterOption {
   value: string | number;
 }
 
+export interface FilterColumnOption {
+  key: string;
+  label: string;
+  visible: boolean;
+}
+
 export interface FilterConfig {
   key: string;
   label: string;
-  type: 'text' | 'select' | 'date' | 'dateRange' | 'number' | 'numberRange';
+  type: 'text' | 'select' | 'date' | 'dateRange' | 'datePreset' | 'number' | 'numberRange';
   placeholder?: string;
   options?: FilterOption[];
   min?: number | string;
   max?: number | string;
+  /** Place field inside the collapsible "Más filtros" drawer instead of the primary inline bar */
+  advanced?: boolean;
+  /** Optional prefix for chip formatting (e.g. 'RD$') */
+  valuePrefix?: string;
+}
+
+export interface ActiveFilterChip {
+  key: string;
+  label: string;
+  displayValue: string;
 }
 
 export type FilterValues = Record<string, unknown>;
@@ -50,18 +57,7 @@ export type FilterValues = Record<string, unknown>;
   templateUrl: './filter-panel.component.html',
   styleUrl: './filter-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CommonModule,
-    FormsModule,
-    CardComponent,
-    CardBodyComponent,
-    ButtonDirective,
-    FormControlDirective,
-    FormSelectDirective,
-    InputGroupComponent,
-    InputGroupTextDirective,
-    IconDirective,
-  ],
+  imports: [CommonModule, FormsModule],
 })
 export class FilterPanelComponent implements OnInit, OnChanges, OnDestroy {
   readonly translationService = inject(TranslationService);
@@ -71,12 +67,28 @@ export class FilterPanelComponent implements OnInit, OnChanges, OnDestroy {
   @Input() values: FilterValues = {};
   @Input() title = 'Filtros de Búsqueda';
   @Input() collapsed = false;
+  @Input() showExport = false;
+  @Input() exportLabel = 'Exportar';
+  @Input() columns: FilterColumnOption[] = [];
+
   @Output() filtersChange = new EventEmitter<FilterValues>();
+  @Output() exportClick = new EventEmitter<void>();
+  @Output() columnsChange = new EventEmitter<FilterColumnOption[]>();
 
   isExpanded = signal(true);
+  showAdvanced = signal(false);
+  showColumnsMenu = signal(false);
 
   private destroy$ = new Subject<void>();
   private debouncedText$ = new Subject<{ key: string; value: string }>();
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.showColumnsMenu() && target && !target.closest('.columns-dropdown-wrap')) {
+      this.showColumnsMenu.set(false);
+    }
+  }
 
   ngOnInit(): void {
     this.isExpanded.set(!this.collapsed);
@@ -89,7 +101,7 @@ export class FilterPanelComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['values']) {
+    if (changes['values'] || changes['config'] || changes['columns']) {
       this.cdr?.markForCheck();
     }
   }
@@ -103,6 +115,43 @@ export class FilterPanelComponent implements OnInit, OnChanges, OnDestroy {
     this.isExpanded.update((current) => !current);
   }
 
+  toggleAdvanced(): void {
+    this.showAdvanced.update((v) => !v);
+  }
+
+  toggleColumnsMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    this.showColumnsMenu.update((v) => !v);
+  }
+
+  toggleColumnVisibility(col: FilterColumnOption): void {
+    const updated = this.columns.map((c) =>
+      c.key === col.key ? { ...c, visible: !c.visible } : c,
+    );
+    this.columns = updated;
+    this.columnsChange.emit(updated);
+    this.cdr?.markForCheck();
+  }
+
+  get primaryFields(): FilterConfig[] {
+    return (this.config || []).filter((f) => !this.isAdvancedField(f));
+  }
+
+  get advancedFields(): FilterConfig[] {
+    return (this.config || []).filter((f) => this.isAdvancedField(f));
+  }
+
+  isAdvancedField(field: FilterConfig): boolean {
+    if (field.advanced !== undefined) {
+      return field.advanced;
+    }
+    return field.type === 'numberRange' || field.type === 'dateRange' || field.type === 'number';
+  }
+
+  getActiveAdvancedCount(): number {
+    return this.advancedFields.filter((f) => this.isFieldActive(f)).length;
+  }
+
   getValue(key: string): unknown {
     return this.values?.[key] ?? '';
   }
@@ -114,7 +163,6 @@ export class FilterPanelComponent implements OnInit, OnChanges, OnDestroy {
     if (value && typeof value === 'object') {
       return value[field] ?? '';
     }
-    // Fallback if stored flat like key_min / key_from
     if (field === 'from') {
       return (this.values?.[key + '_min'] ?? this.values?.[key + '_from'] ?? '') as any;
     } else {
@@ -153,9 +201,22 @@ export class FilterPanelComponent implements OnInit, OnChanges, OnDestroy {
     const currentValue = (this.values?.[key] as
       | { from?: number | null; to?: number | null }
       | undefined) ?? { from: null, to: null };
-    const parsedValue = value === '' || value === null || value === undefined ? null : Number(value);
+    const parsedValue =
+      value === '' || value === null || value === undefined ? null : Number(value);
     const nextValue = { ...currentValue, [field]: parsedValue };
     this.values = { ...(this.values || {}), [key]: nextValue };
+    this.cdr?.markForCheck();
+    this.emitFilters();
+  }
+
+  removeFilter(key: string): void {
+    const nextValues = { ...(this.values || {}) };
+    delete nextValues[key];
+    delete nextValues[`${key}_from`];
+    delete nextValues[`${key}_to`];
+    delete nextValues[`${key}_min`];
+    delete nextValues[`${key}_max`];
+    this.values = nextValues;
     this.cdr?.markForCheck();
     this.emitFilters();
   }
@@ -197,19 +258,84 @@ export class FilterPanelComponent implements OnInit, OnChanges, OnDestroy {
     this.filtersChange.emit(normalized);
   }
 
-  getActiveFiltersCount(): number {
-    return Object.values(this.values || {}).filter((value) => {
-      if (value === null || value === undefined || value === '') {
+  isFieldActive(field: FilterConfig): boolean {
+    const val = this.values?.[field.key];
+    if (field.type === 'dateRange' || field.type === 'numberRange') {
+      const from = this.getRangeValue(field.key, 'from');
+      const to = this.getRangeValue(field.key, 'to');
+      return (from !== '' && from !== null && from !== undefined) ||
+        (to !== '' && to !== null && to !== undefined);
+    }
+    if (val === null || val === undefined) return false;
+    const str = String(val).trim();
+    if (!str || str.toLowerCase() === 'all' || str.toLowerCase() === 'todos') {
+      // Check if an option with empty value exists vs 'all' being the default reset option
+      if (!str) return false;
+      const firstOpt = field.options?.[0];
+      if (firstOpt && String(firstOpt.value).toLowerCase() === str.toLowerCase()) {
         return false;
       }
+    }
+    return true;
+  }
 
-      if (typeof value === 'object') {
-        return Object.values(value as Record<string, unknown>).some(
-          (item) => item !== null && item !== undefined && item !== '',
-        );
+  getActiveChips(): ActiveFilterChip[] {
+    const chips: ActiveFilterChip[] = [];
+    for (const field of this.config || []) {
+      if (!this.isFieldActive(field)) continue;
+
+      if (field.type === 'dateRange' || field.type === 'numberRange') {
+        const from = this.getRangeValue(field.key, 'from');
+        const to = this.getRangeValue(field.key, 'to');
+        const prefix = field.valuePrefix ? `${field.valuePrefix} ` : '';
+        const formatVal = (v: any) =>
+          field.type === 'numberRange' && !isNaN(Number(v))
+            ? Number(v).toLocaleString('en-US')
+            : String(v);
+
+        let display = '';
+        if (from !== '' && from !== null && to !== '' && to !== null) {
+          display = `${prefix}${formatVal(from)} – ${formatVal(to)}`;
+        } else if (from !== '' && from !== null) {
+          display = `Desde ${prefix}${formatVal(from)}`;
+        } else if (to !== '' && to !== null) {
+          display = `Hasta ${prefix}${formatVal(to)}`;
+        }
+        if (display) {
+          chips.push({ key: field.key, label: field.label, displayValue: display });
+        }
+      } else if (field.type === 'select' || field.type === 'datePreset') {
+        const rawVal = this.values?.[field.key];
+        const opt = field.options?.find((o) => String(o.value) === String(rawVal));
+        chips.push({
+          key: field.key,
+          label: field.label,
+          displayValue: opt ? opt.label : String(rawVal),
+        });
+      } else if (field.type === 'text') {
+        const text = String(this.values?.[field.key] ?? '').trim();
+        if (text) {
+          chips.push({
+            key: field.key,
+            label: field.label || 'Búsqueda',
+            displayValue: `"${text}"`,
+          });
+        }
+      } else {
+        const rawVal = String(this.values?.[field.key] ?? '').trim();
+        if (rawVal) {
+          chips.push({
+            key: field.key,
+            label: field.label,
+            displayValue: rawVal,
+          });
+        }
       }
+    }
+    return chips;
+  }
 
-      return true;
-    }).length;
+  getActiveFiltersCount(): number {
+    return this.getActiveChips().length;
   }
 }

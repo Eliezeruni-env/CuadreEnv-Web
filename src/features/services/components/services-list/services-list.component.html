@@ -1,16 +1,4 @@
 <div class="services-container py-3">
-  <!-- Breadcrumb -->
-  <nav class="services-breadcrumb mb-2" aria-label="breadcrumb">
-    <ol class="breadcrumb mb-0 align-items-center">
-      <li class="breadcrumb-item">
-        <a routerLink="/dashboard" class="text-decoration-none text-muted small">Home</a>
-      </li>
-      <li class="breadcrumb-item active text-dark fw-medium small" aria-current="page">
-        Catálogo de Servicios
-      </li>
-    </ol>
-  </nav>
-
   <!-- Page Header -->
   <div class="view-header-card">
     <div class="view-header-left">
@@ -135,57 +123,48 @@
     </div>
   </div>
 
-  <!-- Filter Toolbar (Diseño Unificado Estilo Billing) -->
-  <div class="card border-0 shadow-2xs rounded-3 p-3 mb-4 bg-white">
-    <div class="row g-2 align-items-center">
-      <!-- Search Input -->
-      <div class="col-12 col-md-4">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white border-end-0 text-muted">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </span>
-          <input
-            type="text"
-            class="form-control border-start-0 ps-1"
-            placeholder="Buscar por código, nombre o descripción..."
-            [(ngModel)]="searchQuery"
-          />
-        </div>
+  <!-- Filter Toolbar (Barra Unificada) -->
+  <div class="unified-filter-bar mb-4">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar por código, nombre o descripción..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)"
+        />
       </div>
 
-      <!-- Category Filter -->
-      <div class="col-12 col-sm-6 col-md-3">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium">Categoría</span>
-          <select class="form-select form-select-sm" [(ngModel)]="selectedCategoryId">
-            <option [ngValue]="null">Todas las categorías</option>
-            @for (cat of categories(); track cat.id) {
-              <option [ngValue]="cat.id">{{ cat.name || cat.description }}</option>
-            }
-          </select>
-        </div>
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Categoría</span>
+        <select class="form-select form-select-sm" [ngModel]="selectedCategoryId()" (ngModelChange)="onCategoryChange($event)">
+          <option [ngValue]="null">Todas</option>
+          @for (cat of categories(); track cat.id) {
+            <option [ngValue]="cat.id">{{ cat.name || cat.description }}</option>
+          }
+        </select>
       </div>
 
-      <!-- Status Filter -->
-      <div class="col-12 col-sm-6 col-md-2">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium">Estado</span>
-          <select class="form-select form-select-sm" [(ngModel)]="statusFilter">
-            <option value="ALL">Todos</option>
-            <option value="ACTIVE">Activo</option>
-            <option value="INACTIVE">Inactivo</option>
-          </select>
-        </div>
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select class="form-select form-select-sm" [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
+          <option value="ALL">Todos</option>
+          <option value="ACTIVE">Activo</option>
+          <option value="INACTIVE">Inactivo</option>
+        </select>
       </div>
 
-      <!-- Action Buttons: Reload -->
-      <div class="col-12 col-md-3 d-flex justify-content-md-end align-items-center gap-2">
+      <div class="unified-filter-actions">
         <button
           type="button"
-          class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+          class="btn-filter-action"
           (click)="loadServices()"
           [disabled]="isLoading()"
           data-tooltip="Actualizar lista de servicios"
@@ -203,6 +182,249 @@
         </button>
       </div>
     </div>
+
+    @if (searchQuery().trim() || selectedCategoryId() !== null || statusFilter() !== 'ALL') {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchQuery().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchQuery() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchQuery.set('')">✕</button>
+          </span>
+        }
+        @if (selectedCategoryId() !== null) {
+          <span class="filter-chip-pill">
+            <span>Categoría: {{ getSelectedCategoryName() }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedCategoryId.set(null)">✕</button>
+          </span>
+        }
+        @if (statusFilter() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ statusFilter() === 'ACTIVE' ? 'Activo' : 'Inactivo' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="statusFilter.set('ALL')">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+          Limpiar filtros
+        </button>
+      </div>
+    }
   </div>
 
->
+  <!-- Services Table Card -->
+  <div class="card border rounded-4 bg-white shadow-2xs overflow-hidden mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 services-table">
+        <thead>
+          <tr>
+            <th class="ps-4 th-sortable" (click)="toggleSort('code')">
+              CÓDIGO
+              <span class="sort-indicator" [class.active]="sortColumn() === 'code'">
+                {{ sortColumn() === 'code' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
+              </span>
+            </th>
+            <th class="th-sortable" (click)="toggleSort('name')">
+              SERVICIO
+              <span class="sort-indicator" [class.active]="sortColumn() === 'name'">
+                {{ sortColumn() === 'name' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
+              </span>
+            </th>
+            <th class="th-sortable" (click)="toggleSort('category')">
+              CATEGORÍA
+              <span class="sort-indicator" [class.active]="sortColumn() === 'category'">
+                {{ sortColumn() === 'category' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
+              </span>
+            </th>
+            <th class="th-sortable" (click)="toggleSort('price')">
+              TARIFA
+              <span class="sort-indicator" [class.active]="sortColumn() === 'price'">
+                {{ sortColumn() === 'price' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
+              </span>
+            </th>
+            <th class="th-sortable" (click)="toggleSort('cost')">
+              COSTO BASE
+              <span class="sort-indicator" [class.active]="sortColumn() === 'cost'">
+                {{ sortColumn() === 'cost' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
+              </span>
+            </th>
+            <th class="th-sortable" (click)="toggleSort('margin')">
+              MARGEN BRUTO
+              <span class="sort-indicator" [class.active]="sortColumn() === 'margin'">
+                {{ sortColumn() === 'margin' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
+              </span>
+            </th>
+            <th class="th-sortable" (click)="toggleSort('status')">
+              ESTADO
+              <span class="sort-indicator" [class.active]="sortColumn() === 'status'">
+                {{ sortColumn() === 'status' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
+              </span>
+            </th>
+            <th class="text-end pe-4" style="width: 140px;">ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isLoading()) {
+            <tr>
+              <td colspan="8" class="text-center py-5">
+                <c-spinner color="primary"></c-spinner>
+                <div class="mt-2 text-muted small">Cargando servicios del catálogo...</div>
+              </td>
+            </tr>
+          } @else if (filteredServices().length === 0) {
+            <tr>
+              <td colspan="8" class="text-center py-5 text-muted">
+                <div class="mb-2">No se encontraron servicios en el catálogo.</div>
+                <button type="button" class="btn btn-sm btn-navy text-white px-3" (click)="openCreateModal()">
+                  + Crear primer servicio
+                </button>
+              </td>
+            </tr>
+          } @else {
+            @for (item of pagedServices(); track item.id || item.code) {
+              <tr class="service-table-row">
+                <!-- Code -->
+                <td class="ps-4">
+                  <span class="service-code-link font-monospace fw-semibold" (click)="openViewModal(item)">{{ item.code || 'SERV' }}</span>
+                </td>
+
+                <!-- Service Name -->
+                <td>
+                  <span class="fw-semibold text-dark">{{ item.name }}</span>
+                  @if (item.description && item.description !== item.name) {
+                    <div class="text-muted small text-truncate" style="max-width: 300px;">{{ item.description }}</div>
+                  }
+                </td>
+
+                <!-- Category Badge -->
+                <td>
+                  <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1">
+                    {{ item.categoryName || 'General' }}
+                  </span>
+                </td>
+
+                <!-- Rate / Price -->
+                <td class="font-monospace fw-semibold text-dark">
+                  RD${{ (item.price || 0) | number: '1.2-2' }}
+                </td>
+
+                <!-- Base Cost -->
+                <td class="font-monospace text-secondary">
+                  RD${{ (item.cost || 0) | number: '1.2-2' }}
+                </td>
+
+                <!-- Margin -->
+                <td class="fw-semibold text-dark">
+                  {{ getProfitMargin(item) }}%
+                </td>
+
+                <!-- Status -->
+                <td>
+                  @if (item.isActive) {
+                    <span class="badge bg-success-subtle text-success cursor-pointer" (click)="toggleStatus(item)" title="Clic para desactivar">
+                      ● Activo
+                    </span>
+                  } @else {
+                    <span class="badge bg-secondary-subtle text-secondary cursor-pointer" (click)="toggleStatus(item)" title="Clic para activar">
+                      ○ Inactivo
+                    </span>
+                  }
+                </td>
+
+                <!-- Actions -->
+                <td class="text-end pe-4">
+                  <div class="d-inline-flex align-items-center gap-1.5 justify-content-end">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary py-1 px-2 d-inline-flex align-items-center justify-content-center"
+                      (click)="openViewModal(item)"
+                      title="Ver detalles"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary py-1 px-2 d-inline-flex align-items-center justify-content-center"
+                      (click)="openEditModal(item)"
+                      title="Editar"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                      </svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger py-1 px-2 d-inline-flex align-items-center justify-content-center"
+                      (click)="deleteService(item)"
+                      title="Eliminar"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table Footer with Pagination -->
+    <div class="card-footer bg-white border-top p-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <span class="text-secondary small">
+        @if (filteredServices().length > 0) {
+          Mostrando {{ (currentPage() - 1) * pageSize() + 1 }} - {{ Math.min(currentPage() * pageSize(), filteredServices().length) }} de {{ filteredServices().length }} servicios
+        } @else {
+          Mostrando 0 de {{ totalCount() }} servicios
+        }
+      </span>
+
+      @if (filteredServices().length > 0) {
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <select
+            class="form-select form-select-sm w-auto"
+            [ngModel]="pageSize()"
+            (ngModelChange)="onPageSizeChange($event)"
+          >
+            <option [ngValue]="10">10 por pág.</option>
+            <option [ngValue]="25">25 por pág.</option>
+            <option [ngValue]="50">50 por pág.</option>
+          </select>
+
+          <div class="btn-group btn-group-sm">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="currentPage() <= 1"
+              (click)="goToPage(currentPage() - 1)"
+            >
+              &laquo; Anterior
+            </button>
+            <button type="button" class="btn btn-outline-secondary" disabled>
+              Página {{ currentPage() }} de {{ totalPages() }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="currentPage() >= totalPages()"
+              (click)="goToPage(currentPage() + 1)"
+            >
+              Siguiente &raquo;
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Modal for Create/Edit/View -->
+  <app-service-modal (saved)="onServiceSaved($event)"></app-service-modal>
+</div>

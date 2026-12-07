@@ -130,7 +130,10 @@ export class BillingService {
     subtotalAmount = Math.round(subtotalAmount * 100) / 100;
     totalDiscount = Math.round(totalDiscount * 100) / 100;
     totalItbis = Math.round(totalItbis * 100) / 100;
-    totalAmount = Math.round(totalAmount * 100) / 100;
+    const deliveryFee = options?.isDelivery
+      ? Math.max(0, Math.round((Number(options.deliveryFee) || 0) * 100) / 100)
+      : 0;
+    totalAmount = Math.round((totalAmount + deliveryFee) * 100) / 100;
 
     // 10% Propina Legal Ley 16-92 (Sector Gastronómico / Restaurantes / Hotelería)
     const legalTipAmount = options?.applyLegalTip
@@ -157,6 +160,7 @@ export class BillingService {
       subtotalAmount,
       totalDiscount,
       totalItbis,
+      deliveryFee,
       totalAmount,
       legalTipAmount,
       retentionItbisAmount,
@@ -227,7 +231,8 @@ export class BillingService {
         const allItemsCredited = hasFullNote || (details.length > 0 && details.every((it: any) => it.quantity === 0));
         const newSubTotal = Math.round(details.reduce((sum: number, it: any) => sum + (it.subTotal || 0), 0) * 100) / 100;
         const newItbis = Math.round(details.reduce((sum: number, it: any) => sum + (it.itbisAmount || 0), 0) * 100) / 100;
-        const newTotal = Math.round(details.reduce((sum: number, it: any) => sum + (it.totalAmount || 0), 0) * 100) / 100;
+        const deliveryFee = b.isDelivery ? Number(b.deliveryFee || 0) : 0;
+        const newTotal = Math.round((details.reduce((sum: number, it: any) => sum + (it.totalAmount || 0), 0) + deliveryFee) * 100) / 100;
 
         return {
           ...b,
@@ -378,6 +383,47 @@ export class BillingService {
     return { success: false, message: 'Factura no encontrada.' };
   }
 
+  /**
+   * Mapea voucherTypeId del formulario de Facturación al enum Onion.Domain.Invoices.VoucherType del backend:
+   * 1 (Consumidor Final) -> B02 (2)
+   * 2 (Crédito Fiscal)   -> B01 (1)
+   * 3 (Gubernamental)    -> B15 (15)
+   * 4 (Regímenes Esp.)   -> B14 (14)
+   */
+  private mapFrontendVoucherToBackend(voucherTypeId?: number): number {
+    switch (Number(voucherTypeId)) {
+      case 2:
+        return 1; // B01
+      case 3:
+        return 15; // B15
+      case 4:
+        return 14; // B14
+      case 1:
+      default:
+        return 2; // B02
+    }
+  }
+
+  private mapBackendVoucherToFrontend(voucherType?: number | string, fallbackVoucherTypeId?: number): { id: number; name: string } {
+    const val = typeof voucherType === 'string' ? voucherType.toUpperCase() : Number(voucherType);
+    if (val === 1 || val === 'B01' || val === 31 || val === 'E31') {
+      return { id: 2, name: 'Crédito Fiscal' };
+    }
+    if (val === 15 || val === 'B15') {
+      return { id: 3, name: 'Gubernamental' };
+    }
+    if (val === 14 || val === 'B14') {
+      return { id: 4, name: 'Regímenes Especiales' };
+    }
+    if (val === 2 || val === 'B02' || val === 32 || val === 'E32') {
+      return { id: 1, name: 'Consumidor Final' };
+    }
+    if (fallbackVoucherTypeId === 2) return { id: 2, name: 'Crédito Fiscal' };
+    if (fallbackVoucherTypeId === 3) return { id: 3, name: 'Gubernamental' };
+    if (fallbackVoucherTypeId === 4) return { id: 4, name: 'Regímenes Especiales' };
+    return { id: 1, name: 'Consumidor Final' };
+  }
+
   private mapSaleToBilling(s: any): Billing {
     const rawItems =
       s.productDetails ||
@@ -461,24 +507,45 @@ export class BillingService {
       ];
     }
 
+    const voucherInfo = this.mapBackendVoucherToFrontend(s.voucherType ?? s.VoucherType, s.voucherTypeId);
+    const isCreditSale =
+      s.paymentType === 1 ||
+      String(s.paymentType || '').toUpperCase() === 'CREDIT' ||
+      s.billingTypeId === 2;
+    const statusStr = String(s.status || '').toUpperCase();
+    const isCancelledSale =
+      s.status === 4 ||
+      statusStr === 'CANCELLED' ||
+      s.isCancelled === true ||
+      (typeof s.notes === 'string' && s.notes.includes('DEVUELTA'));
+    const isPartialOrPending =
+      s.status === 2 ||
+      statusStr === 'PARTIAL' ||
+      statusStr === 'PENDING' ||
+      s.statusId === 2;
+
     return {
       id: s.id,
       billingNumber: s.invoiceFolio || s.billingNumber || s.invoiceNumber || s.ncf || `FAC-${String(s.id).padStart(6, '0')}`,
       creationDate: s.date || s.creationDate || s.createdAt || new Date().toISOString(),
       clientId: s.customerId || s.clientId || 0,
-      clientName: s.customerName || s.clientName || `Cliente #${s.customerId || s.clientId || ''}`,
-      billingTypeId: s.paymentType === 1 || s.billingTypeId === 2 ? 2 : 1,
-      billingTypeName: s.billingTypeName || (s.paymentType === 1 || s.billingTypeId === 2 ? 'Crédito' : 'Contado'),
-      voucherTypeId: s.voucherTypeId || 1,
-      voucherTypeName: s.voucherTypeName || (s.voucherTypeId === 2 ? 'Crédito Fiscal' : 'Consumidor Final'),
+      clientName: s.customerName || s.clientName || s.fiscalBusinessName || `Cliente #${s.customerId || s.clientId || ''}`,
+      clientRnc: s.customerRnc || s.fiscalRnc || s.clientRnc || '',
+      billingTypeId: isCreditSale ? 2 : 1,
+      billingTypeName: s.billingTypeName || (isCreditSale ? 'Crédito' : 'Contado'),
+      voucherTypeId: voucherInfo.id,
+      voucherTypeName: s.voucherTypeName || voucherInfo.name,
       ncf: s.ncf || (s.invoiceFolio && s.invoiceFolio.startsWith('B') ? s.invoiceFolio : ''),
-      statusId: (s.status === 4 || s.isCancelled || (typeof s.notes === 'string' && s.notes.includes('DEVUELTA'))) ? 3 : (s.status === 2 || s.statusId === 2 ? 2 : 1),
-      hasAFullCreditNote: (s.status === 4 || s.isCancelled || (typeof s.notes === 'string' && s.notes.includes('DEVUELTA')) || s.hasAFullCreditNote === true),
+      statusId: isCancelledSale ? 3 : (isPartialOrPending ? 2 : 1),
+      hasAFullCreditNote: isCancelledSale || s.hasAFullCreditNote === true,
       notes: s.notes,
       amountSubTotal: subTotal,
       amountDesc: Number(s.discount ?? s.amountDesc ?? 0),
       amountItbis: itbis,
       amountTotal: totalAmount,
+      isDelivery: Boolean(s.isDelivery ?? s.IsDelivery ?? false),
+      deliveryAddress: s.deliveryAddress ?? s.DeliveryAddress ?? '',
+      deliveryFee: Number(s.deliveryFee ?? s.DeliveryFee ?? 0),
       productDetails: mappedItems,
       details: mappedItems,
     };
@@ -499,89 +566,72 @@ export class BillingService {
       }
     }
 
-    const payload = {
-      clientId: header.clientId,
-      clientName: header.clientName,
-      clientRnc: header.rncOrCedula || '000-0000000-0',
-      billingTypeId: header.billingTypeId,
-      voucherTypeId: header.voucherTypeId,
-      warehouseId: header.warehouseId || 1,
-      cashSessionId: cashSessionId,
-      subtotal: totals.subtotalAmount,
+    const isCredit = header.billingTypeId === 2;
+    const dueDate = isCredit
+      ? new Date(Date.now() + (Number(header.paymentTermDays) || 30) * 86400000).toISOString()
+      : null;
+
+    const salePayload = {
+      customerId: header.clientId || null,
+      voucherType: this.mapFrontendVoucherToBackend(header.voucherTypeId),
+      paymentType: isCredit ? 1 : 0, // 0 = CASH, 1 = CREDIT
+      paymentMethod: isCredit ? 4 : 0, // 0 = CASH, 4 = CREDIT
+      originChannel: isCredit ? 2 : 0, // 0 = ADMINISTRATIVO, 2 = CREDITO
+      dueDate,
+      taxRate: 18,
+      taxAmount: totals.totalItbis,
       discount: totals.totalDiscount,
-      itbis: totals.totalItbis,
-      total: totals.totalAmount,
+      taxWithheld: totals.retentionItbisAmount || 0,
       legalTip: totals.legalTipAmount || 0,
-      retentionItbis: totals.retentionItbisAmount || 0,
-      retentionIsr: totals.retentionIsrAmount || 0,
-      netPayable: totals.netPayableAmount ?? totals.totalAmount,
+      fiscalRnc: header.rncOrCedula || null,
+      fiscalBusinessName: header.clientName || null,
+      isDelivery: Boolean(header.isDelivery),
+      deliveryAddress: header.isDelivery ? (header.deliveryAddress || '').trim() : null,
+      deliveryFee: header.isDelivery ? (totals.deliveryFee || 0) : 0,
+      total: totals.totalAmount,
+      paidAmount: isCredit ? 0 : totals.totalAmount,
+      cashSessionId: cashSessionId || null,
+      warehouseId: header.warehouseId || 1,
       details: items.map((it) => ({
         productId: it.productId,
-        productName: it.productName,
-        barCode: it.barCode,
         quantity: it.quantity,
         unitPrice: it.price,
-        discount: (it as any).discount || 0,
-        itbis: (it as any).itbis || 0,
-        subtotal: it.subTotal || it.quantity * it.price,
+        discount: it.discountAmount || (it as any).discount || 0,
+        tax: it.itbisAmount || (it as any).itbis || 0,
         warehouseId: header.warehouseId || 1,
       })),
-      productDetails: items,
     };
 
-    // 1. Delegar operación transaccional completa al backend
-    let createdBilling: any = null;
-    try {
-      const res = await this.api.post<any, any>('/Billing', payload);
-      createdBilling = res?.data || res;
-    } catch (billingErr: any) {
-      // Fallback a /Sale transaccional si /Billing no está mapeado directamente
-      try {
-        const saleRes = await this.api.post<any, any>('/Sale', {
-          customerId: header.clientId,
-          voucherTypeId: header.voucherTypeId,
-          billingTypeId: header.billingTypeId,
-          total: totals.totalAmount,
-          paidAmount: header.billingTypeId === 1 ? totals.totalAmount : 0,
-          cashRegisterId: cashSessionId,
-          warehouseId: header.warehouseId || 1,
-          details: items.map((it) => ({
-            productId: it.productId,
-            quantity: it.quantity,
-            unitPrice: it.price,
-            discount: (it as any).discount || 0,
-            warehouseId: header.warehouseId || 1,
-          })),
-        });
-        createdBilling = saleRes?.data || saleRes;
-      } catch (saleErr: any) {
-        // Propagar el error oficial de la API (ej. stock insuficiente, secuencia NCF agotada)
-        throw (saleErr?.mappedError ? saleErr : billingErr);
-      }
-    }
+    // 1. Delegar operación transaccional completa al backend (/Sale)
+    const saleRes = await this.api.post<any, any>('/Sale', salePayload);
+    const createdBilling: any = saleRes?.data || saleRes;
 
     const confirmedNCF = createdBilling?.ncf || createdBilling?.invoiceFolio || '';
-    const confirmedNumber = createdBilling?.billingNumber || createdBilling?.invoiceNumber || `FAC-${createdBilling?.id || Date.now()}`;
+    const confirmedNumber = createdBilling?.billingNumber || createdBilling?.invoiceNumber || createdBilling?.invoiceFolio || `FAC-${createdBilling?.id || Date.now()}`;
+    const voucherInfo = this.mapBackendVoucherToFrontend(createdBilling?.voucherType, header.voucherTypeId);
 
     const newBilling: Billing = {
       id: createdBilling?.id || Date.now(),
       prefix: 'FAC',
       billingNumber: confirmedNumber,
-      creationDate: createdBilling?.creationDate || new Date().toISOString(),
+      creationDate: createdBilling?.date || createdBilling?.creationDate || new Date().toISOString(),
       clientId: header.clientId,
-      clientName: header.clientName || `Cliente #${header.clientId}`,
-      clientRnc: header.rncOrCedula || '000-0000000-0',
+      clientName: createdBilling?.customerName || header.clientName || `Cliente #${header.clientId}`,
+      clientRnc: createdBilling?.customerRnc || header.rncOrCedula || '000-0000000-0',
       billingTypeId: header.billingTypeId,
-      billingTypeName: header.billingTypeId === 1 ? 'Contado' : 'Crédito',
-      voucherTypeId: header.voucherTypeId,
-      voucherTypeName: header.voucherTypeId === 1 ? 'Consumidor Final' : 'Crédito Fiscal',
+      billingTypeName: isCredit ? 'Crédito' : 'Contado',
+      voucherTypeId: voucherInfo.id,
+      voucherTypeName: voucherInfo.name,
       ncf: confirmedNCF,
       warehouseId: header.warehouseId,
       statusId: 1, // Emitida
-      amountSubTotal: createdBilling?.amountSubTotal ?? totals.subtotalAmount,
-      amountDesc: createdBilling?.amountDesc ?? totals.totalDiscount,
-      amountItbis: createdBilling?.amountItbis ?? totals.totalItbis,
-      amountTotal: createdBilling?.amountTotal ?? totals.totalAmount,
+      amountSubTotal: createdBilling?.subTotal ?? createdBilling?.amountSubTotal ?? totals.subtotalAmount,
+      amountDesc: createdBilling?.discount ?? createdBilling?.amountDesc ?? totals.totalDiscount,
+      amountItbis: createdBilling?.tax ?? createdBilling?.amountItbis ?? totals.totalItbis,
+      amountTotal: createdBilling?.total ?? createdBilling?.amountTotal ?? totals.totalAmount,
+      isDelivery: Boolean(createdBilling?.isDelivery ?? header.isDelivery ?? false),
+      deliveryAddress: createdBilling?.deliveryAddress ?? (header.isDelivery ? (header.deliveryAddress || '').trim() : ''),
+      deliveryFee: Number(createdBilling?.deliveryFee ?? (header.isDelivery ? (totals.deliveryFee || 0) : 0)),
       legalTipAmount: totals.legalTipAmount,
       retentionItbisAmount: totals.retentionItbisAmount,
       retentionIsrAmount: totals.retentionIsrAmount,

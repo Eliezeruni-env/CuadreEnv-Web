@@ -175,5 +175,77 @@
         </div>
       }
     </div>
+
+    <!-- Envío a Domicilio / Delivery (Opcional) -->
+    <div class="mt-3 pt-3 border-top">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="form-check form-switch d-flex align-items-center gap-2 mb-0">
+          <input
+            class="form-check-input mt-0"
+            type="checkbox"
+            role="switch"
+            id="billingDeliverySwitch"
+            [ngModel]="header.isDelivery"
+            (ngModelChange)="onDeliveryToggle($event)"
+            style="cursor: pointer;"
+          />
+          <label class="form-check-label fw-semibold text-dark d-flex align-items-center gap-2" for="billingDeliverySwitch" style="cursor: pointer;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13"></rect>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+              <circle cx="5.5" cy="18.5" r="2.5"></circle>
+              <circle cx="18.5" cy="18.5" r="2.5"></circle>
+            </svg>
+            <span>¿Esta venta será enviada a domicilio (Delivery)?</span>
+          </label>
+        </div>
+        @if (header.isDelivery) {
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">
+            Envío a domicilio activado
+          </span>
+        } @else {
+          <small class="text-muted">Opcional · Activa si deseas registrar dirección y cargo por delivery</small>
+        }
+      </div>
+
+      @if (header.isDelivery) {
+        <div class="row g-3 mt-1 p-3 rounded-3 border border-primary-subtle" style="background-color: #f8fbff;">
+          <div class="col-md-8">
+            <label class="form-label fw-semibold text-dark small mb-1" for="billingDeliveryAddress">
+              Dirección de Envío / Entrega <span class="text-danger">*</span>
+            </label>
+            <input
+              id="billingDeliveryAddress"
+              type="text"
+              class="form-control"
+              maxlength="500"
+              placeholder="Ej. Av. Winston Churchill #120, Torre A, Apto 4B, Santo Domingo"
+              [(ngModel)]="header.deliveryAddress"
+              (ngModelChange)="emitHeader()"
+            />
+            <small class="text-muted">Esta dirección aparecerá impresa en los detalles de envío de la factura.</small>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold text-dark small mb-1" for="billingDeliveryFee">
+              Costo de Envío / Delivery (RD$)
+            </label>
+            <div class="input-group">
+              <span class="input-group-text bg-white fw-semibold text-primary">RD$</span>
+              <input
+                id="billingDeliveryFee"
+                type="number"
+                class="form-control font-monospace text-end fw-semibold"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                [ngModel]="header.deliveryFee"
+                (ngModelChange)="onDeliveryFeeChange($event)"
+              />
+            </div>
+            <small class="text-muted">Deja en 0.00 si el delivery es gratuito.</small>
+          </div>
+        </div>
+      }
+    </div>
   </div>
 </div>

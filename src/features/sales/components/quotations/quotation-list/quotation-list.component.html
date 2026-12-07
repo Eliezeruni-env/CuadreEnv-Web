@@ -1,11 +1,4 @@
 <div class="quotations-page-container">
-  <!-- Breadcrumb -->
-  <div class="page-breadcrumb">
-    <span>Ventas</span>
-    <span class="separator">/</span>
-    <span class="active">Cotizaciones</span>
-  </div>
-
   <!-- Header -->
   <div class="view-header-card">
     <div class="view-header-left">
@@ -124,62 +117,56 @@
     </button>
   </div>
 
-  <!-- Filter Toolbar (Diseño Unificado Estilo Billing) -->
-  <div class="card border-0 shadow-2xs rounded-3 p-3 mb-3 bg-white">
-    <div class="row g-2 align-items-center">
-      <div class="col-md-3">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white border-end-0 text-muted">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </span>
-          <input
-            type="text"
-            class="form-control border-start-0 ps-1"
-            placeholder="Buscar cotización o cliente..."
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
-          />
-        </div>
+  <!-- Filter Toolbar (Barra Unificada) -->
+  <div class="unified-filter-bar">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar cotización o cliente..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
       </div>
 
-      <div class="col-md-auto" style="min-width: 195px;">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white border-end-0 text-muted px-2.5">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-          </span>
-          <select class="form-select border-start-0 ps-2" [ngModel]="dateRangeFilter()" (ngModelChange)="dateRangeFilter.set($event)">
-            <option value="ALL">Rango de fechas</option>
-            <option value="TODAY">Hoy</option>
-            <option value="THIS_WEEK">Esta semana</option>
-            <option value="THIS_MONTH">Este mes</option>
-          </select>
-        </div>
+      <div class="input-group input-group-sm unified-date-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </span>
+        <select class="form-select" [ngModel]="dateRangeFilter()" (ngModelChange)="dateRangeFilter.set($event)">
+          <option value="ALL">Todas las fechas</option>
+          <option value="TODAY">Hoy</option>
+          <option value="THIS_WEEK">Últimos 7 días</option>
+          <option value="THIS_MONTH">Este mes</option>
+        </select>
       </div>
 
-      <div class="col-md-auto" style="min-width: 160px;">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium">Estado</span>
-          <select class="form-select form-select-sm" [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event)">
-            <option value="ALL">Todos</option>
-            <option value="DRAFT">Borrador</option>
-            <option value="SENT">Enviada</option>
-            <option value="APPROVED">Aprobada</option>
-            <option value="CONVERTED">Convertida</option>
-            <option value="EXPIRED">Vencida</option>
-          </select>
-        </div>
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select class="form-select form-select-sm" [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event)">
+          <option value="ALL">Todos</option>
+          <option value="DRAFT">Borrador</option>
+          <option value="SENT">Enviada</option>
+          <option value="APPROVED">Aprobada</option>
+          <option value="CONVERTED">Convertida</option>
+          <option value="EXPIRED">Vencida</option>
+        </select>
       </div>
 
-      <div class="col-md-auto d-flex justify-content-end align-items-center gap-1.5 ms-auto">
-        <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" (click)="exportQuotesCsv()" title="Exportar cotizaciones a archivo CSV">
+      <div class="unified-filter-actions">
+        <button type="button" class="btn-filter-action" (click)="exportQuotesCsv()" title="Exportar cotizaciones a archivo CSV">
           <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
@@ -190,29 +177,28 @@
       </div>
     </div>
 
-    <!-- Active filter chips row -->
     @if (hasActiveFilters()) {
-      <div class="d-flex align-items-center gap-2 mt-2 pt-2 border-top flex-wrap">
-        <span class="small text-muted fw-semibold">Filtros activos:</span>
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
         @if (selectedStatusFilter() !== 'ALL') {
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill d-inline-flex align-items-center gap-1.5 px-2.5 py-1">
-            Estado: {{ getStatusLabel(selectedStatusFilter()) }}
-            <button type="button" class="btn-close btn-close-xs" (click)="selectedStatusFilter.set('ALL')"></button>
+          <span class="filter-chip-pill">
+            <span>Estado: {{ getStatusLabel(selectedStatusFilter()) }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedStatusFilter.set('ALL')">✕</button>
           </span>
         }
         @if (dateRangeFilter() !== 'ALL') {
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill d-inline-flex align-items-center gap-1.5 px-2.5 py-1">
-            Fecha: {{ dateRangeFilter() }}
-            <button type="button" class="btn-close btn-close-xs" (click)="dateRangeFilter.set('ALL')"></button>
+          <span class="filter-chip-pill">
+            <span>Fecha: {{ dateRangeFilter() === 'TODAY' ? 'Hoy' : dateRangeFilter() === 'THIS_WEEK' ? 'Últimos 7 días' : 'Este mes' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="dateRangeFilter.set('ALL')">✕</button>
           </span>
         }
         @if (searchQuery().trim()) {
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill d-inline-flex align-items-center gap-1.5 px-2.5 py-1">
-            Búsqueda: "{{ searchQuery() }}"
-            <button type="button" class="btn-close btn-close-xs" (click)="searchQuery.set('')"></button>
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchQuery() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchQuery.set('')">✕</button>
           </span>
         }
-        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small text-primary ms-2 fw-semibold" (click)="clearFilters()">
+        <button type="button" class="btn-clear-filters" (click)="clearFilters()">
           Limpiar filtros
         </button>
       </div>

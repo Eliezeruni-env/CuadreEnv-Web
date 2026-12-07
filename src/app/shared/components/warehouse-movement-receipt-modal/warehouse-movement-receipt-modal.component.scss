@@ -148,6 +148,46 @@
   }
 }
 
+.receipt-delivery-box {
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.75rem;
+  padding: 0.9rem 1.1rem;
+
+  .delivery-icon-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 0.5rem;
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .delivery-box-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #1d4ed8;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.15rem;
+  }
+
+  .delivery-box-address {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.35;
+  }
+
+  .delivery-box-fee {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1e40af;
+  }
+}
+
 // Section
 .receipt-section-header {
   margin-bottom: 0.75rem;

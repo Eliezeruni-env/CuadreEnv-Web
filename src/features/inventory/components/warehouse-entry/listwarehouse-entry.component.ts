@@ -28,7 +28,8 @@ export class ListwarehouseEntryComponent implements OnInit {
 
   entries = signal<WarehouseEntry[]>([]);
   isLoading = signal<boolean>(false);
-  searchTerm = '';
+  searchTerm = signal<string>('');
+  datePeriod = signal<string>('ALL');
 
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
@@ -53,7 +54,7 @@ export class ListwarehouseEntryComponent implements OnInit {
 
   readonly filteredEntries = computed(() => {
     let list = this.entries();
-    const q = this.searchTerm.toLowerCase().trim();
+    const q = this.searchTerm().toLowerCase().trim();
     if (q) {
       list = list.filter(
         (e) =>
@@ -62,6 +63,19 @@ export class ListwarehouseEntryComponent implements OnInit {
           (e.conceptName || '').toLowerCase().includes(q) ||
           (e.commentary || '').toLowerCase().includes(q),
       );
+    }
+    const period = this.datePeriod();
+    if (period !== 'ALL') {
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (period === 'TODAY') {
+        list = list.filter((e) => e.createDate && new Date(e.createDate).getTime() >= startToday);
+      } else if (period === '7D') {
+        list = list.filter((e) => e.createDate && new Date(e.createDate).getTime() >= startToday - 7 * 86400000);
+      } else if (period === 'MONTH') {
+        const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        list = list.filter((e) => e.createDate && new Date(e.createDate).getTime() >= startMonth);
+      }
     }
 
     const col = this.sortColumn();

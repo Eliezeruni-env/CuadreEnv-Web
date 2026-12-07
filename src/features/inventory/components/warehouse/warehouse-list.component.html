@@ -38,31 +38,55 @@
     </div>
   </div>
 
-  <!-- Search Toolbar Card -->
-  <div class="card filter-toolbar-card p-3 mb-3">
-    <div class="row g-2 align-items-center">
-      <div class="col-md-6">
-        <div class="input-group">
-          <span class="input-group-text bg-transparent border-end-0 text-muted">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </span>
-          <input
-            type="text"
-            class="form-control border-start-0"
-            placeholder="Buscar por nombre, código o encargado..."
-            [(ngModel)]="searchTerm"
-          />
-        </div>
-      </div>
-      <div class="col-md-6 text-end">
-        <span class="text-secondary small">
-          Almacenes encontrados: <strong class="text-dark">{{ filteredWarehouses().length }}</strong>
+  <!-- Unified Filter Bar -->
+  <div class="unified-filter-bar">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
         </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar por nombre, código o encargado..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event); currentPage.set(1)"
+        />
+      </div>
+
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select class="form-select form-select-sm" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); currentPage.set(1)">
+          <option value="ALL">Todos</option>
+          <option value="ACTIVE">Activos</option>
+          <option value="INACTIVE">Inactivos</option>
+        </select>
       </div>
     </div>
+
+    @if (searchTerm().trim() || statusFilter() !== 'ALL') {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchTerm().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchTerm() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchTerm.set(''); currentPage.set(1)">✕</button>
+          </span>
+        }
+        @if (statusFilter() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ statusFilter() === 'ACTIVE' ? 'Activos' : 'Inactivos' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="statusFilter.set('ALL'); currentPage.set(1)">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="searchTerm.set(''); statusFilter.set('ALL'); currentPage.set(1)">
+          Limpiar filtros
+        </button>
+      </div>
+    }
   </div>
 
   <!-- Table Card -->
