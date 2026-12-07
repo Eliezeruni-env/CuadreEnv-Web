@@ -108,6 +108,9 @@ export class SaleService {
                         customerName: b.clientName || b.customerName || 'Consumidor Final',
                         invoiceNumber: b.billingNumber || b.ncf || `FAC-${b.id}`,
                         isCancelled: b.statusId === 3 || b.hasAFullCreditNote === true,
+                        isDelivery: Boolean(b.isDelivery),
+                        deliveryAddress: b.deliveryAddress || null,
+                        deliveryFee: Number(b.deliveryFee || 0),
                         details: (b.productDetails || b.details || []).map((d: any) => ({
                           productId: d.productId || d.id || 1,
                           productName: d.productName || d.description || 'Producto',
@@ -195,6 +198,11 @@ export class SaleService {
           if (!s.invoiceNumber && locMatch.invoiceNumber) {
             s.invoiceNumber = locMatch.invoiceNumber;
           }
+          if (!s.isDelivery && locMatch.isDelivery) {
+            s.isDelivery = locMatch.isDelivery;
+            s.deliveryAddress = locMatch.deliveryAddress;
+            s.deliveryFee = locMatch.deliveryFee;
+          }
           if (
             (!s.details || s.details.length === 0) &&
             locMatch.details &&
@@ -225,6 +233,11 @@ export class SaleService {
             if (!s.originChannel && locMatch.originChannel) s.originChannel = locMatch.originChannel;
             if (!s.notes && locMatch.notes) s.notes = locMatch.notes;
             if (!s.invoiceNumber && locMatch.invoiceNumber) s.invoiceNumber = locMatch.invoiceNumber;
+            if (!s.isDelivery && locMatch.isDelivery) {
+              s.isDelivery = locMatch.isDelivery;
+              s.deliveryAddress = locMatch.deliveryAddress;
+              s.deliveryFee = locMatch.deliveryFee;
+            }
             if ((!s.details || s.details.length === 0) && locMatch.details?.length) {
               s.details = locMatch.details;
             }
@@ -376,6 +389,11 @@ export class SaleService {
     }
     if (!createdSale.invoiceNumber && (sale as any).invoiceNumber) {
       createdSale.invoiceNumber = (sale as any).invoiceNumber;
+    }
+    if (createdSale.isDelivery === undefined && sale.isDelivery !== undefined) {
+      createdSale.isDelivery = sale.isDelivery;
+      createdSale.deliveryAddress = sale.deliveryAddress ?? null;
+      createdSale.deliveryFee = sale.deliveryFee ?? 0;
     }
     if (
       (!createdSale.details || createdSale.details.length === 0) &&

@@ -364,18 +364,35 @@ export interface SaleDetailDto {
   productId: number;
   quantity: number;
   unitPrice: number;
+  discount?: number;
+  tax?: number;
+  warehouseId?: number | null;
 }
-export type SaleOriginChannel = 'POS_PRESENCIAL' | 'CREDITO' | 'ADMINISTRATIVO' | 'SERVICIO' | 'ONLINE' | 'MOBILE' | 'MOBILE_POS';
+export type SaleOriginChannel = 'POS_PRESENCIAL' | 'CREDITO' | 'ADMINISTRATIVO' | 'SERVICIO' | 'ONLINE' | 'MOBILE' | 'MOBILE_POS' | number;
 
 export interface SaleRequestDto {
   customerId?: number | null;
   total: number;
   paidAmount: number;
   cashRegisterId?: number | null;
+  cashSessionId?: number | null;
+  warehouseId?: number | null;
+  voucherType?: number;
+  paymentType?: number;
   dueDate?: string | null;
   details: SaleDetailDto[];
   originChannel?: SaleOriginChannel;
-  paymentMethod?: string;
+  paymentMethod?: string | number;
+  taxRate?: number;
+  taxAmount?: number;
+  discount?: number;
+  taxWithheld?: number;
+  legalTip?: number;
+  fiscalRnc?: string | null;
+  fiscalBusinessName?: string | null;
+  isDelivery?: boolean;
+  deliveryAddress?: string | null;
+  deliveryFee?: number;
   notes?: string;
   isMobile?: boolean;
 }
@@ -384,10 +401,17 @@ export interface SaleResponseDto {
   id: number;
   customerId?: number | null;
   customerName?: string;
+  customerRnc?: string;
+  subTotal?: number;
+  discount?: number;
+  tax?: number;
   total: number;
   paidAmount: number;
   status?: number;
+  voucherType?: number;
+  paymentType?: number;
   cashRegisterId?: number | null;
+  cashSessionId?: number | null;
   cashRegisterName?: string;
   dueDate?: string | null;
   isCancelled: boolean;
@@ -395,9 +419,16 @@ export interface SaleResponseDto {
   cancelledAt?: string;
   creationDate: string;
   createdAt?: string;
+  date?: string;
   originChannel?: SaleOriginChannel;
-  paymentMethod?: string;
+  paymentMethod?: string | number;
   invoiceNumber?: string;
+  invoiceFolio?: string;
+  fiscalRnc?: string;
+  fiscalBusinessName?: string;
+  isDelivery?: boolean;
+  deliveryAddress?: string | null;
+  deliveryFee?: number;
   notes?: string;
   isMobile?: boolean;
   hasPartialCreditNote?: boolean;
@@ -410,6 +441,9 @@ export interface SaleResponseDto {
     productId: number;
     quantity: number;
     unitPrice: number;
+    discount?: number;
+    tax?: number;
+    warehouseId?: number | null;
     productName?: string;
     productCode?: string;
     productTypeId?: number;
