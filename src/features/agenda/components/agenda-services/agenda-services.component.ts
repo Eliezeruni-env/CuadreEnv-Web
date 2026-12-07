@@ -29,19 +29,51 @@ export class AgendaServicesComponent implements OnInit {
   professionals = signal<ProfessionalDto[]>([]);
   catalogServices = signal<ServiceItemDto[]>([]);
 
+  // Filters
+  searchQuery = signal<string>('');
+  statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  publicFilter = signal<'ALL' | 'PUBLIC' | 'PRIVATE'>('ALL');
+
+  get filteredServices(): ReservableServiceDto[] {
+    let list = this.services();
+    const q = this.searchQuery().toLowerCase().trim();
+    if (q) {
+      list = list.filter(
+        (s) =>
+          (s.productName || '').toLowerCase().includes(q) ||
+          (s.categoryName || '').toLowerCase().includes(q),
+      );
+    }
+    const st = this.statusFilter();
+    if (st === 'ACTIVE') list = list.filter((s) => s.isActive);
+    if (st === 'INACTIVE') list = list.filter((s) => !s.isActive);
+
+    const pub = this.publicFilter();
+    if (pub === 'PUBLIC') list = list.filter((s) => s.isPublic);
+    if (pub === 'PRIVATE') list = list.filter((s) => !s.isPublic);
+    return list;
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.statusFilter.set('ALL');
+    this.publicFilter.set('ALL');
+    this.currentPage.set(1);
+  }
+
   // Pagination
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
   protected readonly Math = Math;
 
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.services().length / this.pageSize()));
+    return Math.max(1, Math.ceil(this.filteredServices.length / this.pageSize()));
   }
 
   get paginatedServices(): ReservableServiceDto[] {
     const page = Math.min(this.currentPage(), this.totalPages);
     const start = (page - 1) * this.pageSize();
-    return this.services().slice(start, start + this.pageSize());
+    return this.filteredServices.slice(start, start + this.pageSize());
   }
 
   goToPage(page: number): void {

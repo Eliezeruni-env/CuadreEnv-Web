@@ -146,6 +146,8 @@ export class PurchasesComponent implements OnInit {
       key: 'total',
       label: this.translationService.t('purchases.filterTotal'),
       type: 'numberRange',
+      valuePrefix: 'RD$',
+      advanced: true,
       placeholder: this.translationService.t('filterPanel.from'),
     },
   ]);

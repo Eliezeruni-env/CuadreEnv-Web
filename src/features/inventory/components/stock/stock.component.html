@@ -99,119 +99,85 @@
     </div>
   </div>
 
-  <!-- Filter & Table Card -->
-  <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-    <!-- Modern Filters Toolbar with Interactive Chip Filters (Opción C) -->
-    <div class="p-3 border-bottom bg-white d-flex flex-column gap-3">
-      <!-- Top Row: Warehouse Selector & Search -->
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <!-- Warehouse Selector Pill -->
-        <div class="d-flex align-items-center gap-2">
-          <label class="form-label small fw-bold text-secondary mb-0 d-flex align-items-center gap-1.5">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              <polyline points="9 22 9 12 15 12 15 22"></polyline>
-            </svg>
-            <span>Almacén:</span>
-          </label>
-          <select
-            class="form-select form-select-sm warehouse-chip-select"
-            [(ngModel)]="selectedWarehouseId"
-            (ngModelChange)="onFilterChange()"
-          >
-            <option value="">Todos los Almacenes</option>
-            @for (w of warehouses(); track w.id) {
-              <option [ngValue]="w.id">{{ w.name }}</option>
-            }
-          </select>
-        </div>
-
-        <!-- Quick Search with Icon -->
-        <div class="input-group input-group-sm search-input-group" style="width: 320px;">
-          <span class="input-group-text bg-light border-end-0 text-secondary">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </span>
-          <input
-            type="text"
-            class="form-control form-control-sm border-start-0"
-            placeholder="Buscar producto, código, almacén..."
-            [(ngModel)]="searchTerm"
-            (input)="onFilterChange()"
-          />
-          @if (searchTerm) {
-            <button
-              class="btn btn-outline-secondary border-start-0 text-muted"
-              type="button"
-              (click)="searchTerm = ''; onFilterChange()"
-            >
-              ✕
-            </button>
-          }
-        </div>
+  <!-- Unified Filter Bar -->
+  <div class="unified-filter-bar">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar producto, código o almacén..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event); onFilterChange()"
+        />
       </div>
 
-      <!-- Bottom Row: State Filter Chips (Píldoras Interactivas) -->
-      <div class="d-flex align-items-center gap-1.5 flex-wrap stock-chip-toolbar">
-        <span class="small fw-bold text-secondary font-size-xs text-uppercase me-1">Estado de Stock:</span>
-
-        <button
-          type="button"
-          class="stock-chip-btn touch-btn"
-          [class.active]="statusFilter === 'ALL'"
-          (click)="setStatusFilter('ALL')"
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Almacén</span>
+        <select
+          class="form-select form-select-sm"
+          [ngModel]="selectedWarehouseId()"
+          (ngModelChange)="selectedWarehouseId.set($event); onFilterChange()"
         >
-          <span>Todos</span>
-          <span class="chip-count">{{ allCount() }}</span>
-        </button>
+          <option value="">Todos</option>
+          @for (w of warehouses(); track w.id) {
+            <option [ngValue]="w.id">{{ w.name }}</option>
+          }
+        </select>
+      </div>
 
-        <button
-          type="button"
-          class="stock-chip-btn chip-critical touch-btn"
-          [class.active]="statusFilter === 'CRITICAL'"
-          (click)="setStatusFilter('CRITICAL')"
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select
+          class="form-select form-select-sm"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="setStatusFilter($event)"
         >
-          <span class="chip-dot dot-critical"></span>
-          <span>Agotados</span>
-          <span class="chip-count">{{ criticalCount() }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="stock-chip-btn chip-low touch-btn"
-          [class.active]="statusFilter === 'LOW'"
-          (click)="setStatusFilter('LOW')"
-        >
-          <span class="chip-dot dot-low"></span>
-          <span>Bajo Mínimo</span>
-          <span class="chip-count">{{ lowCount() }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="stock-chip-btn chip-normal touch-btn"
-          [class.active]="statusFilter === 'NORMAL'"
-          (click)="setStatusFilter('NORMAL')"
-        >
-          <span class="chip-dot dot-normal"></span>
-          <span>Normal</span>
-          <span class="chip-count">{{ normalCount() }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="stock-chip-btn chip-overstock touch-btn"
-          [class.active]="statusFilter === 'OVERSTOCK'"
-          (click)="setStatusFilter('OVERSTOCK')"
-        >
-          <span class="chip-dot dot-overstock"></span>
-          <span>Sobre-stock</span>
-          <span class="chip-count">{{ overstockCount() }}</span>
-        </button>
+          <option value="ALL">Todos ({{ allCount() }})</option>
+          <option value="CRITICAL">Agotados ({{ criticalCount() }})</option>
+          <option value="LOW">Bajo Mínimo ({{ lowCount() }})</option>
+          <option value="NORMAL">Normal ({{ normalCount() }})</option>
+          <option value="OVERSTOCK">Sobre-stock ({{ overstockCount() }})</option>
+        </select>
       </div>
     </div>
+
+    @if (searchTerm().trim() || selectedWarehouseId() !== '' || statusFilter() !== 'ALL') {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchTerm().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchTerm() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchTerm.set(''); onFilterChange()">✕</button>
+          </span>
+        }
+        @if (selectedWarehouseId() !== '') {
+          <span class="filter-chip-pill">
+            <span>Almacén: {{ getSelectedWarehouseName() }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedWarehouseId.set(''); onFilterChange()">✕</button>
+          </span>
+        }
+        @if (statusFilter() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ getStatusFilterLabel() }}</span>
+            <button type="button" class="chip-remove-btn" (click)="setStatusFilter('ALL')">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+          Limpiar filtros
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Table Card -->
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
 
     <!-- Table with Interactive Rows (Opción C) -->
     <div class="table-responsive">

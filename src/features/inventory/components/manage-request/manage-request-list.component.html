@@ -15,25 +15,60 @@
     </div>
   </div>
 
-  <!-- Table Card -->
-  <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-    <div class="p-3 border-bottom bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <div class="d-flex align-items-center gap-2">
-        <select class="form-select form-select-sm" style="width: 200px;" [(ngModel)]="statusFilter">
-          <option [ngValue]="0">Todos los Estados</option>
-          <option [ngValue]="1">🟡 Pendientes de Revisión</option>
-          <option [ngValue]="2">🟢 Aprobadas</option>
-          <option [ngValue]="3">🔴 Rechazadas</option>
+  <!-- Unified Filter Bar -->
+  <div class="unified-filter-bar">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar por número, solicitante o motivo..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event); currentPage.set(1)"
+        />
+      </div>
+
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select class="form-select form-select-sm" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set(+$event); currentPage.set(1)">
+          <option [ngValue]="0">Todos</option>
+          <option [ngValue]="1">Pendientes</option>
+          <option [ngValue]="2">Aprobadas</option>
+          <option [ngValue]="3">Rechazadas</option>
         </select>
       </div>
-      <input
-        type="text"
-        class="form-control form-control-sm"
-        placeholder="Buscar por número, solicitante, motivo..."
-        style="width: 280px;"
-        [(ngModel)]="searchTerm"
-      />
     </div>
+
+    @if (searchTerm().trim() || statusFilter() !== 0) {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchTerm().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchTerm() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchTerm.set(''); currentPage.set(1)">✕</button>
+          </span>
+        }
+        @if (statusFilter() !== 0) {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ statusFilter() === 1 ? 'Pendientes' : statusFilter() === 2 ? 'Aprobadas' : 'Rechazadas' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="statusFilter.set(0); currentPage.set(1)">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="searchTerm.set(''); statusFilter.set(0); currentPage.set(1)">
+          Limpiar filtros
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Table Card -->
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
 
     <div class="table-responsive">
       <table class="table align-middle mb-0 small">

@@ -153,97 +153,106 @@
     </div>
   </div>
 
-  <!-- Filters Toolbar (Search, Banco, Estado, Fechas, Limpiar) -->
-  <div class="card border-0 rounded-4 p-3 mb-3 bg-white shadow-sm">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <div class="d-flex align-items-center gap-2 flex-wrap flex-grow-1">
-        <!-- Search Input -->
-        <div class="input-group input-group-sm" style="min-width: 280px; max-width: 320px;">
-          <span class="input-group-text bg-white border-end-0 text-muted">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </span>
-          <input
-            type="text"
-            class="form-control border-start-0 ps-0"
-            placeholder="Buscar por referencia, factura o cliente..."
-            [ngModel]="searchTerm()"
-            (ngModelChange)="searchTerm.set($event)"
-          />
-        </div>
-
-        <!-- Banco Select -->
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="text-secondary small fw-medium">Banco:</span>
-          <select
-            class="form-select form-select-sm custom-select"
-            style="width: 160px;"
-            [ngModel]="selectedBank()"
-            (ngModelChange)="selectedBank.set($event)"
-          >
-            <option value="ALL">Todos los bancos</option>
-            @for (b of availableBanks(); track b) {
-              <option [value]="b">{{ b }}</option>
-            }
-          </select>
-        </div>
-
-        <!-- Estado Select -->
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="text-secondary small fw-medium">Estado:</span>
-          <select
-            class="form-select form-select-sm custom-select"
-            style="width: 155px;"
-            [ngModel]="selectedStatus()"
-            (ngModelChange)="selectedStatus.set($event)"
-          >
-            <option value="ALL">Todos los estados</option>
-            <option value="Conciliada">Conciliada</option>
-            <option value="Pendiente">Pendiente</option>
-            <option value="Discrepancia">Discrepancia</option>
-          </select>
-        </div>
-
-        <!-- Fechas Select -->
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="text-secondary small fw-medium">Fechas:</span>
-          <div class="input-group input-group-sm" style="width: 155px;">
-            <span class="input-group-text bg-white border-end-0 text-muted p-1.5">
-              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="16" y1="2" x2="16" y2="6"></line>
-                <line x1="8" y1="2" x2="8" y2="6"></line>
-                <line x1="3" y1="10" x2="21" y2="10"></line>
-              </svg>
-            </span>
-            <select
-              class="form-select border-start-0 ps-0 custom-select"
-              [ngModel]="selectedPeriod()"
-              (ngModelChange)="selectedPeriod.set($event)"
-            >
-              <option value="ALL">Todo el periodo</option>
-              <option value="TODAY">Hoy</option>
-              <option value="MONTH">Este mes</option>
-            </select>
-          </div>
-        </div>
+  <!-- Filters Toolbar (Barra Unificada) -->
+  <div class="unified-filter-bar">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar por referencia, factura o cliente..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+        />
       </div>
 
-      <!-- Limpiar filtros -->
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm bg-white text-dark d-flex align-items-center gap-1.5 px-3 py-1.5 rounded-3 shadow-2xs"
-        (click)="clearFilters()"
-        data-tooltip="Restablecer todos los filtros"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-        </svg>
-        <span>Limpiar filtros</span>
-      </button>
+      <div class="input-group input-group-sm unified-date-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </span>
+        <select
+          class="form-select"
+          [ngModel]="selectedPeriod()"
+          (ngModelChange)="selectedPeriod.set($event)"
+        >
+          <option value="ALL">Todas las fechas</option>
+          <option value="TODAY">Hoy</option>
+          <option value="MONTH">Este mes</option>
+        </select>
+      </div>
+
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Banco</span>
+        <select
+          class="form-select form-select-sm"
+          [ngModel]="selectedBank()"
+          (ngModelChange)="selectedBank.set($event)"
+        >
+          <option value="ALL">Todos</option>
+          @for (b of availableBanks(); track b) {
+            <option [value]="b">{{ b }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select
+          class="form-select form-select-sm"
+          [ngModel]="selectedStatus()"
+          (ngModelChange)="selectedStatus.set($event)"
+        >
+          <option value="ALL">Todos</option>
+          <option value="Conciliada">Conciliada</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="Discrepancia">Discrepancia</option>
+        </select>
+      </div>
     </div>
+
+    @if (searchTerm().trim() || selectedBank() !== 'ALL' || selectedStatus() !== 'ALL' || selectedPeriod() !== 'ALL') {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchTerm().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchTerm() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchTerm.set('')">✕</button>
+          </span>
+        }
+        @if (selectedPeriod() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Fecha: {{ selectedPeriod() === 'TODAY' ? 'Hoy' : 'Este mes' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedPeriod.set('ALL')">✕</button>
+          </span>
+        }
+        @if (selectedBank() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Banco: {{ selectedBank() }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedBank.set('ALL')">✕</button>
+          </span>
+        }
+        @if (selectedStatus() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ selectedStatus() }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedStatus.set('ALL')">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+          Limpiar filtros
+        </button>
+      </div>
+    }
   </div>
 
   <!-- Tabs Navigation (Todas, Pendientes, Conciliadas, Discrepancias) -->

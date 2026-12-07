@@ -108,10 +108,10 @@ export class SalesComponent implements OnInit {
     },
     {
       key: 'channel',
-      label: 'Canal / Origen',
+      label: 'Origen',
       type: 'select',
       options: [
-        { label: 'Todos los canales', value: '' },
+        { label: 'Todos los orígenes', value: '' },
         { label: 'Ventas en Caja (POS)', value: 'caja' },
         { label: 'Facturación Directa', value: 'direct' },
         { label: 'Taller / Servicios', value: 'servicio' },
@@ -119,8 +119,10 @@ export class SalesComponent implements OnInit {
     },
     {
       key: 'amount',
-      label: this.translationService.t('sales.filterAmount'),
+      label: 'Monto',
       type: 'numberRange',
+      valuePrefix: 'RD$',
+      advanced: true,
       placeholder: this.translationService.t('filterPanel.from'),
     },
   ]);

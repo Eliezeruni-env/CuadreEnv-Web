@@ -139,6 +139,33 @@ export class AgendaReservationsComponent implements OnInit {
     return list;
   }
 
+  get hasActiveFilters(): boolean {
+    return Boolean(
+      this.searchQuery().trim() ||
+      this.selectedServiceId() !== null ||
+      this.selectedProfessionalId() !== null ||
+      this.selectedOrigin() !== 'all',
+    );
+  }
+
+  getSelectedServiceName(): string {
+    const id = this.selectedServiceId();
+    return this.services().find((s) => s.id === id)?.productName || '';
+  }
+
+  getSelectedProfessionalName(): string {
+    const id = this.selectedProfessionalId();
+    return this.professionals().find((p) => p.id === id)?.fullName || '';
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.selectedServiceId.set(null);
+    this.selectedProfessionalId.set(null);
+    this.selectedOrigin.set('all');
+    this.currentPage.set(1);
+  }
+
   get totalPages(): number {
     return Math.max(1, Math.ceil(this.filteredAppointments.length / this.pageSize()));
   }

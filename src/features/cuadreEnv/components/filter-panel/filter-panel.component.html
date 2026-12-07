@@ -1,99 +1,254 @@
-<c-card class="filter-panel-card shadow-sm border-0 mb-4">
-    <c-card-body class="p-3 p-md-4">
-        <div
-            class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-3">
-            <div>
-                <div class="d-flex align-items-center gap-2 mb-1">
-                    <div class="filter-panel-icon">
-                        <svg cIcon name="cilFilter" size="sm"></svg>
-                    </div>
-                    <h5 class="fw-semibold mb-0">{{ title }}</h5>
-                </div>
-                <p class="text-body-secondary small mb-0">{{ translationService.t('filterPanel.description') }}</p>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-                @if (getActiveFiltersCount() > 0) {
-                <span class="filter-pill">{{ translationService.t('filterPanel.activeFilters', { count:
-                    getActiveFiltersCount() }) }}</span>
-                }
-                <button cButton color="light" size="sm" class="border-0" (click)="togglePanel()">
-                    <svg cIcon [name]="isExpanded() ? 'cilChevronTop' : 'cilChevronBottom'" size="sm"></svg>
-                </button>
-            </div>
+<div class="unified-filter-bar">
+  <!-- Primary Inline Row -->
+  <div class="unified-filter-row">
+    @for (field of primaryFields; track field.key) {
+      @if (field.type === 'text') {
+        <div class="input-group input-group-sm unified-search-group">
+          <span class="input-group-text">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="getValue(field.key)"
+            (ngModelChange)="onTextInput(field.key, $event)"
+            (keydown.enter)="onEnter(field.key)"
+            [placeholder]="field.placeholder || field.label || 'Buscar...'"
+          />
         </div>
+      }
 
-        @if (isExpanded()) {
-        <div class="filter-panel-grid">
-            @for (field of config; track field.key) {
-            <div class="filter-field">
-                @if (field.type === 'text') {
-                <label class="form-label small fw-semibold text-body-secondary">{{ field.label }}</label>
-                <c-input-group>
-                    <span cInputGroupText>
-                        <svg cIcon name="cilSearch" size="sm"></svg>
-                    </span>
-                    <input cFormControl [ngModel]="getValue(field.key)" (ngModelChange)="onTextInput(field.key, $event)"
-                        (keydown.enter)="onEnter(field.key)"
-                        [placeholder]="field.placeholder || translationService.t('filterPanel.searchPlaceholder')" />
-                </c-input-group>
-                }
-
-                @if (field.type === 'select') {
-                <label class="form-label small fw-semibold text-body-secondary">{{ field.label }}</label>
-                <select cSelect class="form-select" [ngModel]="getValue(field.key)"
-                    (ngModelChange)="updateValue(field.key, $event)">
-                    @for (option of field.options; track option.value + '_' + $index) {
-                    <option [value]="option.value">{{ option.label }}</option>
-                    }
-                </select>
-                }
-
-                @if (field.type === 'date') {
-                <label class="form-label small fw-semibold text-body-secondary">{{ field.label }}</label>
-                <input cFormControl type="date" [ngModel]="getValue(field.key)"
-                    (ngModelChange)="updateValue(field.key, $event)" />
-                }
-
-                @if (field.type === 'dateRange') {
-                <label class="form-label small fw-semibold text-body-secondary">{{ field.label }}</label>
-                <div class="d-flex gap-2">
-                    <input cFormControl type="date" [ngModel]="getRangeValue(field.key, 'from')"
-                        (ngModelChange)="onDateRangeChange(field.key, 'from', $event)" />
-                    <input cFormControl type="date" [ngModel]="getRangeValue(field.key, 'to')"
-                        (ngModelChange)="onDateRangeChange(field.key, 'to', $event)" />
-                </div>
-                }
-
-                @if (field.type === 'number') {
-                <label class="form-label small fw-semibold text-body-secondary">{{ field.label }}</label>
-                <input cFormControl type="number" [ngModel]="getValue(field.key)"
-                    (ngModelChange)="updateValue(field.key, $event)" [placeholder]="field.placeholder || ''" />
-                }
-
-                @if (field.type === 'numberRange') {
-                <label class="form-label small fw-semibold text-body-secondary">{{ field.label }}</label>
-                <div class="d-flex gap-2">
-                    <input cFormControl type="number" [ngModel]="getRangeValue(field.key, 'from')"
-                        (ngModelChange)="onNumberRangeChange(field.key, 'from', $event)"
-                        [placeholder]="field.placeholder || translationService.t('filterPanel.from')" />
-                    <input cFormControl type="number" [ngModel]="getRangeValue(field.key, 'to')"
-                        (ngModelChange)="onNumberRangeChange(field.key, 'to', $event)"
-                        [placeholder]="field.placeholder || translationService.t('filterPanel.to')" />
-                </div>
-                }
-            </div>
+      @if (field.type === 'datePreset') {
+        <div class="input-group input-group-sm unified-date-group">
+          <span class="input-group-text">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </span>
+          <select
+            class="form-select"
+            [ngModel]="getValue(field.key)"
+            (ngModelChange)="updateValue(field.key, $event)"
+          >
+            @for (option of field.options; track option.value + '_' + $index) {
+              <option [value]="option.value">{{ option.label }}</option>
             }
+          </select>
         </div>
+      }
 
-        @if (config.length) {
-        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
-            <span class="text-body-secondary small">{{ translationService.t('filterPanel.activeFiltersLabel', { count:
-                getActiveFiltersCount() }) }}</span>
-            <button cButton color="secondary" variant="outline" size="sm" (click)="clearFilters()">
-                {{ translationService.t('filterPanel.clear') }}
-            </button>
+      @if (field.type === 'select') {
+        <div class="unified-inline-select">
+          <span class="unified-select-label">{{ field.label }}</span>
+          <select
+            class="form-select form-select-sm"
+            [ngModel]="getValue(field.key)"
+            (ngModelChange)="updateValue(field.key, $event)"
+          >
+            @for (option of field.options; track option.value + '_' + $index) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
         </div>
-        }
-        }
-    </c-card-body>
-</c-card>
+      }
+
+      @if (field.type === 'date') {
+        <div class="unified-inline-select">
+          <span class="unified-select-label">{{ field.label }}</span>
+          <input
+            type="date"
+            class="form-control form-control-sm"
+            style="height: 34px; border-radius: 8px; border-color: #e2e8f0; width: 145px;"
+            [ngModel]="getValue(field.key)"
+            (ngModelChange)="updateValue(field.key, $event)"
+          />
+        </div>
+      }
+    }
+
+    <!-- Right-side Action Buttons -->
+    <div class="unified-filter-actions">
+      @if (advancedFields.length > 0) {
+        <button
+          type="button"
+          class="btn-filter-action"
+          [class.active]="showAdvanced() || getActiveAdvancedCount() > 0"
+          (click)="toggleAdvanced()"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          <span>
+            Más filtros@if (getActiveAdvancedCount() > 0) { ({{ getActiveAdvancedCount() }}) }
+          </span>
+        </button>
+      }
+
+      @if (showExport) {
+        <button type="button" class="btn-filter-action" (click)="exportClick.emit()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>{{ exportLabel }}</span>
+        </button>
+      }
+
+      @if (columns.length > 0) {
+        <div class="columns-dropdown-wrap">
+          <button
+            type="button"
+            class="btn-filter-action"
+            [class.active]="showColumnsMenu()"
+            (click)="toggleColumnsMenu($event)"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+              <line x1="15" y1="3" x2="15" y2="21"></line>
+            </svg>
+            <span>Columnas</span>
+          </button>
+
+          @if (showColumnsMenu()) {
+            <div class="columns-dropdown-menu" (click)="$event.stopPropagation()">
+              <div class="columns-menu-title">Columnas visibles</div>
+              @for (col of columns; track col.key) {
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    [id]="'fp-col-' + col.key"
+                    [checked]="col.visible"
+                    (change)="toggleColumnVisibility(col)"
+                  />
+                  <label class="form-check-label" [for]="'fp-col-' + col.key">{{ col.label }}</label>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <ng-content select="[filter-actions]"></ng-content>
+    </div>
+  </div>
+
+  <!-- Collapsible Advanced Filters Drawer ("Más filtros") -->
+  @if (showAdvanced() && advancedFields.length > 0) {
+    <div class="unified-advanced-drawer">
+      @for (field of advancedFields; track field.key) {
+        <div>
+          <label class="advanced-field-label">{{ field.label }}</label>
+
+          @if (field.type === 'numberRange') {
+            <div class="d-flex gap-2">
+              <input
+                type="number"
+                class="form-control form-control-sm"
+                [ngModel]="getRangeValue(field.key, 'from')"
+                (ngModelChange)="onNumberRangeChange(field.key, 'from', $event)"
+                placeholder="Mín"
+              />
+              <input
+                type="number"
+                class="form-control form-control-sm"
+                [ngModel]="getRangeValue(field.key, 'to')"
+                (ngModelChange)="onNumberRangeChange(field.key, 'to', $event)"
+                placeholder="Máx"
+              />
+            </div>
+          }
+
+          @if (field.type === 'dateRange') {
+            <div class="d-flex gap-2">
+              <input
+                type="date"
+                class="form-control form-control-sm"
+                [ngModel]="getRangeValue(field.key, 'from')"
+                (ngModelChange)="onDateRangeChange(field.key, 'from', $event)"
+              />
+              <input
+                type="date"
+                class="form-control form-control-sm"
+                [ngModel]="getRangeValue(field.key, 'to')"
+                (ngModelChange)="onDateRangeChange(field.key, 'to', $event)"
+              />
+            </div>
+          }
+
+          @if (field.type === 'select') {
+            <select
+              class="form-select form-select-sm"
+              [ngModel]="getValue(field.key)"
+              (ngModelChange)="updateValue(field.key, $event)"
+            >
+              @for (option of field.options; track option.value + '_' + $index) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          }
+
+          @if (field.type === 'number') {
+            <input
+              type="number"
+              class="form-control form-control-sm"
+              [ngModel]="getValue(field.key)"
+              (ngModelChange)="updateValue(field.key, $event)"
+              [placeholder]="field.placeholder || ''"
+            />
+          }
+
+          @if (field.type === 'date') {
+            <input
+              type="date"
+              class="form-control form-control-sm"
+              [ngModel]="getValue(field.key)"
+              (ngModelChange)="updateValue(field.key, $event)"
+            />
+          }
+
+          @if (field.type === 'text') {
+            <input
+              type="text"
+              class="form-control form-control-sm"
+              [ngModel]="getValue(field.key)"
+              (ngModelChange)="onTextInput(field.key, $event)"
+              [placeholder]="field.placeholder || ''"
+            />
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Active Filter Chips Row -->
+  @if (getActiveChips().length > 0) {
+    <div class="unified-active-chips">
+      <span class="chips-title">Filtros activos:</span>
+      @for (chip of getActiveChips(); track chip.key) {
+        <span class="filter-chip-pill">
+          <span>{{ chip.label }}: {{ chip.displayValue }}</span>
+          <button
+            type="button"
+            class="chip-remove-btn"
+            (click)="removeFilter(chip.key)"
+            title="Quitar filtro"
+          >
+            ✕
+          </button>
+        </span>
+      }
+      <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+        Limpiar filtros
+      </button>
+    </div>
+  }
+</div>

@@ -57,35 +57,61 @@
     </div>
   </div>
 
-  <!-- Barra de Filtros -->
-  <div class="filters-card">
-    <div class="search-box">
-      <span class="search-icon">🔍</span>
-      <input
-        type="text"
-        class="form-control form-control-sm"
-        placeholder="Buscar por producto, No. de lote o código de barra..."
-        [ngModel]="searchTerm()"
-        (ngModelChange)="searchTerm.set($event)"
-      />
-    </div>
+  <!-- Barra de Filtros (Barra Unificada) -->
+  <div class="unified-filter-bar">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar por producto, lote o código..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+        />
+      </div>
 
-    <div class="filter-controls">
-      <div class="filter-item">
-        <label>Estado FEFO:</label>
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado FEFO</span>
         <select
           class="form-select form-select-sm"
           [ngModel]="statusFilter()"
           (ngModelChange)="statusFilter.set($event)"
         >
-          <option value="ALL">Todos los Estados</option>
-          <option value="EXPIRED">⛔ Vencidos</option>
-          <option value="CRITICAL">🚨 Críticos (&le; 15 días)</option>
-          <option value="WARNING">⚠️ Próximos (16-60 días)</option>
-          <option value="HEALTHY">✅ Vigentes (> 60 días)</option>
+          <option value="ALL">Todos</option>
+          <option value="EXPIRED">Vencidos</option>
+          <option value="CRITICAL">Críticos (≤ 15 días)</option>
+          <option value="WARNING">Próximos (16-60 días)</option>
+          <option value="HEALTHY">Vigentes (> 60 días)</option>
         </select>
       </div>
     </div>
+
+    @if (searchTerm().trim() || statusFilter() !== 'ALL') {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchTerm().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchTerm() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchTerm.set('')">✕</button>
+          </span>
+        }
+        @if (statusFilter() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ statusFilter() === 'EXPIRED' ? 'Vencidos' : statusFilter() === 'CRITICAL' ? 'Críticos' : statusFilter() === 'WARNING' ? 'Próximos' : 'Vigentes' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="statusFilter.set('ALL')">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="searchTerm.set(''); statusFilter.set('ALL')">
+          Limpiar filtros
+        </button>
+      </div>
+    }
   </div>
 
   <!-- Tabla FEFO -->

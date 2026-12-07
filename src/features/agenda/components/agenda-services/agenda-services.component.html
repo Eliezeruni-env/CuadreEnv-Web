@@ -56,6 +56,72 @@
     </div>
   </div>
 
+  <!-- Unified Filter Bar -->
+  <div class="unified-filter-bar">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar servicio o categoría..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event); currentPage.set(1)"
+        />
+      </div>
+
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select class="form-select form-select-sm" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); currentPage.set(1)">
+          <option value="ALL">Todos</option>
+          <option value="ACTIVE">Activo</option>
+          <option value="INACTIVE">Inactivo</option>
+        </select>
+      </div>
+
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Portal</span>
+        <select class="form-select form-select-sm" [ngModel]="publicFilter()" (ngModelChange)="publicFilter.set($event); currentPage.set(1)">
+          <option value="ALL">Todos</option>
+          <option value="PUBLIC">Público en línea</option>
+          <option value="PRIVATE">Solo interno</option>
+        </select>
+      </div>
+    </div>
+
+    @if (searchQuery().trim() || statusFilter() !== 'ALL' || publicFilter() !== 'ALL') {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchQuery().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchQuery() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchQuery.set(''); currentPage.set(1)">✕</button>
+          </span>
+        }
+        @if (statusFilter() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ statusFilter() === 'ACTIVE' ? 'Activo' : 'Inactivo' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="statusFilter.set('ALL'); currentPage.set(1)">✕</button>
+          </span>
+        }
+        @if (publicFilter() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Portal: {{ publicFilter() === 'PUBLIC' ? 'Público en línea' : 'Solo interno' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="publicFilter.set('ALL'); currentPage.set(1)">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+          Limpiar filtros
+        </button>
+      </div>
+    }
+  </div>
+
   <!-- Table Card -->
   <div class="table-card mb-4">
     <div class="table-responsive">
@@ -79,7 +145,7 @@
                 <span class="ms-2">Cargando servicios...</span>
               </td>
             </tr>
-          } @else if (services().length === 0) {
+          } @else if (filteredServices.length === 0) {
             <tr>
               <td colspan="7" class="text-center py-5 text-muted">
                 <div class="mb-2">
@@ -143,10 +209,10 @@
     </div>
 
     <!-- Pagination Controls -->
-    @if (!isLoading() && services().length > 0) {
+    @if (!isLoading() && filteredServices.length > 0) {
       <div class="d-flex justify-content-between align-items-center p-3 border-top flex-wrap gap-2">
         <div class="text-muted small">
-          Mostrando {{ (currentPage() - 1) * pageSize() + 1 }} - {{ Math.min(currentPage() * pageSize(), services().length) }} de {{ services().length }} servicios
+          Mostrando {{ (currentPage() - 1) * pageSize() + 1 }} - {{ Math.min(currentPage() * pageSize(), filteredServices.length) }} de {{ filteredServices.length }} servicios
         </div>
         <div class="d-flex align-items-center gap-2">
           <select class="form-select form-select-sm w-auto" [ngModel]="pageSize()" (ngModelChange)="pageSize.set(+$event); currentPage.set(1)">

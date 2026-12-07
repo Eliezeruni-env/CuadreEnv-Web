@@ -20,7 +20,8 @@ export class WarehouseListComponent implements OnInit {
   warehouses = signal<Warehouse[]>([]);
   isLoading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
-  searchTerm = '';
+  searchTerm = signal<string>('');
+  statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
 
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
@@ -52,7 +53,7 @@ export class WarehouseListComponent implements OnInit {
 
   readonly filteredWarehouses = computed(() => {
     let list = this.warehouses();
-    const q = this.searchTerm.toLowerCase().trim();
+    const q = this.searchTerm().toLowerCase().trim();
     if (q) {
       list = list.filter(
         (w) =>
@@ -61,6 +62,9 @@ export class WarehouseListComponent implements OnInit {
           (w.managerName && w.managerName.toLowerCase().includes(q)),
       );
     }
+    const st = this.statusFilter();
+    if (st === 'ACTIVE') list = list.filter((w) => w.isActive !== false);
+    if (st === 'INACTIVE') list = list.filter((w) => w.isActive === false);
 
     const col = this.sortColumn();
     const dir = this.sortDirection();

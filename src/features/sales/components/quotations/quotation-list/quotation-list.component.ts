@@ -135,6 +135,21 @@ export class QuotationListComponent implements OnInit {
       list = list.filter((item) => item.status === this.selectedStatusFilter());
     }
 
+    const range = this.dateRangeFilter();
+    if (range !== 'ALL') {
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (range === 'TODAY') {
+        list = list.filter((item) => new Date(item.issueDate || 0).getTime() >= startToday);
+      } else if (range === 'THIS_WEEK') {
+        const weekAgo = startToday - 7 * 24 * 60 * 60 * 1000;
+        list = list.filter((item) => new Date(item.issueDate || 0).getTime() >= weekAgo);
+      } else if (range === 'THIS_MONTH') {
+        const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        list = list.filter((item) => new Date(item.issueDate || 0).getTime() >= startMonth);
+      }
+    }
+
     const col = this.sortColumn();
     const dir = this.sortDirection();
 

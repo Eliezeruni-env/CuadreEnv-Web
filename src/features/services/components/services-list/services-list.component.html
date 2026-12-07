@@ -135,57 +135,48 @@
     </div>
   </div>
 
-  <!-- Filter Toolbar (Diseño Unificado Estilo Billing) -->
-  <div class="card border-0 shadow-2xs rounded-3 p-3 mb-4 bg-white">
-    <div class="row g-2 align-items-center">
-      <!-- Search Input -->
-      <div class="col-12 col-md-4">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white border-end-0 text-muted">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </span>
-          <input
-            type="text"
-            class="form-control border-start-0 ps-1"
-            placeholder="Buscar por código, nombre o descripción..."
-            [(ngModel)]="searchQuery"
-          />
-        </div>
+  <!-- Filter Toolbar (Barra Unificada) -->
+  <div class="unified-filter-bar mb-4">
+    <div class="unified-filter-row">
+      <div class="input-group input-group-sm unified-search-group">
+        <span class="input-group-text">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Buscar por código, nombre o descripción..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
       </div>
 
-      <!-- Category Filter -->
-      <div class="col-12 col-sm-6 col-md-3">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium">Categoría</span>
-          <select class="form-select form-select-sm" [(ngModel)]="selectedCategoryId">
-            <option [ngValue]="null">Todas las categorías</option>
-            @for (cat of categories(); track cat.id) {
-              <option [ngValue]="cat.id">{{ cat.name || cat.description }}</option>
-            }
-          </select>
-        </div>
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Categoría</span>
+        <select class="form-select form-select-sm" [ngModel]="selectedCategoryId()" (ngModelChange)="selectedCategoryId.set($event)">
+          <option [ngValue]="null">Todas</option>
+          @for (cat of categories(); track cat.id) {
+            <option [ngValue]="cat.id">{{ cat.name || cat.description }}</option>
+          }
+        </select>
       </div>
 
-      <!-- Status Filter -->
-      <div class="col-12 col-sm-6 col-md-2">
-        <div class="d-flex align-items-center gap-1.5">
-          <span class="small text-secondary fw-medium">Estado</span>
-          <select class="form-select form-select-sm" [(ngModel)]="statusFilter">
-            <option value="ALL">Todos</option>
-            <option value="ACTIVE">Activo</option>
-            <option value="INACTIVE">Inactivo</option>
-          </select>
-        </div>
+      <div class="unified-inline-select">
+        <span class="unified-select-label">Estado</span>
+        <select class="form-select form-select-sm" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+          <option value="ALL">Todos</option>
+          <option value="ACTIVE">Activo</option>
+          <option value="INACTIVE">Inactivo</option>
+        </select>
       </div>
 
-      <!-- Action Buttons: Reload -->
-      <div class="col-12 col-md-3 d-flex justify-content-md-end align-items-center gap-2">
+      <div class="unified-filter-actions">
         <button
           type="button"
-          class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+          class="btn-filter-action"
           (click)="loadServices()"
           [disabled]="isLoading()"
           data-tooltip="Actualizar lista de servicios"
@@ -203,6 +194,33 @@
         </button>
       </div>
     </div>
+
+    @if (searchQuery().trim() || selectedCategoryId() !== null || statusFilter() !== 'ALL') {
+      <div class="unified-active-chips">
+        <span class="chips-title">Filtros activos:</span>
+        @if (searchQuery().trim()) {
+          <span class="filter-chip-pill">
+            <span>Búsqueda: "{{ searchQuery() }}"</span>
+            <button type="button" class="chip-remove-btn" (click)="searchQuery.set('')">✕</button>
+          </span>
+        }
+        @if (selectedCategoryId() !== null) {
+          <span class="filter-chip-pill">
+            <span>Categoría: {{ getSelectedCategoryName() }}</span>
+            <button type="button" class="chip-remove-btn" (click)="selectedCategoryId.set(null)">✕</button>
+          </span>
+        }
+        @if (statusFilter() !== 'ALL') {
+          <span class="filter-chip-pill">
+            <span>Estado: {{ statusFilter() === 'ACTIVE' ? 'Activo' : 'Inactivo' }}</span>
+            <button type="button" class="chip-remove-btn" (click)="statusFilter.set('ALL')">✕</button>
+          </span>
+        }
+        <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+          Limpiar filtros
+        </button>
+      </div>
+    }
   </div>
 
   <!-- Services Table Card -->

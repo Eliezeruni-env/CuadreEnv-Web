@@ -46,9 +46,22 @@ export class ServicesListComponent implements OnInit {
   isLoading = signal<boolean>(false);
 
   // Filters
-  searchQuery = '';
-  statusFilter: 'ALL' | 'ACTIVE' | 'INACTIVE' = 'ALL';
-  selectedCategoryId: number | null = null;
+  searchQuery = signal<string>('');
+  statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  selectedCategoryId = signal<number | null>(null);
+
+  getSelectedCategoryName(): string {
+    const id = this.selectedCategoryId();
+    if (!id) return '';
+    const cat = this.categories().find((c) => Number(c.id) === Number(id));
+    return cat ? (cat.name || cat.description || '') : '';
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.statusFilter.set('ALL');
+    this.selectedCategoryId.set(null);
+  }
 
   // Sorting
   sortColumn = signal<string>('code');
@@ -76,8 +89,8 @@ export class ServicesListComponent implements OnInit {
   filteredServices = computed(() => {
     let list = this.services();
 
-    if (this.searchQuery.trim()) {
-      const q = this.searchQuery.toLowerCase().trim();
+    const q = this.searchQuery().toLowerCase().trim();
+    if (q) {
       list = list.filter(
         (s) =>
           s.code.toLowerCase().includes(q) ||
@@ -86,13 +99,15 @@ export class ServicesListComponent implements OnInit {
       );
     }
 
-    if (this.selectedCategoryId) {
-      list = list.filter((s) => s.categoryId === this.selectedCategoryId);
+    const catId = this.selectedCategoryId();
+    if (catId) {
+      list = list.filter((s) => Number(s.categoryId) === Number(catId));
     }
 
-    if (this.statusFilter === 'ACTIVE') {
+    const st = this.statusFilter();
+    if (st === 'ACTIVE') {
       list = list.filter((s) => s.isActive);
-    } else if (this.statusFilter === 'INACTIVE') {
+    } else if (st === 'INACTIVE') {
       list = list.filter((s) => !s.isActive);
     }
 

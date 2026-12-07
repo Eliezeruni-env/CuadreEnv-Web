@@ -56,7 +56,6 @@ const SUPPLIER_CONTACTS_KEY = 'cuadreenv_supplier_extra_contacts';
     ContainerComponent,
     AlertComponent,
     SpinnerComponent,
-    FormControlDirective,
     FormDirective,
     IconDirective,
   ],
@@ -76,6 +75,7 @@ export class SuppliersComponent implements OnInit {
   errorMessage = signal<string | null>(null);
 
   searchTerm = signal<string>('');
+  statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   isModalOpen = signal<boolean>(false);
   isEditMode = signal<boolean>(false);
   selectedSupplierId = signal<number | null>(null);
@@ -118,6 +118,10 @@ export class SuppliersComponent implements OnInit {
           (s.mobile || '').toLowerCase().includes(term),
       );
     }
+
+    const st = this.statusFilter();
+    if (st === 'ACTIVE') list = list.filter((s) => s.active !== false);
+    if (st === 'INACTIVE') list = list.filter((s) => s.active === false);
 
     const col = this.sortColumn();
     const dir = this.sortDirection();
