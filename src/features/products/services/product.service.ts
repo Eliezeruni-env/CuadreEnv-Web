@@ -570,10 +570,12 @@ export class ProductService {
           ? product.companyId
           : 1;
 
-    const cost = Number(product.cost) || 0;
-    const price =
+    const cost = Math.max(0, Number(product.cost) || 0);
+    const price = Math.max(
+      0,
       Number(product.price) ||
-      (cost > 0 ? Math.round(cost * 1.35 * 100) / 100 : 0);
+        (cost > 0 ? Math.round(cost * 1.35 * 100) / 100 : 0),
+    );
     const profitMargin =
       cost > 0 && price > 0
         ? Math.round(((price - cost) / cost) * 100 * 100) / 100
@@ -587,13 +589,14 @@ export class ProductService {
       cost: cost,
       price: price,
       profitMargin: profitMargin,
-      stock: Number(product.stock) || 0,
+      stock: Math.max(0, Number(product.stock) || 0),
       productTypeId: Number(product.productTypeId) || 1,
       categoryId: Number(product.categoryId) || 1,
       unitOfMeasurementId: Number(product.unitOfMeasurementId) || 1,
-      minimumQuantity: Number(product.minimumQuantity) || 0,
-      maximumQuantity: Number(product.maximumQuantity) || 0,
+      minimumQuantity: Math.max(0, Number(product.minimumQuantity) || 0),
+      maximumQuantity: Math.max(0, Number(product.maximumQuantity) || 0),
       invoiceWithoutStock: Boolean(product.invoiceWithoutStock),
+      isService: Boolean((product as any).isService),
       allowFractional: Boolean(product.allowFractional),
       isOrganic: Boolean(product.isOrganic),
       companyId: resolvedCompanyId,
@@ -606,7 +609,11 @@ export class ProductService {
       clean['imageUrl'] = String(product.imageUrl).trim();
     }
     if (product.expirationDate && String(product.expirationDate).trim()) {
-      clean['expirationDate'] = String(product.expirationDate).trim();
+      const rawExp = String(product.expirationDate).trim();
+      const parsedExp = new Date(rawExp);
+      if (!Number.isNaN(parsedExp.getTime())) {
+        clean['expirationDate'] = parsedExp.toISOString();
+      }
     }
 
     return clean;
@@ -655,8 +662,8 @@ export class ProductService {
         this.http.post<ApiResponse<ProductDto>>(url, payload),
       );
     } catch (err: any) {
-      // Fallback a PascalCase si el router del backend es sensible a mayúsculas
-      if (err?.status === 404 || err?.status === 400) {
+      // Fallback a PascalCase solo si la ruta devuelve 404 (no duplicar errores 400 de validación)
+      if (err?.status === 404) {
         try {
           const url2 = `${this.baseUrl}/Product`;
           return await firstValueFrom(
@@ -697,7 +704,7 @@ export class ProductService {
         this.http.put<ApiResponse<any>>(url, payload),
       );
     } catch (err: any) {
-      if (err?.status === 404 || err?.status === 400) {
+      if (err?.status === 404) {
         try {
           const url2 = `${this.baseUrl}/Product`;
           return await firstValueFrom(

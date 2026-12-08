@@ -260,6 +260,7 @@ export class StockService {
     quantityChange: number,
     productName?: string,
     barcode?: string,
+    syncBackend: boolean = true,
   ): Promise<Stock> {
     await this.initializeStockIfEmpty();
     const list = this.getLocalStock();
@@ -299,25 +300,30 @@ export class StockService {
       list.push(item);
     }
 
-    item.quantity += quantityChange;
+    item.quantity = Math.max(0, Number(item.quantity || 0) + quantityChange);
     item.lastUpdated = new Date().toISOString();
     this.saveLocalStock(list);
 
-    // Sync global product stock
-    try {
-      const globalQty = list
-        .filter((s) => s.productId === productId)
-        .reduce((acc, s) => acc + s.quantity, 0);
+    // Sync global product stock only when requested (NOT after backend sales, which already deduct stock atomically)
+    if (syncBackend) {
+      try {
+        const globalQty = Math.max(
+          0,
+          list
+            .filter((s) => s.productId === productId)
+            .reduce((acc, s) => acc + Math.max(0, Number(s.quantity || 0)), 0),
+        );
 
-      const p = await this.productService.getProduct(productId);
-      if (p?.success && p.data) {
-        await this.productService.updateProduct({
-          ...p.data,
-          stock: globalQty,
-        });
+        const p = await this.productService.getProduct(productId);
+        if (p?.success && p.data) {
+          await this.productService.updateProduct({
+            ...p.data,
+            stock: globalQty,
+          });
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
     }
 
     return item;

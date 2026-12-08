@@ -313,47 +313,53 @@ export class SaleService {
       });
       createdSale = (res?.data || res) as SaleResponseDto;
     } catch (err: any) {
-      // Fallback a /caja/sales si la API tiene rutas unificadas de caja
-      try {
-        const cajaRes = await this.api.post<any, any>(
-          '/caja/sales',
-          {
-            idempotencyKey,
-            customerId: sale.customerId || null,
-            cashRegisterId: sale.cashRegisterId || 1,
-            date: new Date().toISOString(),
-            createBy: 'system',
-            items: (sale.details || []).map((it) => ({
-              productId: it.productId,
-              quantity: it.quantity,
-              unitPrice: it.unitPrice,
-            })),
-          },
-          {
-            headers: { 'X-Idempotency-Key': idempotencyKey },
-          },
-        );
-        createdSale = (cajaRes?.data || cajaRes) as SaleResponseDto;
-      } catch (cajaErr: any) {
-        const statusCode = Number(err?.status || err?.response?.status || cajaErr?.status || cajaErr?.response?.status || 0);
-        if (statusCode >= 500 || statusCode === 0) {
-          const offId = Date.now();
-          createdSale = {
-            id: offId,
-            customerId: sale.customerId || null,
-            total: sale.total,
-            paidAmount: sale.paidAmount || sale.total,
-            creationDate: new Date().toISOString(),
-            isCancelled: false,
-            invoiceNumber: (sale as any).invoiceNumber || `VTA-LOCAL-${offId.toString().slice(-6)}`,
-            paymentMethod: (sale as any).paymentMethod || 'Efectivo',
-            details: sale.details,
-            isOffline: true,
-          } as any;
-        } else {
-          // Propagar el error oficial de la API (ej. stock insuficiente, caja cerrada, etc.)
+      const primaryStatus = Number(err?.status || err?.response?.status || err?.statusCode || 0);
+      // Si /Sale respondió con un error de validación de negocio (400/409/422), propagarlo directamente
+      // sin intentar /caja/sales (que no soporta crédito, delivery ni facturación administrativa).
+      if (primaryStatus === 400 || primaryStatus === 409 || primaryStatus === 422) {
+        throw err;
+      }
+
+      if (primaryStatus === 404 || primaryStatus === 405) {
+        try {
+          const cajaRes = await this.api.post<any, any>(
+            '/caja/sales',
+            {
+              idempotencyKey,
+              customerId: sale.customerId || null,
+              cashRegisterId: sale.cashRegisterId || 1,
+              date: new Date().toISOString(),
+              createBy: 'system',
+              items: (sale.details || []).map((it) => ({
+                productId: it.productId,
+                quantity: it.quantity,
+                unitPrice: it.unitPrice,
+              })),
+            },
+            {
+              headers: { 'X-Idempotency-Key': idempotencyKey },
+            },
+          );
+          createdSale = (cajaRes?.data || cajaRes) as SaleResponseDto;
+        } catch (cajaErr: any) {
           throw err?.mappedError || err?.error ? err : cajaErr;
         }
+      } else if (primaryStatus >= 500 || primaryStatus === 0) {
+        const offId = Date.now();
+        createdSale = {
+          id: offId,
+          customerId: sale.customerId || null,
+          total: sale.total,
+          paidAmount: sale.paidAmount || sale.total,
+          creationDate: new Date().toISOString(),
+          isCancelled: false,
+          invoiceNumber: (sale as any).invoiceNumber || `VTA-LOCAL-${offId.toString().slice(-6)}`,
+          paymentMethod: (sale as any).paymentMethod || 'Efectivo',
+          details: sale.details,
+          isOffline: true,
+        } as any;
+      } else {
+        throw err;
       }
     }
 
@@ -424,12 +430,14 @@ export class SaleService {
         const whId = Number((d as any).warehouseId || defaultWhId);
         if (pId > 0 && qty > 0) {
           if (this.stockService) {
+            // syncBackend = false porque el backend ya descontó el stock atómicamente en SaleService
             void this.stockService.updateStock(
               whId,
               pId,
               -qty,
               (d as any).productName,
               (d as any).productCode,
+              false,
             );
           }
           if (this.kardexService) {

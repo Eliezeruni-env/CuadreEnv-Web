@@ -731,6 +731,7 @@ export class CashRegisterService {
     sessionId?: number;
     session?: CashRegisterSessionDto;
     force?: boolean;
+    forceCancelPendingSales?: boolean;
     timeoutMs?: number;
   }): Promise<
     ApiResponse<{
@@ -864,8 +865,19 @@ export class CashRegisterService {
         : JSON.stringify(params.denominations)
       : null;
 
+    // Calcular distribución de efectivo coherente con `actual` para evitar 400 INVALID_CASH_DESTINATION
+    const rawRetained = Math.max(0, Number(params.retainedFloat) || 0);
+    const rawDeposit = Math.max(0, Number(params.cashToDeposit) || 0);
+    const hasExplicitCashSplit = rawRetained > 0 || rawDeposit > 0;
+    const safeRetained = hasExplicitCashSplit
+      ? Math.min(actual, Math.round(rawRetained * 100) / 100)
+      : undefined;
+    const safeDeposit = hasExplicitCashSplit
+      ? Math.max(0, Math.round((actual - (safeRetained || 0)) * 100) / 100)
+      : undefined;
+
     // Payload esperado por el backend .NET CashRegisterController: CloseCashRegisterRequest
-    const backendClosePayload = {
+    const backendClosePayload: Record<string, any> = {
       actualAmount: actual,
       closingAmount: actual,
       breakdownJson: breakdownStr,
@@ -875,11 +887,14 @@ export class CashRegisterService {
       cardBatchNumber: params.cardBatchNumber || '',
       declaredTransfers: params.declaredTransfers || 0,
       transferVoucherCount: params.transferVoucherCount || 0,
-      retainedFloat: params.retainedFloat || 0,
-      cashToDeposit: params.cashToDeposit || 0,
       depositDestination: params.depositDestination || '',
       supervisorPin: params.supervisorPin,
+      forceCancelPendingSales: Boolean(params.forceCancelPendingSales),
     };
+    if (hasExplicitCashSplit) {
+      backendClosePayload['retainedFloat'] = safeRetained;
+      backendClosePayload['cashToDeposit'] = safeDeposit;
+    }
 
     let apiRes: any = null;
     const timeoutMs = params.timeoutMs || 8000;
@@ -1461,6 +1476,51 @@ export class CashRegisterService {
           }));
 
     const resolvedWarehouseId = saleData.warehouseId || 1;
+    const pmUpper = (saleData.paymentMethod || 'CASH').toUpperCase();
+    const isCashPayment =
+      pmUpper === 'CASH' ||
+      pmUpper === 'EFECTIVO' ||
+      (!pmUpper.includes('TRANSFER') &&
+        !pmUpper.includes('TARJ') &&
+        !pmUpper.includes('CARD'));
+    const safeAmountReceived = isCashPayment
+      ? saleData.amountReceived && Number(saleData.amountReceived) >= saleData.total
+        ? Number(saleData.amountReceived)
+        : Number(saleData.total)
+      : Number(saleData.total);
+    const safeChange = isCashPayment
+      ? Math.max(0, Math.round((safeAmountReceived - Number(saleData.total)) * 100) / 100)
+      : 0;
+    const resolvedCashRegisterId = session.cashRegisterId || session.id;
+    const resolvedCashSessionId =
+      session.sessionId && session.sessionId > 0 ? session.sessionId : undefined;
+    const normalizedOriginChannel =
+      saleData.originChannel === 'MOBILE' || saleData.originChannel === 'MOBILE_POS'
+        ? 'POS_PRESENCIAL'
+        : saleData.originChannel || 'POS_PRESENCIAL';
+
+    const extractErrMsg = (err: any): string =>
+      String(
+        err?.error?.message ||
+          err?.error?.error ||
+          err?.mappedError?.message ||
+          err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          err?.message ||
+          '',
+      ).trim();
+
+    const extractErrCode = (err: any): string =>
+      String(
+        err?.error?.errorCode ||
+          err?.error?.code ||
+          err?.mappedError?.code ||
+          err?.response?.data?.errorCode ||
+          err?.response?.data?.code ||
+          '',
+      )
+        .trim()
+        .toUpperCase();
 
     let saleRes: any = null;
     try {
@@ -1470,17 +1530,17 @@ export class CashRegisterService {
         {
           idempotencyKey,
           customerId: saleData.customerId || null,
-          cashRegisterId: session.cashRegisterId || session.id,
-          cashSessionId: session.sessionId || session.id,
+          cashRegisterId: resolvedCashRegisterId,
+          ...(resolvedCashSessionId ? { cashSessionId: resolvedCashSessionId } : {}),
           warehouseId: resolvedWarehouseId,
           date: new Date().toISOString(),
           notes:
             saleData.notes || `Venta rápida POS - ${saleData.paymentMethod}`,
-          originChannel: saleData.originChannel || 'POS_PRESENCIAL',
-          paymentMethod: saleData.paymentMethod,
-          paymentReference: saleData.paymentReference || saleData.paymentMethod,
-          amountReceived: saleData.amountReceived,
-          changeAmount: saleData.change,
+          originChannel: normalizedOriginChannel,
+          paymentMethod: saleData.paymentMethod || 'CASH',
+          paymentReference: saleData.paymentReference || saleData.paymentMethod || 'CASH',
+          amountReceived: safeAmountReceived,
+          changeAmount: safeChange,
           createBy: 'system',
           items: saleData.items.map((it) => ({
             productId: it.productId,
@@ -1494,9 +1554,45 @@ export class CashRegisterService {
         },
       );
     } catch (cajaErr: any) {
+      const cajaStatus = Number(
+        cajaErr?.status || cajaErr?.response?.status || cajaErr?.statusCode || 0,
+      );
+      const cajaCode = extractErrCode(cajaErr);
+      const cajaMsg = extractErrMsg(cajaErr);
+      const isBusinessValidationError =
+        (cajaStatus === 400 || cajaStatus === 409 || cajaStatus === 422) &&
+        Boolean(cajaCode || cajaMsg);
+
+      // Si /caja/sales devolvió un error de negocio definitivo (ej. stock insuficiente, servicio en POS, caja cerrada),
+      // no duplicar petición a /Sale ni ocultar el error en modo contingencia.
+      if (isBusinessValidationError) {
+        if (
+          cajaCode === 'CASH_REGISTER_NOT_OPEN' ||
+          cajaCode === 'CASH_SESSION_REQUIRED' ||
+          cajaMsg.toLowerCase().includes('must be open') ||
+          cajaMsg.toLowerCase().includes('caja cerrada')
+        ) {
+          markRegisterAsClosed(resolvedCashRegisterId);
+          if (typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+            window.localStorage.removeItem(
+              'cuadreenv_active_cash_register_session',
+            );
+          }
+        }
+        logger.error(
+          `Error de validación al registrar venta en /caja/sales: ${cajaMsg || cajaCode}`,
+          'Venta POS',
+          { cajaErr },
+        );
+        return {
+          success: false,
+          message: cajaMsg || 'No se pudo procesar la venta. Verifique los datos e intente nuevamente.',
+        };
+      }
+
       try {
-        // 2. Fallback to /Sale
-        const pmUpper = (saleData.paymentMethod || '').toUpperCase();
+        // 2. Fallback to /Sale solo ante 404/405/500/error de red
         const methodEnum = pmUpper.includes('TRANSFER')
           ? 1
           : pmUpper.includes('TARJ') || pmUpper.includes('CARD')
@@ -1510,16 +1606,16 @@ export class CashRegisterService {
             total: saleData.total,
             paidAmount: saleData.total,
             warehouseId: resolvedWarehouseId,
-            cashRegisterId: session.cashRegisterId || session.id,
-            cashSessionId: session.sessionId || session.id,
-            originChannel: saleData.originChannel || 'POS_PRESENCIAL',
+            cashRegisterId: resolvedCashRegisterId,
+            ...(resolvedCashSessionId ? { cashSessionId: resolvedCashSessionId } : {}),
+            originChannel: normalizedOriginChannel,
             notes:
               saleData.notes || `Venta rápida POS - ${saleData.paymentMethod}`,
             payment: {
               method: methodEnum,
-              amountReceived: saleData.amountReceived,
-              changeAmount: saleData.change,
-              reference: saleData.paymentReference || saleData.paymentMethod,
+              amountReceived: safeAmountReceived,
+              changeAmount: safeChange,
+              reference: saleData.paymentReference || saleData.paymentMethod || 'CASH',
             },
             details: saleData.items.map((it) => ({
               productId: it.productId,
@@ -1534,17 +1630,18 @@ export class CashRegisterService {
         );
       } catch (saleErr: any) {
         const errorMsg =
-          saleErr?.response?.data?.message ||
-          saleErr?.response?.data?.error ||
-          cajaErr?.response?.data?.message ||
-          saleErr?.message ||
+          extractErrMsg(saleErr) ||
+          cajaMsg ||
           'Error del servidor al registrar la venta.';
+        const saleCode = extractErrCode(saleErr);
         if (
+          saleCode === 'CASH_REGISTER_NOT_OPEN' ||
+          saleCode === 'CASH_SESSION_REQUIRED' ||
           errorMsg.toLowerCase().includes('must be open') ||
           errorMsg.toLowerCase().includes('caja cerrada') ||
           errorMsg.toLowerCase().includes('cash_register_not_open')
         ) {
-          markRegisterAsClosed(session.cashRegisterId || session.id);
+          markRegisterAsClosed(resolvedCashRegisterId);
           if (typeof window !== 'undefined' && window.localStorage) {
             window.localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
             window.localStorage.removeItem(
@@ -1565,12 +1662,13 @@ export class CashRegisterService {
         const statusCode = Number(
           saleErr?.status ||
             saleErr?.response?.status ||
-            cajaErr?.status ||
-            cajaErr?.response?.status ||
+            saleErr?.statusCode ||
+            cajaStatus ||
             0,
         );
-        const isServerOutage =
-          statusCode >= 500 || statusCode === 0 || !saleErr?.response;
+        // Solo activar modo contingencia local ante fallo real de red (status 0) o error 5xx del servidor.
+        // NUNCA ocultar errores de validación 4xx (400/409/422).
+        const isServerOutage = statusCode >= 500 || statusCode === 0;
 
         if (isServerOutage) {
           logger.warn(
@@ -1660,12 +1758,14 @@ export class CashRegisterService {
           const qty = Number(it.deductionQuantity !== undefined ? it.deductionQuantity : it.quantity);
           if (pId > 0 && qty > 0) {
             if (this.stockService) {
+              // syncBackend = false porque el backend ya descontó el stock atómicamente en SaleService
               void this.stockService.updateStock(
                 whId,
                 pId,
                 -qty,
                 it.productName,
                 it.productCode,
+                false,
               );
             }
             if (this.kardexService) {

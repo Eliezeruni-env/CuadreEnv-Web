@@ -449,7 +449,7 @@ export class CloseRegisterModalComponent {
     this.updateNotesValidation();
   }
 
-  async confirmClose() {
+  async confirmClose(forceCancelPendingSales = false) {
     if (this.form.invalid || !this.session) {
       this.form.markAllAsTouched();
       return;
@@ -529,6 +529,7 @@ export class CloseRegisterModalComponent {
         notes: finalNotes,
         denominations: denomPayload,
         supervisorPin: this.supervisorPin() || (isSuperUser ? '1234' : undefined),
+        forceCancelPendingSales,
         timeoutMs: 8000,
       });
 
@@ -632,7 +633,7 @@ export class CloseRegisterModalComponent {
 
       this.openCashOperationsError.set(null);
       this.notificationService.info('Ventas pendientes anuladas. Procediendo a cerrar la caja...');
-      await this.confirmClose();
+      await this.confirmClose(true);
     } catch {
       this.notificationService.error('Ocurrió un error al intentar anular las ventas en espera.');
     } finally {
