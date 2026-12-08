@@ -506,7 +506,11 @@ export class CashRegisterComponent implements OnInit, OnDestroy {
       }
     } catch (e: any) {
       this.errorMessage.set(
-        e?.response?.data?.message || e?.message || 'Error al cargar datos de la caja.',
+        e?.error?.message ||
+          e?.mappedError?.message ||
+          e?.response?.data?.message ||
+          e?.message ||
+          'Error al cargar datos de la caja.',
       );
     } finally {
       this.isLoading.set(false);

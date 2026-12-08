@@ -130,8 +130,9 @@ export class RegisterComponent {
         this.errorMessage.set(res.message || 'Registration failed.');
       }
     } catch (error: any) {
-      const serverMsg = error?.response?.data?.message || error?.message;
-      const errors = error?.response?.data?.errors;
+      const payload = error?.error ?? error?.mappedError ?? error?.response?.data;
+      const serverMsg = payload?.message || error?.message;
+      const errors = payload?.errors;
       if (errors && errors.length > 0) {
         this.errorMessage.set(errors.join(', '));
       } else {

@@ -943,7 +943,7 @@ export class ReceivableService {
 
     try {
       if (this.api) {
-        await this.api.post(`/v1/AccountReceivable/${id}/reopen`, {
+        await this.api.post(`/AccountReceivable/${id}/reopen`, {
           reason: reason || 'Reapertura para corrección contable',
         });
       }

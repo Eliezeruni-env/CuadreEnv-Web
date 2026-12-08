@@ -491,7 +491,7 @@ export class QuotationService {
 
   async deleteQuotation(id: number): Promise<{ success: boolean; message?: string }> {
     try {
-      await this.api.delete(`/quotations/${id}`);
+      await this.api.delete(`/quotation/${id}`);
     } catch {
       // Fallback local
       const list = this.getLocalQuotations().filter((q) => q.id !== id);
