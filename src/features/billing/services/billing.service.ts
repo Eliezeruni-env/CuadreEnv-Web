@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClientService, extractArray, getCompanyId } from '../../cuadreEnv/services/apiClient';
+import { toRDDateString } from '../../cuadreEnv/utils/rd-date.util';
 import { CashRegisterService } from '../../cash-register/services/cash-register.service';
 import { ProductService } from '../../products/services/product.service';
 import type { ApiResponse } from '../../cuadreEnv/types/api';
@@ -263,66 +264,24 @@ export class BillingService {
     pageSize?: number;
   }): Promise<ApiResponse<Billing[]>> {
     let list: Billing[] = [];
+    let loadedFromDb = false;
     try {
       const res = await this.api.get<any, any>('/Sale', {
         params: filters,
         headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
       });
-      const apiList = extractArray<any>(res);
-      if (apiList && apiList.length > 0) {
-        list = apiList.map((s: any) => this.mapSaleToBilling(s));
-      }
+      const apiList = extractArray<any>(res) || [];
+      list = apiList.map((s: any) => this.mapSaleToBilling(s));
+      loadedFromDb = true;
+      // Fuente de verdad: PostgreSQL. Sincronizar caché local sin mezclar registros eliminados ni cross-tenant.
+      this.saveLocalBillings(list);
     } catch {
-      // Backend unavailable or 500 error, will merge local cache seamlessly
+      loadedFromDb = false;
     }
 
-    // Merge with local billings
-    const localBillings = this.getLocalBillings();
-    for (const lb of localBillings) {
-      if (
-        !list.some(
-          (b) =>
-            b.id === lb.id ||
-            (lb.billingNumber && b.billingNumber === lb.billingNumber),
-        )
-      ) {
-        list.unshift(lb);
-      }
+    if (!loadedFromDb) {
+      list = this.getLocalBillings();
     }
-
-    // Merge with local sales (POS sales, Quick sales, etc.)
-    try {
-      if (typeof localStorage !== 'undefined') {
-        const salesKeys = [
-          'cuadreenv_local_sales_cache',
-          'cuadreenv_local_sales',
-          `cuadreenv_local_sales_cache_${getCompanyId() || 'default'}`,
-        ];
-        for (const sk of salesKeys) {
-          const rawS = localStorage.getItem(sk);
-          if (rawS) {
-            try {
-              const salesArr = JSON.parse(rawS);
-              if (Array.isArray(salesArr)) {
-                for (const saleItem of salesArr) {
-                  const mapped = this.mapSaleToBilling(saleItem);
-                  if (
-                    !list.some(
-                      (b) =>
-                        b.id === mapped.id ||
-                        (mapped.billingNumber &&
-                          b.billingNumber === mapped.billingNumber),
-                    )
-                  ) {
-                    list.unshift(mapped);
-                  }
-                }
-              }
-            } catch {}
-          }
-        }
-      }
-    } catch {}
 
     list = this.applyCreditNotesToBillings(list);
 
@@ -342,12 +301,22 @@ export class BillingService {
         );
       }
       if (filters.startDate) {
-        const start = new Date(filters.startDate).getTime();
-        list = list.filter((b) => new Date(b.creationDate).getTime() >= start);
+        const fromStr = toRDDateString(filters.startDate);
+        if (fromStr) {
+          list = list.filter((b) => {
+            const dStr = toRDDateString(b.creationDate);
+            return !dStr || dStr >= fromStr;
+          });
+        }
       }
       if (filters.endDate) {
-        const end = new Date(filters.endDate).getTime();
-        list = list.filter((b) => new Date(b.creationDate).getTime() <= end);
+        const toStr = toRDDateString(filters.endDate);
+        if (toStr) {
+          list = list.filter((b) => {
+            const dStr = toRDDateString(b.creationDate);
+            return !dStr || dStr <= toStr;
+          });
+        }
       }
     }
 

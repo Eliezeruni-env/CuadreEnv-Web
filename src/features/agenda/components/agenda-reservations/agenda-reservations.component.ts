@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AgendaService } from '../../services/agenda.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
+import { getTodayRDString, toRDDateString, formatTimeInRD } from '../../../cuadreEnv/utils/rd-date.util';
 import type {
   AppointmentListItemDto,
   ReservableServiceDto,
@@ -210,9 +211,8 @@ export class AgendaReservationsComponent implements OnInit {
 
   openRescheduleModal(appt: AppointmentListItemDto): void {
     this.selectedAppointment.set(appt);
-    const d = new Date(appt.startAt);
-    this.rescheduleDate = d.toISOString().split('T')[0];
-    this.rescheduleTime = d.toTimeString().substring(0, 5);
+    this.rescheduleDate = toRDDateString(appt.startAt);
+    this.rescheduleTime = formatTimeInRD(appt.startAt, { hour: '2-digit', minute: '2-digit', hour12: false });
     this.rescheduleProfessionalId = appt.professionalId || 0;
     this.isRescheduleModalOpen.set(true);
   }
@@ -265,8 +265,7 @@ export class AgendaReservationsComponent implements OnInit {
   }
 
   openNewAppointmentModal(): void {
-    const now = new Date();
-    this.formDate = now.toISOString().split('T')[0];
+    this.formDate = getTodayRDString();
     this.formTime = '10:00';
     this.formServiceId = this.services().length > 0 ? this.services()[0].id : 0;
     this.formProfessionalId = 0;

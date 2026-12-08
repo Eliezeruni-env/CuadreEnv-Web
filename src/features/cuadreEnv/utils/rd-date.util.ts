@@ -43,6 +43,69 @@ export function getRDGreeting(date: Date | string = new Date()): string {
 }
 
 /**
+ * Normalizes a date/string safely without UTC-midnight off-by-one shifts or missing-'Z' 4h shifts:
+ * - Date-only strings ("YYYY-MM-DD") are anchored at 12:00:00Z so they ALWAYS format as the exact same calendar day in RD (UTC-4).
+ * - ISO timestamps without timezone suffix ("YYYY-MM-DDTHH:mm:ss") are treated as UTC ("Z") because the .NET/PostgreSQL backend persists UTC.
+ */
+function normalizeDateInput(date: Date | string): Date {
+  if (date instanceof Date) return date;
+  const raw = String(date).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return new Date(`${raw}T12:00:00Z`);
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(raw)) {
+    return new Date(`${raw}Z`);
+  }
+  return new Date(raw);
+}
+
+/**
+ * Returns YYYY-MM-DD in Dominican Republic timezone (America/Santo_Domingo, UTC-4).
+ * Prevents the 8:00 PM - 11:59 PM bug caused by toISOString().split('T')[0] shifting to tomorrow UTC.
+ */
+export function toRDDateString(date: Date | string | null | undefined = new Date()): string {
+  if (!date) return '';
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+    return date.trim();
+  }
+  const d = parseDateSafely(date);
+  if (isNaN(d.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: DOMINICAN_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === 'year')?.value;
+  const m = parts.find((p) => p.type === 'month')?.value;
+  const day = parts.find((p) => p.type === 'day')?.value;
+  return y && m && day ? `${y}-${m}-${day}` : '';
+}
+
+/**
+ * Returns today's YYYY-MM-DD strictly in Dominican Republic timezone (UTC-4).
+ */
+export function getTodayRDString(): string {
+  return toRDDateString(new Date());
+}
+
+/**
+ * Returns YYYY-MM-DD shifted by `days` from today in Dominican Republic timezone (UTC-4).
+ */
+export function addDaysRDString(days: number): string {
+  const base = new Date(Date.now() + days * 86400000);
+  return toRDDateString(base);
+}
+
+/**
+ * Returns the first day of the current month (YYYY-MM-01) in Dominican Republic timezone.
+ */
+export function getFirstDayOfMonthRDString(): string {
+  const today = getTodayRDString();
+  return today ? `${today.slice(0, 7)}-01` : '';
+}
+
+/**
  * Formats time in Dominican Republic timezone (e.g., '10:30 a. m.')
  */
 export function formatTimeInRD(
@@ -50,7 +113,7 @@ export function formatTimeInRD(
   options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: true }
 ): string {
   if (!date) return '-';
-  const d = typeof date === 'string' ? new Date(date) : date;
+  const d = normalizeDateInput(date);
   if (isNaN(d.getTime())) return '-';
 
   return new Intl.DateTimeFormat(DOMINICAN_LOCALE, {
@@ -67,7 +130,7 @@ export function formatDateInRD(
   options: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' }
 ): string {
   if (!date) return '-';
-  const d = typeof date === 'string' ? new Date(date) : date;
+  const d = normalizeDateInput(date);
   if (isNaN(d.getTime())) return '-';
 
   return new Intl.DateTimeFormat(DOMINICAN_LOCALE, {
@@ -91,7 +154,7 @@ export function formatDateTimeInRD(
   }
 ): string {
   if (!date) return '-';
-  const d = typeof date === 'string' ? new Date(date) : date;
+  const d = normalizeDateInput(date);
   if (isNaN(d.getTime())) return '-';
 
   return new Intl.DateTimeFormat(DOMINICAN_LOCALE, {
@@ -130,7 +193,7 @@ export function parseDateSafely(date: Date | string | null | undefined): Date {
   if (!date) return getNowInRD();
   if (date instanceof Date) return isNaN(date.getTime()) ? getNowInRD() : date;
 
-  const parsed = new Date(date);
+  const parsed = normalizeDateInput(date);
   if (!isNaN(parsed.getTime())) return parsed;
 
   const parts = String(date).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);

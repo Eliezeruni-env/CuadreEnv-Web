@@ -181,10 +181,115 @@ export class StockService {
     productId?: number;
     q?: string;
   }): Promise<ApiResponse<Stock[]>> {
-    await this.initializeStockIfEmpty();
-    let list = this.getLocalStock();
-    await this.syncMissingCatalogProducts(list);
-    list = this.getLocalStock();
+    // Fuente de verdad: consultar directamente la base de datos (Almacenes + Inventario por almacén + Catálogo de Productos)
+    let list: Stock[] = [];
+    let loadedFromDb = false;
+
+    try {
+      const [whRes, prodRes] = await Promise.all([
+        this.warehouseService.getWarehouses().catch(() => null),
+        this.productService.getPagedProducts(1, 500, undefined, undefined, undefined, true).catch(() => null),
+      ]);
+
+      const warehouses = (whRes?.data || []).filter((w) => w.isActive !== false);
+      const allProducts = prodRes?.data?.items || [];
+      const physicalProducts = allProducts.filter((p: any) => {
+        const isService =
+          p.isService === true ||
+          p.type === 'service' ||
+          p.type === 'Servicio' ||
+          p.productTypeId === 2 ||
+          p.ProductTypeId === 2 ||
+          p.invoiceWithoutStock === true ||
+          String(p.barcode || p.reference || '').toUpperCase().startsWith('SERV');
+        return !isService && p.active !== false && !p.isDeleted;
+      });
+
+      if (warehouses.length > 0 && physicalProducts.length > 0) {
+        const productById = new Map<number, any>();
+        for (const p of physicalProducts) {
+          if (p.id) productById.set(Number(p.id), p);
+        }
+
+        // Consultar existencias reales en PostgreSQL por almacén (GET /Inventory/stock/warehouse/{id})
+        const stockByWh = await Promise.all(
+          warehouses.map(async (wh) => {
+            try {
+              const res = await this.api.get<any, any>(`/Inventory/stock/warehouse/${wh.id}`, {
+                headers: { 'X-Silent-Error': 'true', 'X-Silent-500': 'true' },
+              });
+              const rows = extractArray<any>(res);
+              return { wh, rows, ok: true };
+            } catch {
+              return { wh, rows: [] as any[], ok: false };
+            }
+          }),
+        );
+
+        const mainWh = warehouses.find((w) => w.isMain) || warehouses[0];
+        const qtyByWhAndProduct = new Map<string, number>();
+        const sumByProduct = new Map<number, number>();
+
+        for (const entry of stockByWh) {
+          for (const row of entry.rows) {
+            const pId = Number(row.productId ?? row.ProductId ?? 0);
+            const qty = Math.max(0, Number(row.quantity ?? row.Quantity ?? 0) || 0);
+            if (pId > 0) {
+              qtyByWhAndProduct.set(`${entry.wh.id}:${pId}`, qty);
+              sumByProduct.set(pId, (sumByProduct.get(pId) || 0) + qty);
+            }
+          }
+        }
+
+        const dbStock: Stock[] = [];
+        let idCounter = 1;
+        const nowIso = new Date().toISOString();
+
+        for (const wh of warehouses) {
+          for (const p of physicalProducts) {
+            const pId = Number(p.id || 0);
+            if (!pId) continue;
+            const key = `${wh.id}:${pId}`;
+            const hasWhRow = qtyByWhAndProduct.has(key);
+            const hasAnyWhStock = (sumByProduct.get(pId) || 0) > 0;
+            const dbQty = hasWhRow
+              ? qtyByWhAndProduct.get(key)!
+              : wh.id === mainWh.id && !hasAnyWhStock
+                ? Math.max(0, Number(p.stock) || 0)
+                : 0;
+
+            // Mostrar en cada almacén los productos con existencia real o todos en el almacén principal
+            if (dbQty > 0 || hasWhRow || wh.id === mainWh.id) {
+              dbStock.push({
+                id: idCounter++,
+                warehouseId: wh.id,
+                warehouseName: wh.name,
+                productId: pId,
+                productName: p.description || `Producto #${pId}`,
+                barcode: p.barcode || undefined,
+                quantity: dbQty,
+                minimumQuantity: Number(p.minimumQuantity) || 5,
+                maximumQuantity: Number(p.maximumQuantity) || 0,
+                cost: Math.max(0, Number(p.cost) || 0),
+                price: Math.max(0, Number((p as any).price ?? (p as any).priceList) || 0),
+                lastUpdated: nowIso,
+              });
+            }
+          }
+        }
+
+        list = dbStock;
+        this.saveLocalStock(dbStock);
+        loadedFromDb = true;
+      }
+    } catch {
+      loadedFromDb = false;
+    }
+
+    if (!loadedFromDb) {
+      await this.initializeStockIfEmpty();
+      list = this.getLocalStock();
+    }
 
     if (filters?.warehouseId) {
       list = list.filter((s) => s.warehouseId === Number(filters.warehouseId));

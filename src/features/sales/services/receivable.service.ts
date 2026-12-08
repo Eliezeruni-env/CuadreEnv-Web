@@ -206,193 +206,148 @@ export class ReceivableService {
   }
 
   async getReceivables(): Promise<ApiResponse<ReceivableDto[]>> {
-    const stored = this.getStoredReceivables();
+    // Fuente de verdad: construir el listado desde PostgreSQL (/AccountReceivable y /Sale).
+    // Solo usar localStorage si el backend está completamente inalcanzable.
+    const dbItems: ReceivableDto[] = [];
+    let loadedAnyFromDb = false;
+    let customers: any[] = [];
+    try {
+      const custRes = await this.customerService.getCustomers();
+      customers = custRes?.data || [];
+    } catch {
+      customers = [];
+    }
 
-    // 1. Intentar cargar desde el endpoint oficial de Cuentas por Cobrar (/AccountReceivable)
+    // 1. Cargar desde el endpoint oficial de Cuentas por Cobrar (/AccountReceivable)
     try {
       const arRes = await this.api.get<any, any>('/AccountReceivable', {
         headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
       });
-      const arList = extractArray<any>(arRes);
-      if (arList && arList.length > 0) {
-        for (const ar of arList) {
-          const id = ar.id ?? ar.saleId;
-          const pending = Math.max(
-            0,
-            (ar.totalAmount || ar.total || 0) - (ar.paidAmount || 0),
-          );
-          const existing = stored.find((r) => r.id === id);
-          const colorIdx = (id || 1) % AVATAR_COLORS.length;
+      const arList = extractArray<any>(arRes) || [];
+      loadedAnyFromDb = true;
+      for (const ar of arList) {
+        const id = ar.id ?? ar.saleId;
+        const totalAmount = Math.round((Number(ar.totalAmount ?? ar.total ?? 0) || 0) * 100) / 100;
+        const paidAmount = Math.round((Number(ar.paidAmount ?? 0) || 0) * 100) / 100;
+        const pending = Math.max(0, Math.round((totalAmount - paidAmount) * 100) / 100);
+        const customer = customers.find((c) => c.id === ar.customerId);
+        const colorIdx = (Number(id) || 1) % AVATAR_COLORS.length;
+        const rawStatus = String(ar.status || '').toLowerCase();
+        const resolvedStatus: ReceivableDto['status'] =
+          pending < 0.01 || rawStatus === 'paid' || rawStatus === 'pagado'
+            ? 'Pagado'
+            : rawStatus === 'overdue' || rawStatus === 'vencido'
+              ? 'Vencido'
+              : paidAmount > 0
+                ? 'Parcial'
+                : 'Pendiente';
 
-          if (existing) {
-            const isSettled =
-              existing.status === 'Pagado' || existing.pendingAmount <= 0.01;
-            if (isSettled) {
-              existing.pendingAmount = 0;
-              existing.status = 'Pagado';
-              if (!existing.settledDate) {
-                existing.settledDate = new Date().toISOString();
-              }
-            } else {
-              existing.totalAmount =
-                ar.totalAmount || ar.total || existing.totalAmount;
-              existing.paidAmount = Math.max(
-                existing.paidAmount || 0,
-                ar.paidAmount || 0,
-              );
-              existing.pendingAmount = Math.max(
-                0,
-                Math.round((existing.totalAmount - existing.paidAmount) * 100) /
-                  100,
-              );
-              existing.status =
-                existing.pendingAmount < 0.01
-                  ? 'Pagado'
-                  : existing.paidAmount > 0
-                    ? 'Parcial'
-                    : 'Pendiente';
-              if (existing.status === 'Pagado') {
-                existing.pendingAmount = 0;
-                if (!existing.settledDate)
-                  existing.settledDate = new Date().toISOString();
-              }
-            }
-          } else {
-            stored.unshift({
-              id: id,
-              invoiceNumber:
-                ar.invoiceNumber || `INV-${String(id).padStart(6, '0')}`,
-              customerId: ar.customerId,
-              customerName:
-                ar.customerName || `Cliente #${ar.customerId || id}`,
-              customerPhone: ar.customerPhone || '',
-              customerEmail: ar.customerEmail || '',
-              description: ar.description || 'Cuenta por Cobrar',
-              totalAmount: ar.totalAmount || ar.total || 0,
-              paidAmount: ar.paidAmount || 0,
-              pendingAmount: pending,
-              status:
-                pending === 0
-                  ? 'Pagado'
-                  : ar.paidAmount > 0
-                    ? 'Parcial'
-                    : 'Pendiente',
-              creationDate:
-                ar.creationDate || ar.createdAt || new Date().toISOString(),
-              dueDate: ar.dueDate,
-              avatarColor: AVATAR_COLORS[colorIdx].bg,
-              payments: ar.payments || [],
-            });
-          }
-        }
+        dbItems.push({
+          id: id,
+          invoiceNumber:
+            ar.invoiceNumber || (ar.saleId ? `FAC-${String(ar.saleId).padStart(6, '0')}` : `INV-${String(id).padStart(6, '0')}`),
+          customerId: ar.customerId,
+          customerName:
+            ar.customerName || customer?.name || `Cliente #${ar.customerId || id}`,
+          customerPhone: ar.customerPhone || customer?.phone || '',
+          customerEmail: ar.customerEmail || customer?.email || '',
+          description: ar.description || 'Cuenta por Cobrar',
+          totalAmount,
+          paidAmount,
+          pendingAmount: resolvedStatus === 'Pagado' ? 0 : pending,
+          status: resolvedStatus,
+          creationDate: ar.creationDate || ar.createdAt || new Date().toISOString(),
+          dueDate: ar.dueDate,
+          settledDate: ar.settledDate || (resolvedStatus === 'Pagado' ? new Date().toISOString() : undefined),
+          avatarColor: AVATAR_COLORS[colorIdx].bg,
+          payments: ar.payments || [],
+        });
       }
     } catch {
-      // offline / endpoint fallback
+      // endpoint fallback
     }
 
-    // 2. Integrar ventas a crédito desde /Sale
+    // 2. Complementar con ventas a crédito desde /Sale que aún no tengan registro en /AccountReceivable
     try {
       const salesRes = await this.api.get<any, any>('/Sale', {
         headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
       });
-      const sales = extractArray<SaleResponseDto>(salesRes);
+      const sales = extractArray<SaleResponseDto>(salesRes) || [];
+      loadedAnyFromDb = true;
 
-      if (sales && sales.length > 0) {
-        const custRes = await this.customerService.getCustomers();
-        const customers = custRes.data || [];
-
-        for (const s of sales) {
-          if (s.isCancelled) continue;
-          const pending = Math.max(0, (s.total || 0) - (s.paidAmount || 0));
-          const existing = stored.find((r) => r.id === s.id);
-          const customer = customers.find((c) => c.id === s.customerId);
-          const colorIdx = s.id % AVATAR_COLORS.length;
-
-          if (existing) {
-            // Si la cuenta ya fue saldada localmente, preservar su estado de liquidación
-            const isSettled =
-              existing.status === 'Pagado' || existing.pendingAmount <= 0.01;
-            existing.paidAmount = Math.max(
-              existing.paidAmount || 0,
-              s.paidAmount || 0,
-            );
-            if (isSettled) {
-              existing.pendingAmount = 0;
-              existing.status = 'Pagado';
-              if (!existing.settledDate) {
-                existing.settledDate = new Date().toISOString();
-              }
-            } else {
-              existing.pendingAmount = Math.max(
-                0,
-                Math.round(
-                  ((s.total || existing.totalAmount) - existing.paidAmount) *
-                    100,
-                ) / 100,
-              );
-              existing.status =
-                existing.pendingAmount < 0.01
-                  ? 'Pagado'
-                  : existing.paidAmount > 0
-                    ? 'Parcial'
-                    : 'Pendiente';
-              if (existing.status === 'Pagado') {
-                existing.pendingAmount = 0;
-                if (!existing.settledDate) {
-                  existing.settledDate = new Date().toISOString();
-                }
-              }
-            }
-          } else if (
-            s.originChannel === 'CREDITO' ||
-            s.paymentMethod?.toLowerCase().includes('crédito') ||
-            pending > 0 ||
-            (s.paidAmount > 0 && s.paidAmount < s.total)
-          ) {
-            stored.unshift({
-              id: s.id,
-              invoiceNumber: `INV-${String(s.id).padStart(6, '0')}`,
-              customerId: s.customerId,
-              customerName:
-                customer?.name || `Cliente #${s.customerId || s.id}`,
-              customerPhone: customer?.phone || '',
-              customerEmail: customer?.email || '',
-              description: 'Venta a crédito',
-              totalAmount: s.total,
-              paidAmount: s.paidAmount || 0,
-              pendingAmount: pending,
-              status:
-                pending === 0
-                  ? 'Pagado'
-                  : s.paidAmount > 0
-                    ? 'Parcial'
-                    : 'Pendiente',
-              creationDate: s.creationDate || new Date().toISOString(),
-              dueDate: s.dueDate,
-              settledDate: pending === 0 ? new Date().toISOString() : undefined,
-              avatarColor: AVATAR_COLORS[colorIdx].bg,
-              payments:
-                s.paidAmount > 0
-                  ? [
-                      {
-                        id: 1,
-                        amount: s.paidAmount,
-                        date: new Date().toLocaleDateString('es-DO'),
-                        method: 'Efectivo',
-                        reference: 'Abono inicial',
-                      },
-                    ]
-                  : [],
-            });
-          }
+      for (const s of sales) {
+        const sAny = s as any;
+        const stUpper = String(sAny.status ?? '').toUpperCase();
+        if (sAny.isCancelled || sAny.isDeleted || stUpper === 'CANCELLED' || stUpper === 'CREDITED' || sAny.status === 4 || sAny.status === 6) {
+          continue;
         }
+        const totalAmount = Math.round((Number(s.total) || 0) * 100) / 100;
+        const paidAmount = Math.round((Number(s.paidAmount) || 0) * 100) / 100;
+        const pending = Math.max(0, Math.round((totalAmount - paidAmount) * 100) / 100);
+        const alreadyInAr = dbItems.some(
+          (r) => r.id === s.id || (sAny.invoiceFolio && r.invoiceNumber === sAny.invoiceFolio),
+        );
+        if (alreadyInAr) continue;
+
+        const isCreditSale =
+          s.originChannel === 'CREDITO' ||
+          sAny.paymentType === 1 ||
+          String(sAny.paymentType ?? '').toUpperCase() === 'CREDIT' ||
+          String(s.paymentMethod || '').toLowerCase().includes('créd') ||
+          String(s.paymentMethod || '').toLowerCase().includes('cred') ||
+          pending > 0.01;
+
+        if (!isCreditSale) continue;
+
+        const customer = customers.find((c) => c.id === s.customerId);
+        const colorIdx = (Number(s.id) || 1) % AVATAR_COLORS.length;
+        const resolvedStatus: ReceivableDto['status'] =
+          pending < 0.01 ? 'Pagado' : paidAmount > 0 ? 'Parcial' : 'Pendiente';
+
+        dbItems.push({
+          id: s.id,
+          invoiceNumber: sAny.invoiceFolio || s.invoiceNumber || `INV-${String(s.id).padStart(6, '0')}`,
+          customerId: s.customerId,
+          customerName: s.customerName || customer?.name || `Cliente #${s.customerId || s.id}`,
+          customerPhone: customer?.phone || '',
+          customerEmail: customer?.email || '',
+          description: 'Venta a crédito',
+          totalAmount,
+          paidAmount,
+          pendingAmount: resolvedStatus === 'Pagado' ? 0 : pending,
+          status: resolvedStatus,
+          creationDate: sAny.date || s.creationDate || new Date().toISOString(),
+          dueDate: s.dueDate,
+          settledDate: resolvedStatus === 'Pagado' ? new Date().toISOString() : undefined,
+          avatarColor: AVATAR_COLORS[colorIdx].bg,
+          payments:
+            paidAmount > 0
+              ? [
+                  {
+                    id: 1,
+                    amount: paidAmount,
+                    date: new Date(sAny.date || s.creationDate || Date.now()).toLocaleDateString('es-DO'),
+                    method: 'Efectivo',
+                    reference: 'Abono inicial',
+                  },
+                ]
+              : [],
+        });
       }
     } catch {
       // ignore
     }
 
-    this.saveStoredReceivables(stored);
-    return { success: true, data: stored };
+    if (loadedAnyFromDb) {
+      dbItems.sort(
+        (a, b) => new Date(b.creationDate || 0).getTime() - new Date(a.creationDate || 0).getTime(),
+      );
+      this.saveStoredReceivables(dbItems);
+      return { success: true, data: dbItems };
+    }
+
+    const fallback = this.getStoredReceivables();
+    return { success: true, data: fallback };
   }
 
   async getReceivable(id: number): Promise<ApiResponse<ReceivableDto>> {

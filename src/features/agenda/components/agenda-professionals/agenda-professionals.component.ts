@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { IconDirective } from '@coreui/icons-angular';
 import { AgendaService } from '../../services/agenda.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
+import { getTodayRDString } from '../../../cuadreEnv/utils/rd-date.util';
 import type {
   ProfessionalDto,
   ReservableServiceDto,
@@ -205,7 +206,7 @@ export class AgendaProfessionalsComponent implements OnInit {
   }
 
   openExceptionModal(): void {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayRDString();
     this.exceptionStartDate = today;
     this.exceptionEndDate = today;
     this.exceptionReason = 'Vacaciones / Permiso';

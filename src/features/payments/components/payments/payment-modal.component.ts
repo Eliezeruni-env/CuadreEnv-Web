@@ -22,6 +22,7 @@ import { SupplierService } from '../../../purchases/services/supplier.service';
 import { CashRegisterService } from '../../../cash-register/services/cash-register.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import { applyFieldErrorsToForm } from '../../../cuadreEnv/utils/api-error-mapper';
+import { getTodayRDString } from '../../../cuadreEnv/utils/rd-date.util';
 import type {
   PaymentDto,
   SaleResponseDto,
@@ -67,7 +68,7 @@ export class PaymentModalComponent implements OnInit {
 
   // Form Fields for specific methods
   selectedMethod = signal<string>('Transferencia bancaria');
-  paymentDate = signal<string>(new Date().toISOString().split('T')[0]);
+  paymentDate = signal<string>(getTodayRDString());
   selectedSupplierName = signal<string>('Proveedor');
   selectedPurchaseOrderCode = signal<string>('OC-0001');
   selectedPurchaseTotal = signal<number>(0);
@@ -86,7 +87,7 @@ export class PaymentModalComponent implements OnInit {
   // Check fields
   checkBank = signal<string>('Banco de Reservas');
   checkNumber = signal<string>('');
-  checkDate = signal<string>(new Date().toISOString().split('T')[0]);
+  checkDate = signal<string>(getTodayRDString());
 
   paymentForm: FormGroup;
 
