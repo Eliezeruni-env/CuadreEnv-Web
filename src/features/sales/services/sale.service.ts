@@ -180,77 +180,33 @@ export class SaleService {
         params: validParams,
         headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
       });
-      const apiSales = extractArray<SaleResponseDto>(res);
-      const localList = this.getLocalSales();
-
-      const merged = [...(apiSales || [])];
-      for (const s of merged) {
-        const locMatch = localList.find(
-          (l) => l.id === s.id || (s.invoiceNumber && l.invoiceNumber === s.invoiceNumber)
-        );
-        if (locMatch) {
-          if (!s.originChannel && locMatch.originChannel) {
-            s.originChannel = locMatch.originChannel;
-          }
-          if (!s.notes && locMatch.notes) {
-            s.notes = locMatch.notes;
-          }
-          if (!s.invoiceNumber && locMatch.invoiceNumber) {
-            s.invoiceNumber = locMatch.invoiceNumber;
-          }
-          if (!s.isDelivery && locMatch.isDelivery) {
-            s.isDelivery = locMatch.isDelivery;
-            s.deliveryAddress = locMatch.deliveryAddress;
-            s.deliveryFee = locMatch.deliveryFee;
-          }
-          if (
-            (!s.details || s.details.length === 0) &&
-            locMatch.details &&
-            locMatch.details.length > 0
-          ) {
-            s.details = locMatch.details;
-          }
+      const apiSales = extractArray<SaleResponseDto>(res) || [];
+      // Fuente de verdad: la base de datos. Solo conservar ventas genuinamente pendientes offline (isOffline === true).
+      const pendingOffline = this.getLocalSales().filter((l: any) => l?.isOffline === true);
+      const result = [...apiSales];
+      for (const off of pendingOffline) {
+        if (!result.some((m) => m.id === off.id || (off.invoiceNumber && m.invoiceNumber === off.invoiceNumber))) {
+          result.unshift(off);
         }
       }
-      for (const loc of localList) {
-        if (!merged.some((m) => m.id === loc.id || (loc.invoiceNumber && m.invoiceNumber === loc.invoiceNumber))) {
-          merged.unshift(loc);
+      // Sincronizar caché local con la verdad de la DB (evita resucitar registros eliminados)
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const compId = getCompanyId() || 'default';
+          localStorage.setItem(`cuadreenv_local_sales_cache_${compId}`, JSON.stringify(result));
         }
-      }
-      return { success: true, data: merged };
+      } catch {}
+      return { success: true, data: result };
     } catch {
       try {
         const res2 = await this.api.get<any, any>('/sales', {
           params: validParams,
           headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
         });
-        const apiSales2 = extractArray<SaleResponseDto>(res2);
-        const localList = this.getLocalSales();
-        const merged2 = [...(apiSales2 || [])];
-        for (const s of merged2) {
-          const locMatch = localList.find((l) => l.id === s.id);
-          if (locMatch) {
-            if (!s.originChannel && locMatch.originChannel) s.originChannel = locMatch.originChannel;
-            if (!s.notes && locMatch.notes) s.notes = locMatch.notes;
-            if (!s.invoiceNumber && locMatch.invoiceNumber) s.invoiceNumber = locMatch.invoiceNumber;
-            if (!s.isDelivery && locMatch.isDelivery) {
-              s.isDelivery = locMatch.isDelivery;
-              s.deliveryAddress = locMatch.deliveryAddress;
-              s.deliveryFee = locMatch.deliveryFee;
-            }
-            if ((!s.details || s.details.length === 0) && locMatch.details?.length) {
-              s.details = locMatch.details;
-            }
-          }
-        }
-        for (const loc of localList) {
-          if (!merged2.some((m) => m.id === loc.id)) {
-            merged2.unshift(loc);
-          }
-        }
-        return { success: true, data: merged2 };
+        const apiSales2 = extractArray<SaleResponseDto>(res2) || [];
+        return { success: true, data: apiSales2 };
       } catch {
-        // Fallback to local storage sales cache
+        // Fallback solo si el servidor está inalcanzable
       }
       const localFallback = this.getLocalSales();
       return { success: true, data: localFallback };

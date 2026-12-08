@@ -13,6 +13,7 @@ import { ProductService } from '../../../products/services/product.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import { ReceivableService } from '../../services/receivable.service';
 import type { ProductDto } from '../../../cuadreEnv/types/api';
+import { getTodayRDString, addDaysRDString } from '../../../cuadreEnv/utils/rd-date.util';
 
 export interface CorporateClient {
   id: number;
@@ -70,8 +71,8 @@ export class CorporateSalesComponent implements OnInit {
   orderPoNumber = signal<string>('');
   orderNcf = signal<string>('B01 - Factura de Crédito Fiscal');
   orderWarehouse = signal<string>('Almacén Principal');
-  orderIssueDate = signal<string>(new Date().toISOString().split('T')[0]);
-  orderDueDate = signal<string>(new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0]);
+  orderIssueDate = signal<string>(getTodayRDString());
+  orderDueDate = signal<string>(addDaysRDString(30));
   orderDeliveryNotes = signal<string>('');
   productSearchInput = signal<string>('');
 

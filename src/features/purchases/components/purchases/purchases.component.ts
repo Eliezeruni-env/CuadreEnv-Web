@@ -12,6 +12,7 @@ import { ModuleAccessService } from '../../../cuadreEnv/services/module-access.s
 import { TranslationService } from '../../../cuadreEnv/services/translation.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import { ConfirmDialogService } from '../../../cuadreEnv/services/confirm-dialog.service';
+import { getTodayRDString } from '../../../cuadreEnv/utils/rd-date.util';
 import type { PurchaseDto, ProductDto } from '../../../cuadreEnv/types/api';
 import type { Warehouse } from '../../../../app/models/warehouse';
 import { PurchaseModalComponent } from './purchase-modal.component';
@@ -106,7 +107,7 @@ export class PurchasesComponent implements OnInit {
   // New Purchase Form State (Image 1)
   newPurchaseSupplierId = signal<string>('');
   newPurchaseInvoiceNumber = signal<string>('');
-  newPurchaseDate = signal<string>(new Date().toISOString().split('T')[0]);
+  newPurchaseDate = signal<string>(getTodayRDString());
   newPurchaseWarehouse = signal<string>('Almacén Principal');
   newPurchasePaymentCondition = signal<'Contado' | 'Crédito'>('Contado');
 

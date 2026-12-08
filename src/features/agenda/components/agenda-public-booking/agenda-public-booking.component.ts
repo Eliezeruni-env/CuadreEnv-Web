@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AgendaService } from '../../services/agenda.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
+import { getTodayRDString, addDaysRDString, parseDateSafely } from '../../../cuadreEnv/utils/rd-date.util';
 import type {
   PublicBusinessProfileDto,
   PublicServiceDto,
@@ -36,7 +37,7 @@ export class AgendaPublicBookingComponent implements OnInit {
   // Selections
   selectedService = signal<PublicServiceDto | null>(null);
   selectedProfessional = signal<PublicProfessionalDto | null>(null);
-  selectedDate = signal<string>(new Date().toISOString().split('T')[0]);
+  selectedDate = signal<string>(getTodayRDString());
   selectedSlot = signal<AvailableSlotDto | null>(null);
   availableSlots = signal<AvailableSlotDto[]>([]);
 
@@ -64,13 +65,12 @@ export class AgendaPublicBookingComponent implements OnInit {
     const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
     for (let i = 0; i < 14; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      const str = d.toISOString().split('T')[0];
+      const str = addDaysRDString(i);
+      const d = parseDateSafely(str);
       days.push({
         date: str,
-        dayNum: d.getDate(),
-        dayName: dayNames[d.getDay()],
+        dayNum: parseInt(str.slice(8, 10), 10),
+        dayName: dayNames[d.getUTCDay()],
         isSelected: i === 0,
       });
     }

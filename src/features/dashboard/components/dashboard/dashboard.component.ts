@@ -1,5 +1,11 @@
 import { formatPaymentMethodLabel } from '../../../cuadreEnv/utils/payment-method.util';
 import {
+  getTodayRDString,
+  addDaysRDString,
+  getFirstDayOfMonthRDString,
+  toRDDateString,
+} from '../../../cuadreEnv/utils/rd-date.util';
+import {
   Component,
   OnInit,
   OnDestroy,
@@ -86,9 +92,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Date Filter Signals - Default to Today for Operational Cockpit
-  startDate = signal<string>(new Date().toISOString().split('T')[0]);
-  endDate = signal<string>(new Date().toISOString().split('T')[0]);
+  // Date Filter Signals - Default to Today in Dominican Republic (UTC-4)
+  startDate = signal<string>(getTodayRDString());
+  endDate = signal<string>(getTodayRDString());
   selectedPreset = signal<string>('today');
 
   // Operational KPIs (Live & Today)
@@ -242,20 +248,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   setPreset(preset: 'today' | '7days' | 'thisMonth' | 'all') {
     this.selectedPreset.set(preset);
-    const today = new Date();
-    const todayStr = today.toISOString().split('T')[0];
+    const todayStr = getTodayRDString();
 
     if (preset === 'today') {
       this.startDate.set(todayStr);
       this.endDate.set(todayStr);
     } else if (preset === '7days') {
-      const past = new Date();
-      past.setDate(today.getDate() - 7);
-      this.startDate.set(past.toISOString().split('T')[0]);
+      this.startDate.set(addDaysRDString(-7));
       this.endDate.set(todayStr);
     } else if (preset === 'thisMonth') {
-      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-      this.startDate.set(firstDay.toISOString().split('T')[0]);
+      this.startDate.set(getFirstDayOfMonthRDString());
       this.endDate.set(todayStr);
     } else if (preset === 'all') {
       this.startDate.set('');
@@ -414,17 +416,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
         let dateFilteredSales = filteredSales;
         if (from) {
           dateFilteredSales = dateFilteredSales.filter((s: any) => {
-            const sDate = (s.creationDate || s.createdAt || s.date || '').split(
-              'T',
-            )[0];
+            const sDate = toRDDateString(s.date || s.creationDate || s.createdAt);
             return !sDate || sDate >= from;
           });
         }
         if (to) {
           dateFilteredSales = dateFilteredSales.filter((s: any) => {
-            const sDate = (s.creationDate || s.createdAt || s.date || '').split(
-              'T',
-            )[0];
+            const sDate = toRDDateString(s.date || s.creationDate || s.createdAt);
             return !sDate || sDate <= to;
           });
         }
@@ -656,8 +654,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
             }
           }
 
-          const now = new Date();
-          const todayStr = now.toISOString().split('T')[0];
+          const todayStr = getTodayRDString();
 
           const validReceivables = Array.from(combinedMap.values()).filter(
             (item: any) => {
@@ -676,8 +673,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
               if (item.status === 'Pendiente' || item.status === 'Parcial')
                 return true;
               if (item.dueDate) {
-                const dStr = String(item.dueDate).split('T')[0];
-                return dStr <= todayStr;
+                const dStr = toRDDateString(item.dueDate);
+                return Boolean(dStr) && dStr <= todayStr;
               }
               return true;
             },
@@ -708,26 +705,28 @@ export class DashboardComponent implements OnInit, OnDestroy {
           let filteredAudit = auditRes.data;
           if (from) {
             filteredAudit = filteredAudit.filter((m: any) => {
-              const mDate =
+              const mDate = toRDDateString(
                 m.timestamp ||
-                m.createdAt ||
-                m.occurredAt ||
-                m.creationDate ||
-                m.date;
+                  m.createdAt ||
+                  m.occurredAt ||
+                  m.creationDate ||
+                  m.date,
+              );
               if (!mDate) return false;
-              return mDate.split('T')[0] >= from;
+              return mDate >= from;
             });
           }
           if (to) {
             filteredAudit = filteredAudit.filter((m: any) => {
-              const mDate =
+              const mDate = toRDDateString(
                 m.timestamp ||
-                m.createdAt ||
-                m.occurredAt ||
-                m.creationDate ||
-                m.date;
+                  m.createdAt ||
+                  m.occurredAt ||
+                  m.creationDate ||
+                  m.date,
+              );
               if (!mDate) return false;
-              return mDate.split('T')[0] <= to;
+              return mDate <= to;
             });
           }
           this.auditMovements.set(filteredAudit.slice(0, 10));

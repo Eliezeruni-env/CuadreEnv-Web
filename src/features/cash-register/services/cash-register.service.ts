@@ -1146,6 +1146,7 @@ export class CashRegisterService {
         typeof session.id === 'number' && session.id > 10000000000;
       let list: any[] = [];
 
+      let loadedFromDb = false;
       if (!isLocalTimestampId) {
         try {
           const queryParams: Record<string, any> = {
@@ -1158,24 +1159,18 @@ export class CashRegisterService {
             params: queryParams,
             headers: { 'X-Silent-Error': 'true', 'X-Silent-500': 'true' },
           });
-          list = extractArray<any>(res);
+          list = extractArray<any>(res) || [];
+          loadedFromDb = true;
         } catch {
           list = [];
+          loadedFromDb = false;
         }
       }
 
-      // Combinar con movimientos guardados localmente para respuesta instantánea y offline
-      const localMovs = getLocalMovements(session.id);
-      for (const lm of localMovs) {
-        const exists = list.some(
-          (apiM) =>
-            (apiM.id && apiM.id === lm.id) ||
-            (apiM.saleId && lm.saleId && apiM.saleId === lm.saleId) ||
-            (Number(apiM.amount) === (lm.inAmount || lm.outAmount) &&
-              (apiM.description === lm.description ||
-                (apiM.saleId && apiM.saleId === lm.saleId))),
-        );
-        if (!exists) {
+      // Solo usar movimientos locales si estamos en sesión offline/resiliente o el servidor no respondió
+      if (!loadedFromDb) {
+        const localMovs = getLocalMovements(session.id);
+        for (const lm of localMovs) {
           list.push({
             id: lm.id,
             saleId: lm.saleId,

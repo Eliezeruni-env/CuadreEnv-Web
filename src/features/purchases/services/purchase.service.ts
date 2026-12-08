@@ -162,20 +162,15 @@ export class PurchaseService {
         params: { pageNumber, pageSize },
         headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
       });
-      const apiList = extractArray<PurchaseDto>(res);
-      const local = this.getLocalPurchases();
-      const merged = [...apiList];
-      for (const loc of local) {
-        if (!merged.some((m) => m.id === loc.id)) {
-          merged.unshift(loc);
-        }
-      }
-      const totalCount = Math.max(merged.length, Number(res?.totalCount || res?.total || res?.count || 0));
+      const apiList = extractArray<PurchaseDto>(res) || [];
+      // Fuente de verdad: PostgreSQL (sincronizar caché local para no resucitar compras eliminadas)
+      this.saveLocalPurchases(apiList);
+      const totalCount = Math.max(apiList.length, Number(res?.totalCount || res?.total || res?.count || 0));
       const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
       return {
         success: true,
-        data: merged,
+        data: apiList,
         totalCount,
         pageNumber,
         pageSize,
