@@ -27,6 +27,15 @@ import {
   type MovementReceiptData,
 } from '../../../../app/shared/components/warehouse-movement-receipt-modal/warehouse-movement-receipt-modal.component';
 import type { CreditNote } from '../../../../app/models/credit-note';
+import {
+  addDaysRDString,
+  formatDateInRD,
+  formatDateTimeInRD,
+  formatTimeInRD,
+  getFirstDayOfMonthRDString,
+  getTodayRDString,
+  toRDDateString,
+} from '../../../cuadreEnv/utils/rd-date.util';
 
 import { ActivatedRoute } from '@angular/router';
 
@@ -96,15 +105,21 @@ export class CreditNotesComponent implements OnInit {
 
     const period = this.datePeriod();
     if (period !== 'ALL') {
-      const now = new Date();
-      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const todayRD = getTodayRDString();
+      const sevenDaysAgoRD = addDaysRDString(-7);
+      const firstOfMonthRD = getFirstDayOfMonthRDString();
       if (period === 'TODAY') {
-        list = list.filter((n) => n.creationDate && new Date(n.creationDate).getTime() >= startToday);
+        list = list.filter((n) => toRDDateString(n.creationDate) === todayRD);
       } else if (period === '7D') {
-        list = list.filter((n) => n.creationDate && new Date(n.creationDate).getTime() >= startToday - 7 * 86400000);
+        list = list.filter((n) => {
+          const d = toRDDateString(n.creationDate);
+          return !!d && d >= sevenDaysAgoRD;
+        });
       } else if (period === 'MONTH') {
-        const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-        list = list.filter((n) => n.creationDate && new Date(n.creationDate).getTime() >= startMonth);
+        list = list.filter((n) => {
+          const d = toRDDateString(n.creationDate);
+          return !!d && d >= firstOfMonthRD;
+        });
       }
     }
 
@@ -213,6 +228,10 @@ export class CreditNotesComponent implements OnInit {
     this.selectedCreditNote = newNote;
   }
 
+  formatCreditNoteDate(dateStr?: string): string {
+    return formatDateTimeInRD(dateStr);
+  }
+
   viewNoteDetail(note: CreditNote) {
     this.openReceiptModal(note);
   }
@@ -233,8 +252,8 @@ export class CreditNotesComponent implements OnInit {
       thirdColumnHeader: 'TIPO DE NOTA',
       conceptDescription: note.ncf ? `NCF: ${note.ncf}` : 'Modificación fiscal',
       fourthColumnHeader: 'FECHA Y HORA',
-      date: new Date(note.creationDate || Date.now()).toLocaleDateString('es-DO', { day: '2-digit', month: '2-digit', year: 'numeric' }),
-      time: new Date(note.creationDate || Date.now()).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      date: formatDateInRD(note.creationDate || new Date()),
+      time: formatTimeInRD(note.creationDate || new Date()),
       itemsSectionTitle: 'Artículos reintegrados',
       items: rawItems.map((p: any) => ({
         code: p.barCode || (p.productId ? `PROD-${p.productId}` : 'N/A'),

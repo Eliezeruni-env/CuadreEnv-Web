@@ -43,32 +43,75 @@ export class CreditNoteService {
   }
 
   private mapApiCreditNote(cn: any): CreditNote {
-    const details = Array.isArray(cn.details) ? cn.details : [];
-    const total = Math.round((Number(cn.totalAmount ?? 0) || 0) * 100) / 100;
+    const rawDetails: any[] = Array.isArray(cn.creditNoteDetails)
+      ? cn.creditNoteDetails
+      : Array.isArray(cn.details)
+        ? cn.details
+        : [];
+
+    const mappedDetails: ProductDetails[] = rawDetails.map((d: any) => {
+      const qty = Number(d.quantity ?? 0) || 0;
+      const unitPrice = Number(d.unitPrice ?? d.price ?? 0) || 0;
+      const lineTotal = Math.round((Number(d.lineTotal ?? d.totalAmount ?? qty * unitPrice) || 0) * 100) / 100;
+      const lineSub = Math.round((Number(d.subTotal ?? lineTotal) || 0) * 100) / 100;
+      const lineTax = Math.round((Number(d.taxAmount ?? d.itbisAmount ?? Math.max(0, lineTotal - lineSub)) || 0) * 100) / 100;
+      return {
+        productId: Number(d.productId) || 0,
+        barCode: d.productCode || d.barCode || (d.productId ? `PROD-${d.productId}` : 'N/A'),
+        productName: d.productName || `Producto #${d.productId || ''}`,
+        quantity: qty,
+        price: unitPrice,
+        discountPercentage: 0,
+        discountAmount: 0,
+        itbisPercentage: lineSub > 0 && lineTax > 0 ? Math.round((lineTax / lineSub) * 100) : 0,
+        itbisAmount: lineTax,
+        subTotal: lineSub,
+        totalAmount: lineTotal,
+      } as ProductDetails;
+    });
+
+    const detailsTotalSum = Math.round(mappedDetails.reduce((s, d) => s + (Number(d.totalAmount) || 0), 0) * 100) / 100;
+    const total = Math.round((Number(cn.amountTotal ?? cn.totalAmount ?? detailsTotalSum) || 0) * 100) / 100;
+    const subTotal =
+      cn.amountSubTotal != null || cn.subTotal != null
+        ? Math.round((Number(cn.amountSubTotal ?? cn.subTotal) || 0) * 100) / 100
+        : total;
+    const itbis =
+      cn.amountItbis != null || cn.taxAmount != null
+        ? Math.round((Number(cn.amountItbis ?? cn.taxAmount) || 0) * 100) / 100
+        : Math.round(Math.max(0, total - subTotal) * 100) / 100;
+
+    const rawRefundMethod = String(cn.refundMethod || 'BALANCE').toUpperCase();
+    const refundMethod: 'CASH' | 'TRANSFER' | 'CREDIT' | 'BALANCE' =
+      rawRefundMethod === 'CASH' || rawRefundMethod === 'TRANSFER' || rawRefundMethod === 'CREDIT'
+        ? (rawRefundMethod as 'CASH' | 'TRANSFER' | 'CREDIT')
+        : 'BALANCE';
+
+    const saleId = Number(cn.saleId ?? cn.billingId ?? 0) || 0;
+    const invoiceNumber = cn.invoiceNumber || cn.billingNumber || (saleId ? `FAC-${String(saleId).padStart(6, '0')}` : '');
+    const number = cn.number || cn.creditNoteNumber || `CN-${cn.id}`;
+
     return {
       id: cn.id,
-      creditNoteNumber: cn.number || cn.creditNoteNumber || `CN-${cn.id}`,
-      ncf: cn.ncf || cn.number || '',
-      originalNcf: cn.originalNcf || cn.invoiceNumber || '',
-      billingId: cn.saleId || cn.billingId || 0,
-      billingNumber: cn.invoiceNumber || (cn.saleId ? `FAC-${String(cn.saleId).padStart(6, '0')}` : ''),
-      clientId: cn.customerId || cn.clientId || 0,
-      clientName: cn.customerName || cn.clientName || `Cliente #${cn.customerId || ''}`,
+      prefix: 'NC',
+      creditNoteNumber: number,
+      ncf: cn.ncf || number,
+      originalNcf: cn.originalNcf || invoiceNumber,
+      billingId: saleId,
+      billingNumber: invoiceNumber,
+      customerId: Number(cn.customerId ?? cn.clientId ?? 0) || 0,
+      customerName: cn.customerName || cn.clientName || 'Consumidor final',
+      statusId: Number(cn.statusId) || 2,
+      creditNoteType: Number(cn.creditNoteType) || 1,
+      amountSubTotal: subTotal,
+      amountDesc: Math.round((Number(cn.amountDesc ?? 0) || 0) * 100) / 100,
+      amountItbis: itbis,
+      amountTotal: total,
+      creditNoteDetails: mappedDetails,
+      refundMethod,
+      observations: cn.reason || cn.observations || 'Devolución / Nota de crédito',
       creationDate: cn.date || cn.creationDate || new Date().toISOString(),
-      reason: cn.reason || 'Devolución / Nota de crédito',
-      returnToStock: cn.returnToStock !== false,
-      subTotal: total,
-      itbisAmount: 0,
-      totalAmount: total,
-      status: 'APLICADA',
-      details: details.map((d: any) => ({
-        productId: d.productId,
-        productName: d.productName || `Producto #${d.productId}`,
-        quantity: Number(d.quantity) || 0,
-        unitPrice: Number(d.unitPrice) || 0,
-        totalAmount: Number(d.lineTotal ?? (Number(d.quantity) || 0) * (Number(d.unitPrice) || 0)),
-      })),
-    } as any;
+    };
   }
 
   private getLocalBillings(): Billing[] {

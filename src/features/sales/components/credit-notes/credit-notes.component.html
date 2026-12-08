@@ -264,7 +264,7 @@
                     <div class="fw-semibold text-dark">{{ note.customerName || 'Consumidor final' }}</div>
                   </td>
                   <td class="text-muted small">
-                    {{ note.creationDate | date:'dd/MM/yyyy HH:mm' }}
+                    {{ formatCreditNoteDate(note.creationDate) }}
                   </td>
                   <td>
                     @if (note.refundMethod === 'CASH') {
