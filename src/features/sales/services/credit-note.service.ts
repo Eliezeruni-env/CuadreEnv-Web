@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { ApiClientService, extractArray } from '../../cuadreEnv/services/apiClient';
+import { ApiClientService, extractArray, getCompanyId } from '../../cuadreEnv/services/apiClient';
 import { SaleService } from './sale.service';
 import { CashRegisterService } from '../../cash-register/services/cash-register.service';
 import { ProductService } from '../../products/services/product.service';
@@ -20,9 +20,14 @@ export class CreditNoteService {
   private cashRegisterService = inject(CashRegisterService);
   private productService = inject(ProductService);
 
+  private getCreditNotesStorageKey(): string {
+    const cid = getCompanyId();
+    return cid ? `${CREDIT_NOTES_STORAGE_KEY}_${cid}` : CREDIT_NOTES_STORAGE_KEY;
+  }
+
   private getLocalCreditNotes(): CreditNote[] {
     try {
-      const raw = localStorage.getItem(CREDIT_NOTES_STORAGE_KEY);
+      const raw = localStorage.getItem(this.getCreditNotesStorageKey());
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -31,15 +36,47 @@ export class CreditNoteService {
 
   private saveLocalCreditNotes(list: CreditNote[]): void {
     try {
-      localStorage.setItem(CREDIT_NOTES_STORAGE_KEY, JSON.stringify(list));
+      localStorage.setItem(this.getCreditNotesStorageKey(), JSON.stringify(list));
     } catch (e) {
       console.error('Error saving local credit notes:', e);
     }
   }
 
+  private mapApiCreditNote(cn: any): CreditNote {
+    const details = Array.isArray(cn.details) ? cn.details : [];
+    const total = Math.round((Number(cn.totalAmount ?? 0) || 0) * 100) / 100;
+    return {
+      id: cn.id,
+      creditNoteNumber: cn.number || cn.creditNoteNumber || `CN-${cn.id}`,
+      ncf: cn.ncf || cn.number || '',
+      originalNcf: cn.originalNcf || cn.invoiceNumber || '',
+      billingId: cn.saleId || cn.billingId || 0,
+      billingNumber: cn.invoiceNumber || (cn.saleId ? `FAC-${String(cn.saleId).padStart(6, '0')}` : ''),
+      clientId: cn.customerId || cn.clientId || 0,
+      clientName: cn.customerName || cn.clientName || `Cliente #${cn.customerId || ''}`,
+      creationDate: cn.date || cn.creationDate || new Date().toISOString(),
+      reason: cn.reason || 'Devolución / Nota de crédito',
+      returnToStock: cn.returnToStock !== false,
+      subTotal: total,
+      itbisAmount: 0,
+      totalAmount: total,
+      status: 'APLICADA',
+      details: details.map((d: any) => ({
+        productId: d.productId,
+        productName: d.productName || `Producto #${d.productId}`,
+        quantity: Number(d.quantity) || 0,
+        unitPrice: Number(d.unitPrice) || 0,
+        totalAmount: Number(d.lineTotal ?? (Number(d.quantity) || 0) * (Number(d.unitPrice) || 0)),
+      })),
+    } as any;
+  }
+
   private getLocalBillings(): Billing[] {
     try {
-      const raw = localStorage.getItem(BILLING_STORAGE_KEY);
+      const cid = getCompanyId();
+      const raw =
+        localStorage.getItem(cid ? `${BILLING_STORAGE_KEY}_${cid}` : BILLING_STORAGE_KEY) ||
+        localStorage.getItem(BILLING_STORAGE_KEY);
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -47,10 +84,30 @@ export class CreditNoteService {
   }
 
   async getCreditNotes(): Promise<ApiResponse<CreditNote[]>> {
-    return { success: true, data: this.getLocalCreditNotes() };
+    try {
+      const res = await this.api.get<any, any>('/CreditNote', {
+        headers: { 'X-Silent-Error': 'true', 'X-Silent-500': 'true' },
+      });
+      const list = (extractArray<any>(res) || []).map((cn) => this.mapApiCreditNote(cn));
+      this.saveLocalCreditNotes(list);
+      return { success: true, data: list };
+    } catch {
+      return { success: true, data: this.getLocalCreditNotes() };
+    }
   }
 
   async getCreditNote(id: number): Promise<ApiResponse<CreditNote>> {
+    try {
+      const res = await this.api.get<any, any>(`/CreditNote/${id}`, {
+        headers: { 'X-Silent-Error': 'true', 'X-Silent-500': 'true' },
+      });
+      const item = res?.data ?? res;
+      if (item && item.id) {
+        return { success: true, data: this.mapApiCreditNote(item) };
+      }
+    } catch {
+      // offline fallback
+    }
     const local = this.getLocalCreditNotes().find((cn) => cn.id === id);
     if (local) return { success: true, data: local };
     return { success: false, message: 'Nota de crédito no encontrada.' };

@@ -20,15 +20,15 @@ export class AgendaBookingPageComponent implements OnInit {
   isSaving = signal<boolean>(false);
   services = signal<ReservableServiceDto[]>([]);
 
-  // Settings form
-  vanitySlug = 'barberia-central';
-  businessName = 'Barbería Central';
-  businessDescription = 'Cortes modernos, barba y cuidado masculino con atención personalizada. ¡Reserva tu cita y luce tu mejor estilo!';
+  // Settings form (loaded from DB; never pre-filled with demo tenant data)
+  vanitySlug = '';
+  businessName = '';
+  businessDescription = '';
   logoUrl = '';
   bannerUrl = '';
   brandColorHex = '#111827';
-  contactWhatsApp = '8095550100';
-  address = 'Av. John F. Kennedy #123, Santo Domingo, R.D.';
+  contactWhatsApp = '';
+  address = '';
   isPublished = true;
   requireManualConfirmation = false;
 
@@ -47,8 +47,8 @@ export class AgendaBookingPageComponent implements OnInit {
       ]);
 
       if (resSettings) {
-        this.vanitySlug = resSettings.vanitySlug || 'barberia-central';
-        this.businessName = resSettings.businessName || 'Barbería Central';
+        this.vanitySlug = resSettings.vanitySlug || '';
+        this.businessName = resSettings.businessName || '';
         this.businessDescription = resSettings.businessDescription || '';
         this.logoUrl = resSettings.logoUrl || '';
         this.bannerUrl = resSettings.bannerUrl || '';

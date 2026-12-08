@@ -22,6 +22,7 @@ export class AgendaSettingsComponent implements OnInit {
   isSaving = signal<boolean>(false);
 
   // Form fields
+  vanitySlug = '';
   timeZoneId = 'America/Santo_Domingo';
   confirmationMode: AppointmentConfirmationMode = AppointmentConfirmationMode.Automatic;
   defaultDurationMinutes = 30;
@@ -42,7 +43,13 @@ export class AgendaSettingsComponent implements OnInit {
   async loadSettings(): Promise<void> {
     try {
       this.isLoading.set(true);
-      const res = await this.agendaService.getSettings();
+      const [res, bookingPage] = await Promise.all([
+        this.agendaService.getSettings(),
+        this.agendaService.getBookingPageSettings().catch(() => null),
+      ]);
+      if (bookingPage?.vanitySlug) {
+        this.vanitySlug = bookingPage.vanitySlug;
+      }
       if (res) {
         this.timeZoneId = res.timeZoneId || 'America/Santo_Domingo';
         this.confirmationMode = res.confirmationMode ?? AppointmentConfirmationMode.Automatic;
@@ -91,7 +98,11 @@ export class AgendaSettingsComponent implements OnInit {
   }
 
   copyLink(): void {
-    const url = `${window.location.origin}/reservas/barberia-central`;
+    if (!this.vanitySlug) {
+      this.notificationService.warning('Sin enlace configurado', 'Primero configura el slug público en Página de Reservas.');
+      return;
+    }
+    const url = `${window.location.origin}/reservas/${this.vanitySlug}`;
     navigator.clipboard.writeText(url);
     this.notificationService.success('Enlace copiado', 'El enlace de reserva fue copiado.');
   }

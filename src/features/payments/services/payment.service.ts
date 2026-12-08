@@ -62,8 +62,8 @@ export class PaymentService {
   }): Promise<ApiResponse<PaymentDto[]>> {
     try {
       const res = await this.api.get<any, any>('/Payment', { params });
-      let list = extractArray<PaymentDto>(res);
-      list = this.mergeWithLocalPayments(list);
+      const list = extractArray<PaymentDto>(res) || [];
+      // Fuente de verdad: PostgreSQL (sincronizar caché local sin reinyectar registros eliminados)
       this.saveLocalPayments(list);
       return { success: true, data: list };
     } catch {}
@@ -97,7 +97,7 @@ export class PaymentService {
       : pmUpper.includes('TARJ') || pmUpper.includes('CARD')
       ? 2
       : pmUpper.includes('CHEQ') || pmUpper.includes('CHECK')
-      ? 3
+      ? 5 // PaymentMethod.OTHER en backend (3 corresponde a MULTIPLE)
       : 0;
 
     const payload: any = {

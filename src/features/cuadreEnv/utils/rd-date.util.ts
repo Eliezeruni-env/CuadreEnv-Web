@@ -68,7 +68,7 @@ export function toRDDateString(date: Date | string | null | undefined = new Date
   if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
     return date.trim();
   }
-  const d = parseDateSafely(date);
+  const d = normalizeDateInput(date);
   if (isNaN(d.getTime())) return '';
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: DOMINICAN_TIMEZONE,

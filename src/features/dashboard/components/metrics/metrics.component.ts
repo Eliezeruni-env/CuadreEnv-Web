@@ -14,6 +14,7 @@ import { AccountReceivableService } from '../../../payments/services/account-rec
 import { CustomerService } from '../../../customers/services/customer.service';
 import { AuthService } from '../../../cuadreEnv/services/auth.service';
 import { TranslationService } from '../../../cuadreEnv/services/translation.service';
+import { ApiClientService } from '../../../cuadreEnv/services/apiClient';
 import { toRDDateString, formatDateInRD } from '../../../cuadreEnv/utils/rd-date.util';
 
 export interface TopProductItem {
@@ -64,18 +65,30 @@ export interface ExecutiveKpiRow {
   styleUrls: ['./metrics.component.scss'],
 })
 export class MetricsComponent implements OnInit {
-  testDgiiConnection(): void {
+  async testDgiiConnection(): Promise<void> {
+    const cleanRnc = (this.dgiiRnc() || '').replace(/[^0-9]/g, '');
+    if (!cleanRnc) {
+      this.dgiiTestSuccess.set(false);
+      return;
+    }
     this.isDgiiTesting.set(true);
     this.dgiiTestSuccess.set(false);
-    setTimeout(() => {
-      this.isDgiiTesting.set(false);
+    try {
+      await this.apiClient.get<any, any>(`/dgii/taxpayers/${cleanRnc}`, {
+        headers: { 'X-Silent-Error': 'true' },
+      });
       this.dgiiTestSuccess.set(true);
-    }, 1200);
+    } catch {
+      this.dgiiTestSuccess.set(false);
+    } finally {
+      this.isDgiiTesting.set(false);
+    }
   }
 
   saveDgiiConfig(): void {
     this.isDgiiConfigModalOpen.set(false);
   }
+  private apiClient = inject(ApiClientService);
   private saleService = inject(SaleService);
   private cashService = inject(CashRegisterService);
   private receivableService = inject(AccountReceivableService);
@@ -91,7 +104,7 @@ export class MetricsComponent implements OnInit {
   kpiViewMode = signal<'domains' | 'compact'>('domains');
   uniqueBuyingCustomersCount = signal<number>(0);
   isDgiiConfigModalOpen = signal<boolean>(false);
-  dgiiRnc = signal<string>('132-94812-1');
+  dgiiRnc = signal<string>(this.authService.activeCompany()?.rnc || '');
     dgiiEnvironment = signal<'test' | 'prod'>('test');
   isDgiiTesting = signal<boolean>(false);
   dgiiTestSuccess = signal<boolean>(false);
