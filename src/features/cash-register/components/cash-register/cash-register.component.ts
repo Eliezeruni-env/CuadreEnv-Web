@@ -369,29 +369,43 @@ export class CashRegisterComponent implements OnInit, OnDestroy {
   }
 
   private syncTimer: any = null;
+  private isRefreshingData = false;
+  private lastLoadTimestamp = 0;
+
+  private triggerBackgroundRefresh(force = false) {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      return;
+    }
+    const now = Date.now();
+    if (!force && now - this.lastLoadTimestamp < 4000) {
+      return;
+    }
+    void this.loadData(true);
+  }
+
   private onFocusHandler = () => {
-    void this.loadData();
+    this.triggerBackgroundRefresh(false);
   };
   private onVisibilityHandler = () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-      void this.loadData();
+      this.triggerBackgroundRefresh(false);
     }
   };
   private onCashChangedHandler = () => {
-    void this.loadData();
+    this.triggerBackgroundRefresh(true);
   };
 
   ngOnInit() {
-    this.loadData();
+    void this.loadData(false);
     this.loadCashiers();
 
     if (typeof window !== 'undefined') {
       window.addEventListener('focus', this.onFocusHandler);
       window.addEventListener('cuadre_cash_register_changed', this.onCashChangedHandler);
-      // Sincronización continua en segundo plano entre PC y móvil cada 15s
+      // Sincronización silenciosa en segundo plano cada 45s solo si la pestaña está visible
       this.syncTimer = setInterval(() => {
-        void this.loadData();
-      }, 15000);
+        this.triggerBackgroundRefresh(false);
+      }, 45000);
     }
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisibilityHandler);
@@ -510,9 +524,15 @@ export class CashRegisterComponent implements OnInit, OnDestroy {
     }
   }
 
-  async loadData() {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
+  async loadData(silent = false) {
+    if (this.isRefreshingData) {
+      return;
+    }
+    this.isRefreshingData = true;
+    if (!silent) {
+      this.isLoading.set(true);
+      this.errorMessage.set(null);
+    }
 
     try {
       const [sessionRes, historyRes] = await Promise.all([
@@ -538,16 +558,22 @@ export class CashRegisterComponent implements OnInit, OnDestroy {
       if (historyRes?.success && historyRes.data) {
         this.sessionHistory.set(historyRes.data);
       }
+      this.lastLoadTimestamp = Date.now();
     } catch (e: any) {
-      this.errorMessage.set(
-        e?.error?.message ||
-          e?.mappedError?.message ||
-          e?.response?.data?.message ||
-          e?.message ||
-          'Error al cargar datos de la caja.',
-      );
+      if (!silent) {
+        this.errorMessage.set(
+          e?.error?.message ||
+            e?.mappedError?.message ||
+            e?.response?.data?.message ||
+            e?.message ||
+            'Error al cargar datos de la caja.',
+        );
+      }
     } finally {
-      this.isLoading.set(false);
+      this.isRefreshingData = false;
+      if (!silent) {
+        this.isLoading.set(false);
+      }
     }
   }
 

@@ -16,13 +16,8 @@ export interface CreateCompanyResult {
 
 const SETTINGS_STORAGE_KEY = 'cuadre_company_settings';
 
-export const DEFAULT_BANK_ACCOUNTS: CompanyBankAccountDto[] = [
-  { id: 'POPULAR', bankName: 'Banco Popular', accountNumber: '792019481', accountType: 'Cta. Corriente', currency: 'DOP', holderName: 'CuadreEnv Soluciones', holderRnc: '132-94812-1', isDefault: true },
-  { id: 'BANRESERVAS', bankName: 'Banreservas', accountNumber: '960192841', accountType: 'Cta. Corriente', currency: 'DOP', holderName: 'CuadreEnv Soluciones', holderRnc: '132-94812-1', isDefault: false },
-  { id: 'BHD', bankName: 'Banco BHD', accountNumber: '284918239', accountType: 'Cta. Ahorros', currency: 'DOP', holderName: 'CuadreEnv Soluciones', holderRnc: '132-94812-1', isDefault: false },
-  { id: 'QIK', bankName: 'Qik Banco Digital', accountNumber: '109284192', accountType: 'Cta. Instantánea QR', currency: 'DOP', holderName: 'CuadreEnv Soluciones', holderRnc: '132-94812-1', isDefault: false },
-  { id: 'ACH', bankName: 'Transferencia ACH', accountNumber: 'Interbancaria RNC 132-94812-1', accountType: 'ACH Inmediato', currency: 'DOP', holderName: 'CuadreEnv Soluciones', holderRnc: '132-94812-1', isDefault: false },
-];
+// Sin cuentas bancarias ficticias por defecto: cada empresa configura las suyas en Ajustes de Empresa.
+export const DEFAULT_BANK_ACCOUNTS: CompanyBankAccountDto[] = [];
 
 const DEFAULT_COMPANY_SETTINGS: CompanySettingsDto = {
   companyName: '',

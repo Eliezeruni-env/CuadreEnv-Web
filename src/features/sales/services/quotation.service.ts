@@ -306,13 +306,23 @@ export class QuotationService {
     const queryParams: Record<string, any> = { page, pageSize };
     if (params?.status) queryParams['status'] = params.status;
     if (params?.search) queryParams['search'] = params.search;
-    if (params?.fromDate) queryParams['fromDate'] = params.fromDate;
-    if (params?.toDate) queryParams['toDate'] = params.toDate;
+    if (params?.fromDate) queryParams['startDate'] = params.fromDate;
+    if (params?.toDate) queryParams['endDate'] = params.toDate;
 
     try {
       const res = await this.api.get<any, any>('/quotation', { params: queryParams });
-      if (res && res.items && Array.isArray(res.items)) {
-        return res as QuotationListResponseDto;
+      const payload = res?.data ?? res;
+      if (payload && Array.isArray(payload.items)) {
+        const totalItems = Number(payload.totalItems ?? payload.items.length) || 0;
+        const resolvedPageSize = Number(payload.pageSize ?? pageSize) || pageSize;
+        return {
+          items: payload.items,
+          totalItems,
+          page: Number(payload.pageNumber ?? payload.page ?? page) || page,
+          pageSize: resolvedPageSize,
+          totalPages: Math.max(1, Math.ceil(totalItems / resolvedPageSize)),
+          kpis: payload.kpis ?? this.computeKpis(payload.items),
+        } as QuotationListResponseDto;
       }
     } catch (err) {
       console.warn('API /quotation fallback to local cache:', err);
@@ -352,8 +362,9 @@ export class QuotationService {
   async getQuotationById(id: number): Promise<QuotationDto | null> {
     try {
       const res = await this.api.get<any, any>(`/quotation/${id}`);
-      if (res && res.quotationNumber) {
-        return res as QuotationDto;
+      const payload = res?.data ?? res;
+      if (payload && (payload.quotationNumber || payload.id)) {
+        return payload as QuotationDto;
       }
     } catch (err) {
       console.warn(`API /quotation/${id} fallback to local:`, err);

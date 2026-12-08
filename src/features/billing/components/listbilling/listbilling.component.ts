@@ -20,6 +20,13 @@ import {
 import { CompanyService } from '../../../companies/services/company.service';
 import { RealtimeAlertService } from '../../../cuadreEnv/services/realtime-alert.service';
 import type { Billing } from '../../../../app/models/billing';
+import {
+  getTodayRDString,
+  addDaysRDString,
+  getFirstDayOfMonthRDString,
+  toRDDateString,
+  formatDateTimeInRD,
+} from '../../../cuadreEnv/utils/rd-date.util';
 
 @Component({
   selector: 'app-listbilling',
@@ -130,7 +137,7 @@ export class ListbillingComponent implements OnInit {
     const csvRows = rows.map((b) => [
       b.billingNumber || `#${b.id}`,
       b.ncf || '',
-      b.creationDate ? new Date(b.creationDate).toLocaleString('es-DO') : '',
+      b.creationDate ? formatDateTimeInRD(b.creationDate) : '',
       (b.clientName || 'Consumidor Final').replace(/"/g, '""'),
       b.billingTypeName || 'Facturación directa',
       (Number(b.amountTotal) || 0).toFixed(2),
@@ -143,7 +150,7 @@ export class ListbillingComponent implements OnInit {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `facturas_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `facturas_${getTodayRDString()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -220,16 +227,15 @@ export class ListbillingComponent implements OnInit {
 
     const datePreset = String(f['datePreset'] || '').trim();
     if (datePreset) {
-      const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const todayRD = getTodayRDString();
       if (datePreset === 'today') {
-        list = list.filter((b) => new Date(b.creationDate).getTime() >= startOfToday);
+        list = list.filter((b) => toRDDateString(b.creationDate) === todayRD);
       } else if (datePreset === '7d') {
-        const sevenDaysAgo = startOfToday - 7 * 24 * 60 * 60 * 1000;
-        list = list.filter((b) => new Date(b.creationDate).getTime() >= sevenDaysAgo);
+        const sevenDaysAgo = addDaysRDString(-7);
+        list = list.filter((b) => toRDDateString(b.creationDate) >= sevenDaysAgo);
       } else if (datePreset === 'month') {
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-        list = list.filter((b) => new Date(b.creationDate).getTime() >= startOfMonth);
+        const startOfMonth = getFirstDayOfMonthRDString();
+        list = list.filter((b) => toRDDateString(b.creationDate) >= startOfMonth);
       }
     }
 
@@ -246,13 +252,13 @@ export class ListbillingComponent implements OnInit {
 
     const dateFrom = f['dateRange_from'];
     if (dateFrom) {
-      const start = new Date(String(dateFrom)).getTime();
-      if (!isNaN(start)) list = list.filter((b) => new Date(b.creationDate).getTime() >= start);
+      const fromStr = toRDDateString(String(dateFrom));
+      if (fromStr) list = list.filter((b) => toRDDateString(b.creationDate) >= fromStr);
     }
     const dateTo = f['dateRange_to'];
     if (dateTo) {
-      const end = new Date(String(dateTo) + 'T23:59:59').getTime();
-      if (!isNaN(end)) list = list.filter((b) => new Date(b.creationDate).getTime() <= end);
+      const toStr = toRDDateString(String(dateTo));
+      if (toStr) list = list.filter((b) => toRDDateString(b.creationDate) <= toStr);
     }
 
     const col = this.sortColumn();

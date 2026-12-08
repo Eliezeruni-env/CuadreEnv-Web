@@ -247,23 +247,8 @@ export class WarehouseService {
             };
           });
 
-          // Deduplicación estricta y sincronización: El servidor es la fuente de verdad.
-          const serverNames = new Set(
-            normalized.map((w) => w.name.trim().toLowerCase()),
-          );
-          const serverIds = new Set(normalized.map((w) => w.id));
-
-          // Solo conservamos almacenes locales que no colisionen por ID ni por nombre con el backend
-          const local = this.getLocalWarehouses();
-          const cleanList = [...normalized];
-          local.forEach((w) => {
-            const nameKey = (w.name || '').trim().toLowerCase();
-            if (!serverIds.has(w.id) && !serverNames.has(nameKey)) {
-              cleanList.push(w);
-            }
-          });
-
-          const combined = this.enforceSingleMainWarehouse(cleanList);
+          // Fuente de verdad: la base de datos. No reinyectar almacenes locales eliminados o fantasma.
+          const combined = this.enforceSingleMainWarehouse(normalized);
           this.saveLocalWarehouses(combined);
           const response: ApiResponse<Warehouse[]> = {
             success: true,
@@ -274,13 +259,11 @@ export class WarehouseService {
           return response;
         }
 
-        // Si el servidor devolvió lista vacía, usar almacenes locales sin autogenerar por defecto
-        const local = this.enforceSingleMainWarehouse(
-          this.getLocalWarehouses(),
-        );
+        // Si la DB respondió exitosamente con lista vacía, reflejar la verdad de la DB
+        this.saveLocalWarehouses([]);
         const response: ApiResponse<Warehouse[]> = {
           success: true,
-          data: local,
+          data: [],
         };
         this.lastWarehousesFetch = Date.now();
         this.cachedWarehousesRes = response;

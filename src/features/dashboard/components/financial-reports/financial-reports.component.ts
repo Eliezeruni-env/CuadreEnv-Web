@@ -9,6 +9,13 @@ import { AccountReceivableService } from '../../../payments/services/account-rec
 import { CustomerService } from '../../../customers/services/customer.service';
 import { AuthService } from '../../../cuadreEnv/services/auth.service';
 import { ReportsService } from '../../services/reports.service';
+import {
+  getTodayRDString,
+  addDaysRDString,
+  getFirstDayOfMonthRDString,
+  toRDDateString,
+  formatDateTimeInRD,
+} from '../../../cuadreEnv/utils/rd-date.util';
 
 export interface FinancialSaleRow {
   id: number | string;
@@ -84,34 +91,31 @@ export class FinancialReportsComponent implements OnInit {
     const search = this.searchTerm().toLowerCase().trim();
     const channel = this.selectedChannelFilter();
 
-    let cutoffStart: Date | null = null;
-    let cutoffEnd: Date | null = null;
-    const now = new Date();
+    const todayRD = getTodayRDString();
+    let fromRD: string | null = null;
+    let toRD: string | null = null;
 
     if (period === 'today') {
-      cutoffStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-      cutoffEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+      fromRD = todayRD;
+      toRD = todayRD;
     } else if (period === 'week') {
-      cutoffStart = new Date(now);
-      cutoffStart.setDate(cutoffStart.getDate() - 7);
-      cutoffStart.setHours(0, 0, 0, 0);
+      fromRD = addDaysRDString(-7);
+      toRD = todayRD;
     } else if (period === 'month') {
-      cutoffStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      fromRD = getFirstDayOfMonthRDString();
+      toRD = todayRD;
     } else if (period === 'year') {
-      cutoffStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+      fromRD = `${todayRD.slice(0, 4)}-01-01`;
+      toRD = todayRD;
     } else if (period === 'custom') {
-      if (this.customFromDate()) {
-        cutoffStart = new Date(this.customFromDate() + 'T00:00:00');
-      }
-      if (this.customToDate()) {
-        cutoffEnd = new Date(this.customToDate() + 'T23:59:59');
-      }
+      if (this.customFromDate()) fromRD = toRDDateString(this.customFromDate());
+      if (this.customToDate()) toRD = toRDDateString(this.customToDate());
     }
 
     return list
       .map((s) => {
-        const dStr = s.createdAt || s.creationDate || s.date || '';
-        const d = dStr ? new Date(dStr) : null;
+        const dStr = s.date || s.creationDate || s.createdAt || '';
+        const rdDateKey = toRDDateString(dStr);
         const tot = Math.round((Number(s.totalAmount ?? s.total ?? 0) || 0) * 100) / 100;
         const rawTax =
           s.tax !== undefined && s.tax !== null
@@ -160,8 +164,8 @@ export class FinancialReportsComponent implements OnInit {
           id: s.id,
           invoiceNumber: invNo,
           ncf,
-          date: d ? d.toLocaleString('es-DO', { dateStyle: 'short', timeStyle: 'short' }) : 'N/A',
-          rawDate: d,
+          date: dStr ? formatDateTimeInRD(dStr) : 'N/A',
+          rdDateKey,
           customerName: cName,
           customerRnc: cRnc,
           channel: ch,
@@ -175,8 +179,8 @@ export class FinancialReportsComponent implements OnInit {
       })
       .filter((row) => {
         if (row.isCancelled) return false;
-        if (cutoffStart && row.rawDate && row.rawDate < cutoffStart) return false;
-        if (cutoffEnd && row.rawDate && row.rawDate > cutoffEnd) return false;
+        if (fromRD && row.rdDateKey && row.rdDateKey < fromRD) return false;
+        if (toRD && row.rdDateKey && row.rdDateKey > toRD) return false;
         if (channel !== 'ALL' && !row.channel.includes(channel)) return false;
         if (search) {
           const matchInv = row.invoiceNumber.toLowerCase().includes(search);

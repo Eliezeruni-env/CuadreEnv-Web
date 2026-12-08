@@ -14,6 +14,8 @@ import { AccountReceivableService } from '../../../payments/services/account-rec
 import { CustomerService } from '../../../customers/services/customer.service';
 import { AuthService } from '../../../cuadreEnv/services/auth.service';
 import { TranslationService } from '../../../cuadreEnv/services/translation.service';
+import { ApiClientService } from '../../../cuadreEnv/services/apiClient';
+import { toRDDateString, formatDateInRD } from '../../../cuadreEnv/utils/rd-date.util';
 
 export interface TopProductItem {
   name: string;
@@ -63,18 +65,30 @@ export interface ExecutiveKpiRow {
   styleUrls: ['./metrics.component.scss'],
 })
 export class MetricsComponent implements OnInit {
-  testDgiiConnection(): void {
+  async testDgiiConnection(): Promise<void> {
+    const cleanRnc = (this.dgiiRnc() || '').replace(/[^0-9]/g, '');
+    if (!cleanRnc) {
+      this.dgiiTestSuccess.set(false);
+      return;
+    }
     this.isDgiiTesting.set(true);
     this.dgiiTestSuccess.set(false);
-    setTimeout(() => {
-      this.isDgiiTesting.set(false);
+    try {
+      await this.apiClient.get<any, any>(`/dgii/taxpayers/${cleanRnc}`, {
+        headers: { 'X-Silent-Error': 'true' },
+      });
       this.dgiiTestSuccess.set(true);
-    }, 1200);
+    } catch {
+      this.dgiiTestSuccess.set(false);
+    } finally {
+      this.isDgiiTesting.set(false);
+    }
   }
 
   saveDgiiConfig(): void {
     this.isDgiiConfigModalOpen.set(false);
   }
+  private apiClient = inject(ApiClientService);
   private saleService = inject(SaleService);
   private cashService = inject(CashRegisterService);
   private receivableService = inject(AccountReceivableService);
@@ -90,7 +104,7 @@ export class MetricsComponent implements OnInit {
   kpiViewMode = signal<'domains' | 'compact'>('domains');
   uniqueBuyingCustomersCount = signal<number>(0);
   isDgiiConfigModalOpen = signal<boolean>(false);
-  dgiiRnc = signal<string>('132-94812-1');
+  dgiiRnc = signal<string>(this.authService.activeCompany()?.rnc || '');
     dgiiEnvironment = signal<'test' | 'prod'>('test');
   isDgiiTesting = signal<boolean>(false);
   dgiiTestSuccess = signal<boolean>(false);
@@ -813,9 +827,10 @@ export class MetricsComponent implements OnInit {
 
     const salesByDate: Record<string, number> = {};
     this.cachedSales.forEach((s: any) => {
-      const dateKey = (s.createdAt || s.date || '').split('T')[0];
+      const dateKey = toRDDateString(s.date || s.creationDate || s.createdAt);
       if (dateKey) {
-        salesByDate[dateKey] = (salesByDate[dateKey] || 0) + (s.totalAmount || s.total || 0);
+        salesByDate[dateKey] =
+          Math.round(((salesByDate[dateKey] || 0) + (Number(s.totalAmount ?? s.total ?? 0) || 0)) * 100) / 100;
       }
     });
 
@@ -826,10 +841,9 @@ export class MetricsComponent implements OnInit {
     const numPoints = Math.min(Math.ceil(daysCount / step), 12);
 
     for (let i = numPoints - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i * step);
-      const iso = d.toISOString().split('T')[0];
-      const displayLabel = d.toLocaleDateString('es-DO', { day: '2-digit', month: 'short' });
+      const d = new Date(Date.now() - i * step * 86400000);
+      const iso = toRDDateString(d);
+      const displayLabel = formatDateInRD(d, { day: '2-digit', month: 'short' });
       labels.push(displayLabel);
       dataPoints.push(salesByDate[iso] || 0);
     }
