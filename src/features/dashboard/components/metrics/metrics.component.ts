@@ -97,7 +97,7 @@ export class MetricsComponent implements OnInit {
 
   avgSpentPerCustomer = computed(() => {
     const c = this.uniqueBuyingCustomersCount();
-    return c > 0 ? this.totalRevenue() / c : this.totalRevenue();
+    return c > 0 ? Math.round((this.totalRevenue() / c) * 100) / 100 : 0;
   });
 
   digitalShareAmount = computed(() => {
@@ -337,22 +337,42 @@ export class MetricsComponent implements OnInit {
       ]);
 
       const rawSales = (salesRes?.success && salesRes.data) ? salesRes.data : [];
-      const sales = rawSales.filter((s: any) => !s.isCancelled && (!activeCid || !s.companyId || s.companyId === activeCid));
+      const sales = rawSales.filter((s: any) => {
+        const st = String(s.status ?? '').toUpperCase();
+        const isVoided =
+          Boolean(s.isCancelled) ||
+          Boolean(s.isDeleted) ||
+          st === 'CANCELLED' ||
+          st === 'CREDITED' ||
+          s.status === 4 ||
+          s.status === 6;
+        return !isVoided && (!activeCid || !s.companyId || s.companyId === activeCid);
+      });
       this.cachedSales = sales;
 
       const rawCash = (cashRes?.success && cashRes.data) ? cashRes.data : [];
       this.cachedCashRegisters = activeCid ? rawCash.filter((c: any) => !c.companyId || c.companyId === activeCid) : rawCash;
       const customers = (custRes?.success && custRes.data) ? custRes.data : [];
       this.totalCustomersCount.set(customers.length);
-      this.totalCustomersCount.set(customers.length);
 
       // Overdue receivables
-      const overdue = (overdueRes?.success && overdueRes.data) ? overdueRes.data : [];
+      const overdue = (overdueRes?.success && overdueRes.data)
+        ? overdueRes.data.filter((item: any) => {
+            const st = String(item?.status ?? '').toLowerCase();
+            return st !== 'paid' && st !== 'pagado' && item?.active !== false && !item?.isDeleted;
+          })
+        : [];
       this.overdueDebtCount.set(overdue.length);
-      const totalOverdue = overdue.reduce((sum: number, item: any) => {
-        const amt = item.pendingAmount !== undefined ? item.pendingAmount : (item.totalAmount - (item.paidAmount || 0));
-        return sum + (Number(amt) || 0);
-      }, 0);
+      const totalOverdue =
+        Math.round(
+          overdue.reduce((sum: number, item: any) => {
+            const amt =
+              item.pendingAmount !== undefined
+                ? Number(item.pendingAmount)
+                : Number(item.totalAmount || 0) - Number(item.paidAmount || 0);
+            return sum + Math.max(0, Number(amt) || 0);
+          }, 0) * 100,
+        ) / 100;
       this.overdueDebtAmount.set(totalOverdue);
 
       this.calculatePeriodMetrics();
@@ -377,36 +397,71 @@ export class MetricsComponent implements OnInit {
     });
 
     // 1. Revenue & Ticket KPIs
-    const revenue = periodSales.reduce((sum: number, s: any) => sum + (s.totalAmount || s.total || 0), 0);
+    const revenue =
+      Math.round(
+        periodSales.reduce(
+          (sum: number, s: any) => sum + (Number(s.totalAmount ?? s.total ?? 0) || 0),
+          0,
+        ) * 100,
+      ) / 100;
     this.totalRevenue.set(revenue);
     this.totalSalesCount.set(periodSales.length);
-    this.averageTicket.set(periodSales.length > 0 ? revenue / periodSales.length : 0);
+    this.averageTicket.set(
+      periodSales.length > 0 ? Math.round((revenue / periodSales.length) * 100) / 100 : 0,
+    );
 
     // 2. Fiscal ITBIS & Real Net Profit Margins
     let periodItbis = 0;
     let periodCogs = 0;
 
     periodSales.forEach((s: any) => {
-      const tot = Number(s.totalAmount || s.total || 0);
-      const tax = Number(s.taxAmount || s.itbis || (tot > 0 ? (tot * 0.18) / 1.18 : 0));
+      const tot = Number(s.totalAmount ?? s.total ?? 0) || 0;
+      const rawTax =
+        s.tax !== undefined && s.tax !== null
+          ? Number(s.tax)
+          : s.taxAmount !== undefined && s.taxAmount !== null
+            ? Number(s.taxAmount)
+            : s.itbis !== undefined && s.itbis !== null
+              ? Number(s.itbis)
+              : 0;
+      const tax = Math.max(0, rawTax || 0);
       periodItbis += tax;
 
       const details = s.details || s.items || s.saleDetails || [];
       if (Array.isArray(details) && details.length > 0) {
         details.forEach((it: any) => {
-          const qty = Number(it.quantity) || 1;
-          const cost = Number(it.costPrice || it.unitCost || (it.unitPrice ? it.unitPrice * 0.65 : 0));
-          periodCogs += cost * qty;
+          const origQty = Number(it.originalQuantity || it.quantity || 0);
+          const netQty = Math.max(0, origQty - Number(it.creditedQuantity || 0));
+          if (netQty <= 0) return;
+          const unitPrice = Number(it.unitPrice || 0);
+          const explicitCost =
+            it.costPrice !== undefined && it.costPrice !== null
+              ? Number(it.costPrice)
+              : it.unitCost !== undefined && it.unitCost !== null
+                ? Number(it.unitCost)
+                : it.cost !== undefined && it.cost !== null
+                  ? Number(it.cost)
+                  : null;
+          if (explicitCost !== null && explicitCost >= 0) {
+            periodCogs += explicitCost * netQty;
+          } else if (it.grossMargin !== undefined && it.grossMargin !== null) {
+            periodCogs += Math.max(0, unitPrice * netQty - Number(it.grossMargin));
+          } else {
+            periodCogs += unitPrice * 0.65 * netQty;
+          }
         });
       } else {
-        periodCogs += (tot - tax) * 0.65;
+        periodCogs += Math.max(0, tot - tax) * 0.65;
       }
     });
 
+    periodItbis = Math.round(periodItbis * 100) / 100;
+    periodCogs = Math.round(periodCogs * 100) / 100;
     this.totalItbis.set(periodItbis);
     this.totalCogs.set(periodCogs);
-    const netMargin = Math.max(0, revenue - periodItbis - periodCogs);
-    const marginPct = revenue > 0 ? Math.round((netMargin / revenue) * 1000) / 10 : 0;
+    const netRevenueExTax = Math.max(0, revenue - periodItbis);
+    const netMargin = Math.round(Math.max(0, netRevenueExTax - periodCogs) * 100) / 100;
+    const marginPct = netRevenueExTax > 0 ? Math.round((netMargin / netRevenueExTax) * 1000) / 10 : 0;
     this.netMarginAmount.set(netMargin);
     this.netMarginPercent.set(marginPct);
 
@@ -417,18 +472,29 @@ export class MetricsComponent implements OnInit {
     let creditTotal = 0;
 
     periodSales.forEach((s: any) => {
-      const amt = Number(s.totalAmount || s.total || 0);
-      const m = (s.paymentMethod || s.method || 'Efectivo').toLowerCase();
-      if (m.includes('tarjeta') || m.includes('card')) {
-        cardTotal += amt;
-      } else if (m.includes('transf') || m.includes('banc')) {
-        transferTotal += amt;
-      } else if (m.includes('cred') || m.includes('créd')) {
+      const amt = Number(s.totalAmount ?? s.total ?? 0) || 0;
+      const isCreditSale =
+        Boolean(s.isCredit) ||
+        s.paymentType === 1 ||
+        String(s.paymentType ?? '').toUpperCase() === 'CREDIT' ||
+        String(s.originChannel ?? '').toUpperCase() === 'CREDITO';
+      const rawPm = s.paymentMethod ?? s.method;
+      const m = String(rawPm ?? 'Efectivo').toLowerCase();
+      if (isCreditSale || rawPm === 4 || m.includes('cred') || m.includes('créd')) {
         creditTotal += amt;
+      } else if (rawPm === 2 || m.includes('tarjeta') || m.includes('card')) {
+        cardTotal += amt;
+      } else if (rawPm === 1 || m.includes('transf') || m.includes('banc')) {
+        transferTotal += amt;
       } else {
         cashTotal += amt;
       }
     });
+
+    cashTotal = Math.round(cashTotal * 100) / 100;
+    cardTotal = Math.round(cardTotal * 100) / 100;
+    transferTotal = Math.round(transferTotal * 100) / 100;
+    creditTotal = Math.round(creditTotal * 100) / 100;
 
     const methodsSum = cashTotal + cardTotal + transferTotal + creditTotal || revenue || 0;
     const divisor = methodsSum > 0 ? methodsSum : 1;
@@ -512,13 +578,18 @@ export class MetricsComponent implements OnInit {
       const items = s.items || s.saleDetails || s.details || [];
       items.forEach((it: any) => {
         const name = it.productName || it.description || `Producto #${it.productId || 1}`;
-        const qty = Number(it.quantity) || 1;
-        const lineRev = (Number(it.unitPrice) || 0) * qty;
+        const origQty = Number(it.originalQuantity || it.quantity || 0);
+        const qty = Math.max(0, origQty - Number(it.creditedQuantity || 0));
+        if (qty <= 0) return;
+        const lineRev = Math.max(
+          0,
+          Math.round(((Number(it.unitPrice) || 0) * qty - (Number(it.discount) || 0)) * 100) / 100,
+        );
         if (!productStats[name]) {
           productStats[name] = { units: 0, revenue: 0 };
         }
         productStats[name].units += qty;
-        productStats[name].revenue += lineRev;
+        productStats[name].revenue = Math.round((productStats[name].revenue + lineRev) * 100) / 100;
         totalUnits += qty;
       });
     });

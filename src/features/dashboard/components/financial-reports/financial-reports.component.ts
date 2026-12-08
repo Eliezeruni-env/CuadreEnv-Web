@@ -112,15 +112,49 @@ export class FinancialReportsComponent implements OnInit {
       .map((s) => {
         const dStr = s.createdAt || s.creationDate || s.date || '';
         const d = dStr ? new Date(dStr) : null;
-        const tot = Number(s.totalAmount || s.total || 0);
-        const itbis = Number(s.taxAmount || s.itbis || (tot > 0 ? (tot * 0.18) / 1.18 : 0));
-        const sub = Math.max(0, tot - itbis);
-        const invNo = s.invoiceNumber || s.invoiceNo || `FAC-${String(s.id).padStart(6, '0')}`;
-        const ncf = s.ncf || s.ncfSequence || '-';
+        const tot = Math.round((Number(s.totalAmount ?? s.total ?? 0) || 0) * 100) / 100;
+        const rawTax =
+          s.tax !== undefined && s.tax !== null
+            ? Number(s.tax)
+            : s.taxAmount !== undefined && s.taxAmount !== null
+              ? Number(s.taxAmount)
+              : s.itbis !== undefined && s.itbis !== null
+                ? Number(s.itbis)
+                : 0;
+        const itbis = Math.max(0, Math.round((rawTax || 0) * 100) / 100);
+        const sub =
+          s.subTotal !== undefined && s.subTotal !== null
+            ? Math.max(0, Math.round((Number(s.subTotal) - Number(s.discount || 0)) * 100) / 100)
+            : Math.max(0, Math.round((tot - itbis) * 100) / 100);
+        const invNo = s.invoiceNumber || s.invoiceFolio || s.invoiceNo || `FAC-${String(s.id).padStart(6, '0')}`;
+        const ncf = s.ncf || s.ncfSequence || (s.invoiceFolio && String(s.invoiceFolio).startsWith('B') ? s.invoiceFolio : '-');
         const cName = s.customerName || s.clientName || 'Cliente de Contado';
-        const cRnc = s.customerRnc || s.clientRnc || '';
-        const ch = (s.originChannel || s.channel || 'POS').toUpperCase();
-        const pMethod = s.paymentMethod || (s.isCredit ? 'Crédito' : 'Efectivo');
+        const cRnc = s.customerRnc || s.fiscalRnc || s.clientRnc || '';
+        const ch = String(s.originChannel || s.channel || 'POS').toUpperCase();
+        const isCreditSale =
+          Boolean(s.isCredit) ||
+          s.paymentType === 1 ||
+          String(s.paymentType ?? '').toUpperCase() === 'CREDIT' ||
+          ch === 'CREDITO';
+        const rawPm = s.paymentMethod;
+        const pMethod =
+          rawPm === 0
+            ? 'Efectivo'
+            : rawPm === 1
+              ? 'Transferencia'
+              : rawPm === 2
+                ? 'Tarjeta'
+                : rawPm === 4
+                  ? 'Crédito'
+                  : String(rawPm || (isCreditSale ? 'Crédito' : 'Efectivo'));
+        const statusUpper = String(s.status ?? '').toUpperCase();
+        const isCancelledRow =
+          Boolean(s.isCancelled) ||
+          Boolean(s.isDeleted) ||
+          statusUpper === 'CANCELLED' ||
+          statusUpper === 'CREDITED' ||
+          s.status === 4 ||
+          s.status === 6;
 
         return {
           id: s.id,
@@ -132,11 +166,11 @@ export class FinancialReportsComponent implements OnInit {
           customerRnc: cRnc,
           channel: ch,
           paymentMethod: pMethod,
-          isCredit: !!s.isCredit,
+          isCredit: isCreditSale,
           subtotal: sub,
           itbis: itbis,
           total: tot,
-          isCancelled: !!s.isCancelled,
+          isCancelled: isCancelledRow,
         };
       })
       .filter((row) => {
@@ -157,33 +191,56 @@ export class FinancialReportsComponent implements OnInit {
 
   // Financial Totals
   totalGrossRevenue = computed(() => {
-    return this.filteredSales().reduce((sum, r) => sum + r.total, 0);
+    return Math.round(this.filteredSales().reduce((sum, r) => sum + r.total, 0) * 100) / 100;
   });
 
   totalItbisFiscal = computed(() => {
-    return this.filteredSales().reduce((sum, r) => sum + r.itbis, 0);
+    return Math.round(this.filteredSales().reduce((sum, r) => sum + r.itbis, 0) * 100) / 100;
   });
 
   totalNetTaxable = computed(() => {
-    return this.filteredSales().reduce((sum, r) => sum + r.subtotal, 0);
+    return Math.round(this.filteredSales().reduce((sum, r) => sum + r.subtotal, 0) * 100) / 100;
   });
 
   totalCashSales = computed(() => {
-    return this.filteredSales()
-      .filter((r) => !r.isCredit && (r.paymentMethod.toLowerCase().includes('efect') || r.paymentMethod.toLowerCase().includes('cash')))
-      .reduce((sum, r) => sum + r.total, 0);
+    return (
+      Math.round(
+        this.filteredSales()
+          .filter(
+            (r) =>
+              !r.isCredit &&
+              (r.paymentMethod.toLowerCase().includes('efect') ||
+                r.paymentMethod.toLowerCase().includes('cash')),
+          )
+          .reduce((sum, r) => sum + r.total, 0) * 100,
+      ) / 100
+    );
   });
 
   totalDigitalSales = computed(() => {
-    return this.filteredSales()
-      .filter((r) => !r.isCredit && (r.paymentMethod.toLowerCase().includes('tarj') || r.paymentMethod.toLowerCase().includes('transf')))
-      .reduce((sum, r) => sum + r.total, 0);
+    return (
+      Math.round(
+        this.filteredSales()
+          .filter(
+            (r) =>
+              !r.isCredit &&
+              (r.paymentMethod.toLowerCase().includes('tarj') ||
+                r.paymentMethod.toLowerCase().includes('card') ||
+                r.paymentMethod.toLowerCase().includes('transf')),
+          )
+          .reduce((sum, r) => sum + r.total, 0) * 100,
+      ) / 100
+    );
   });
 
   totalCreditSales = computed(() => {
-    return this.filteredSales()
-      .filter((r) => r.isCredit)
-      .reduce((sum, r) => sum + r.total, 0);
+    return (
+      Math.round(
+        this.filteredSales()
+          .filter((r) => r.isCredit)
+          .reduce((sum, r) => sum + r.total, 0) * 100,
+      ) / 100
+    );
   });
 
   totalInvoicesCount = computed(() => {
@@ -192,10 +249,19 @@ export class FinancialReportsComponent implements OnInit {
 
   // Receivables summary
   totalPendingReceivables = computed(() => {
-    return this.rawReceivables().reduce((sum, item) => {
-      const amt = item.pendingAmount !== undefined ? item.pendingAmount : (item.totalAmount - (item.paidAmount || 0));
-      return sum + (Number(amt) || 0);
-    }, 0);
+    const sum = this.rawReceivables()
+      .filter((item) => {
+        const st = String(item?.status ?? '').toLowerCase();
+        return st !== 'paid' && st !== 'pagado' && item?.active !== false && !item?.isDeleted;
+      })
+      .reduce((acc, item) => {
+        const amt =
+          item.pendingAmount !== undefined
+            ? Number(item.pendingAmount)
+            : Number(item.totalAmount || 0) - Number(item.paidAmount || 0);
+        return acc + Math.max(0, Number(amt) || 0);
+      }, 0);
+    return Math.round(sum * 100) / 100;
   });
 
   constructor() {

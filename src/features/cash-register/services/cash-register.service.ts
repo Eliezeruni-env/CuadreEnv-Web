@@ -1148,11 +1148,14 @@ export class CashRegisterService {
 
       if (!isLocalTimestampId) {
         try {
+          const queryParams: Record<string, any> = {
+            cashRegisterId: session.cashRegisterId || session.id,
+          };
+          if (session.sessionId && session.sessionId > 0) {
+            queryParams['cashSessionId'] = session.sessionId;
+          }
           const res = await this.api.get<any, any>('/CashMovement', {
-            params: {
-              cashRegisterId: session.cashRegisterId || session.id,
-              cashSessionId: session.id,
-            },
+            params: queryParams,
             headers: { 'X-Silent-Error': 'true', 'X-Silent-500': 'true' },
           });
           list = extractArray<any>(res);
@@ -1187,7 +1190,16 @@ export class CashRegisterService {
         }
       }
 
-      const initAmt = Number(session.initialAmount) || 0;
+      // Ordenar movimientos cronológicamente ASCENDENTE antes de acumular runningBalance
+      // (el backend retorna /CashMovement ordenado descendente, lo que invertía el saldo acumulado)
+      list.sort((a: any, b: any) => {
+        const tA = new Date(a.recordedAt || a.createdDate || a.creationDate || 0).getTime();
+        const tB = new Date(b.recordedAt || b.createdDate || b.creationDate || 0).getTime();
+        if (tA !== tB) return tA - tB;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+      });
+
+      const initAmt = Math.round((Number(session.initialAmount) || 0) * 100) / 100;
       let runningBalance = initAmt;
       const items: CashRegisterMovementItem[] = [];
 
@@ -1269,20 +1281,21 @@ export class CashRegisterService {
 
         if (isCash) {
           if (isIn) {
-            runningBalance += amt;
+            runningBalance = Math.round((runningBalance + amt) * 100) / 100;
           } else {
-            runningBalance = Math.max(0, runningBalance - amt);
+            runningBalance = Math.round((runningBalance - amt) * 100) / 100;
           }
         }
 
-        const dateStr = m.createdDate
-          ? formatDateTimeInRD(m.createdDate)
+        const rawDateStr = m.recordedAt || m.createdDate || m.creationDate;
+        const dateStr = rawDateStr
+          ? formatDateTimeInRD(rawDateStr)
           : formatDateTimeInRD();
 
         items.push({
           id: m.id || Date.now(),
           date: dateStr,
-          rawDate: m.createdDate || new Date().toISOString(),
+          rawDate: rawDateStr || new Date().toISOString(),
           type: isIn ? 'Entrada' : 'Salida',
           category,
           description:
@@ -1290,16 +1303,17 @@ export class CashRegisterService {
             (isIn ? 'Entrada manual de efectivo' : 'Salida manual de efectivo'),
           inAmount: isIn ? amt : null,
           outAmount: isIn ? null : amt,
-          balance: runningBalance,
+          balance: Math.max(0, runningBalance),
           paymentMethod,
           reference: m.reference || null,
           saleId: m.saleId || null,
         });
       }
 
+      const finalBalance = Math.max(0, Math.round(runningBalance * 100) / 100);
       // Si el balance calculado actual difiere del balance de sesión, actualizar sesión local
-      if (Math.abs((session.currentBalance || 0) - runningBalance) > 0.01) {
-        session.currentBalance = runningBalance;
+      if (Math.abs((session.currentBalance || 0) - finalBalance) > 0.01) {
+        session.currentBalance = finalBalance;
         this.storeSessionLocally(session);
       }
 

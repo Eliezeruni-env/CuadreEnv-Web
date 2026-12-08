@@ -89,13 +89,23 @@ export class StockComponent implements OnInit {
   });
 
   readonly totalUnits = computed(() => {
-    return this.filteredStock().reduce((acc, s) => acc + (s.quantity || 0), 0);
+    return (
+      Math.round(
+        this.filteredStock().reduce((acc, s) => acc + Math.max(0, Number(s.quantity) || 0), 0) *
+          100,
+      ) / 100
+    );
   });
 
   readonly totalValuation = computed(() => {
-    return this.filteredStock().reduce(
-      (acc, s) => acc + (s.quantity || 0) * (s.price || s.cost || 0),
-      0,
+    return (
+      Math.round(
+        this.filteredStock().reduce(
+          (acc, s) =>
+            acc + Math.max(0, Number(s.quantity) || 0) * Math.max(0, Number(s.price || s.cost) || 0),
+          0,
+        ) * 100,
+      ) / 100
     );
   });
 

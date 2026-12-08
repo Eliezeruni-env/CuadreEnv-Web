@@ -753,16 +753,20 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
   private beforeUnloadListener?: () => void;
 
   readonly subtotal = computed(() => {
-    return this.cartItems().reduce((acc, item) => acc + item.total, 0);
+    return (
+      Math.round(
+        this.cartItems().reduce((acc, item) => acc + (Number(item.total) || 0), 0) * 100,
+      ) / 100
+    );
   });
 
   readonly discountAmount = computed(() => {
     const sub = this.subtotal();
     const val = Number(this.discountValue()) || 0;
     if (this.discountType() === 'percent') {
-      return (sub * Math.max(0, Math.min(100, val))) / 100;
+      return Math.round(((sub * Math.max(0, Math.min(100, val))) / 100) * 100) / 100;
     }
-    return Math.max(0, Math.min(sub, val));
+    return Math.round(Math.max(0, Math.min(sub, val)) * 100) / 100;
   });
 
   readonly itbis = computed(() => {
@@ -780,7 +784,7 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
   });
 
   readonly netSubtotal = computed(() => {
-    return Math.max(0, this.subtotal() - this.discountAmount());
+    return Math.max(0, Math.round((this.subtotal() - this.discountAmount()) * 100) / 100);
   });
 
   readonly cartTotalCost = computed(() => {
@@ -827,7 +831,7 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
   });
 
   readonly total = computed(() => {
-    return Math.max(0, this.netSubtotal() + this.itbis());
+    return Math.max(0, Math.round((this.netSubtotal() + this.itbis()) * 100) / 100);
   });
 
   readonly netPayable = computed(() => {

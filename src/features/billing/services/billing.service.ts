@@ -559,7 +559,7 @@ export class BillingService {
       try {
         const sessionRes = await this.cashRegisterService.getActiveSession();
         if (sessionRes?.success && sessionRes.data) {
-          cashSessionId = sessionRes.data.id;
+          cashSessionId = sessionRes.data.sessionId || sessionRes.data.id;
         }
       } catch {
         // ignore
@@ -581,15 +581,18 @@ export class BillingService {
       taxRate: 18,
       taxAmount: totals.totalItbis,
       discount: totals.totalDiscount,
-      taxWithheld: totals.retentionItbisAmount || 0,
+      taxWithheld:
+        Math.round(
+          ((totals.retentionItbisAmount || 0) + (totals.retentionIsrAmount || 0)) * 100,
+        ) / 100,
       legalTip: totals.legalTipAmount || 0,
       fiscalRnc: header.rncOrCedula || null,
       fiscalBusinessName: header.clientName || null,
       isDelivery: Boolean(header.isDelivery),
       deliveryAddress: header.isDelivery ? (header.deliveryAddress || '').trim() : null,
       deliveryFee: header.isDelivery ? (totals.deliveryFee || 0) : 0,
-      total: totals.totalAmount,
-      paidAmount: isCredit ? 0 : totals.totalAmount,
+      total: totals.netPayableAmount ?? totals.totalAmount,
+      paidAmount: isCredit ? 0 : (totals.netPayableAmount ?? totals.totalAmount),
       cashSessionId: cashSessionId || null,
       warehouseId: header.warehouseId || 1,
       details: items.map((it) => ({
