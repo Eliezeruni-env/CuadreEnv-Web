@@ -718,7 +718,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.errorMessage.set(null);
       } else {
         this.errorMessage.set(
-          e?.response?.data?.message ||
+          e?.error?.message ||
+            e?.mappedError?.message ||
+            e?.response?.data?.message ||
             e?.message ||
             'Error loading dashboard metrics.',
         );

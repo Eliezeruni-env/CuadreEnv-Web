@@ -107,7 +107,7 @@ export class CreateCompanyComponent implements OnInit {
         );
       }
     } catch (e: any) {
-      const responseData = e?.response?.data;
+      const responseData = e?.error ?? e?.mappedError ?? e?.response?.data;
       const serverMsg =
         responseData?.message ||
         responseData?.error ||

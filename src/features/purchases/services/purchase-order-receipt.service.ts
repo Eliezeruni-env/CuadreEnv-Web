@@ -248,21 +248,7 @@ export class PurchaseOrderReceiptService {
   async getPurchaseOrders(): Promise<ApiResponse<PurchaseOrder[]>> {
     const combinedMap = new Map<number | string, PurchaseOrder>();
 
-    // 1. Try server PO endpoint (silent to prevent outage toasts on downtime)
-    try {
-      const res = await this.api.get<any, any>('/PurchaseOrder', {
-        headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
-      });
-      const list = extractArray<PurchaseOrder>(res);
-      if (list && list.length > 0) {
-        list.forEach((o) => {
-          const k = o.id || o.orderNumber;
-          if (k) combinedMap.set(k, o);
-        });
-      }
-    } catch {}
-
-    // 2. Query Purchases module (server or local cache)
+    // 1. Query Purchases module (backend expone /Purchase y /PurchaseOrderReceipt; no existe /PurchaseOrder)
     try {
       let purchases: PurchaseDto[] = [];
       if (this.purchaseService) {
@@ -308,16 +294,7 @@ export class PurchaseOrderReceiptService {
   }
 
   async getPurchaseOrder(id: number): Promise<ApiResponse<PurchaseOrder>> {
-    try {
-      const res = await this.api.get<any, any>(`/PurchaseOrder/${id}`, {
-        headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
-      });
-      if (res?.data || res) {
-        return { success: true, data: (res.data ?? res) as PurchaseOrder };
-      }
-    } catch {}
-
-    // Fallback: look in combined orders
+    // Look in combined orders (sourced from /Purchase)
     const all = await this.getPurchaseOrders();
     const found = all.data?.find((o) => o.id === id);
     if (found) {
