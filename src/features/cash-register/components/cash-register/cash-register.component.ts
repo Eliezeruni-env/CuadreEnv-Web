@@ -209,22 +209,36 @@ export class CashRegisterComponent implements OnInit, OnDestroy {
   });
 
   readonly totalVentasMonto = computed(() => {
-    return this.movements()
-      .filter((m) =>
-        m.category === 'Ventas' ||
-        (m.description || '').toLowerCase().includes('venta') ||
-        (m.description || '').toLowerCase().includes('factura') ||
-        m.saleId != null
-      )
-      .reduce((acc, m) => acc + (m.inAmount || 0), 0);
+    return (
+      Math.round(
+        this.movements()
+          .filter(
+            (m) =>
+              m.type !== 'Saldo inicial' &&
+              (m.category === 'Ventas' ||
+                (m.description || '').toLowerCase().includes('venta') ||
+                (m.description || '').toLowerCase().includes('factura') ||
+                m.saleId != null),
+          )
+          .reduce((acc, m) => acc + (Number(m.inAmount) || 0), 0) * 100,
+      ) / 100
+    );
   });
 
   readonly totalIngresosCount = computed(() => {
-    return this.movements().filter((m) => m.type === 'Entrada' || (m.inAmount != null && m.inAmount > 0)).length;
+    return this.movements().filter(
+      (m) =>
+        m.type !== 'Saldo inicial' &&
+        (m.type === 'Entrada' || (m.inAmount != null && m.inAmount > 0)),
+    ).length;
   });
 
   readonly totalEgresosCount = computed(() => {
-    return this.movements().filter((m) => m.type === 'Salida' || (m.outAmount != null && m.outAmount > 0)).length;
+    return this.movements().filter(
+      (m) =>
+        m.type !== 'Saldo inicial' &&
+        (m.type === 'Salida' || (m.outAmount != null && m.outAmount > 0)),
+    ).length;
   });
 
   readonly activeTabLabel = computed(() => {
@@ -253,8 +267,12 @@ export class CashRegisterComponent implements OnInit, OnDestroy {
       );
     }
     if (tab === 'ingresos') {
-      // Todos los ingresos y entradas reales en caja (ventas, cobros, depósitos manuales)
-      return list.filter((m) => m.type === 'Entrada' || (m.inAmount != null && m.inAmount > 0));
+      // Todos los ingresos y entradas operativas reales en caja (excluye fila sintética de saldo inicial)
+      return list.filter(
+        (m) =>
+          m.type !== 'Saldo inicial' &&
+          (m.type === 'Entrada' || (m.inAmount != null && m.inAmount > 0)),
+      );
     }
     if (tab === 'egresos') {
       // Todas las salidas y egresos reales de caja (gastos, retiros, compras)
@@ -276,19 +294,35 @@ export class CashRegisterComponent implements OnInit, OnDestroy {
   });
 
   readonly totalEntradas = computed(() => {
-    return this.movements()
-      .filter((m) => m.type === 'Entrada')
-      .reduce((acc, m) => acc + (m.inAmount || 0), 0);
+    return (
+      Math.round(
+        this.movements()
+          .filter(
+            (m) =>
+              m.type !== 'Saldo inicial' &&
+              (m.type === 'Entrada' || (m.inAmount != null && m.inAmount > 0)),
+          )
+          .reduce((acc, m) => acc + (Number(m.inAmount) || 0), 0) * 100,
+      ) / 100
+    );
   });
 
   readonly totalSalidas = computed(() => {
-    return this.movements()
-      .filter((m) => m.type === 'Salida')
-      .reduce((acc, m) => acc + (m.outAmount || 0), 0);
+    return (
+      Math.round(
+        this.movements()
+          .filter(
+            (m) =>
+              m.type !== 'Saldo inicial' &&
+              (m.type === 'Salida' || (m.outAmount != null && m.outAmount > 0)),
+          )
+          .reduce((acc, m) => acc + (Number(m.outAmount) || 0), 0) * 100,
+      ) / 100
+    );
   });
 
   readonly totalTransacciones = computed(() => {
-    return this.movements().length;
+    return this.movements().filter((m) => m.type !== 'Saldo inicial').length;
   });
 
   formatMovementDate(dateStr?: string | null): string {

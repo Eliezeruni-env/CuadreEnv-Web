@@ -90,6 +90,7 @@ export class ProductsComponent implements OnInit {
   }
 
   products = signal<ProductDto[]>([]);
+  allCatalogProducts = signal<ProductDto[]>([]);
   isLoading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
@@ -98,13 +99,27 @@ export class ProductsComponent implements OnInit {
   );
   showExpirationModal = signal<boolean>(false);
 
+  private kpiSourceProducts = computed(() => {
+    const full = this.allCatalogProducts();
+    return full.length > 0 ? full : this.products();
+  });
+
   lowStockCount = computed(
     () =>
-      this.products().filter((p) => !this.isServiceItem(p) && this.getStockState(p) !== 'healthy').length,
+      this.kpiSourceProducts().filter(
+        (p) => !this.isServiceItem(p) && this.getStockState(p) !== 'healthy',
+      ).length,
   );
-  totalInventoryValue = computed(() =>
-    this.products().reduce((sum, p) => this.isServiceItem(p) ? sum : sum + (p.cost || 0) * (p.stock || 0), 0),
-  );
+  totalInventoryValue = computed(() => {
+    const sum = this.kpiSourceProducts().reduce(
+      (acc, p) =>
+        this.isServiceItem(p)
+          ? acc
+          : acc + Math.max(0, Number(p.cost) || 0) * Math.max(0, Number(p.stock) || 0),
+      0,
+    );
+    return Math.round(sum * 100) / 100;
+  });
 
   // Dynamic Column Sorting
   sortColumn = signal<string>('description');
@@ -197,6 +212,28 @@ export class ProductsComponent implements OnInit {
 
   ngOnInit() {
     this.loadProducts();
+    void this.loadCatalogKpis();
+  }
+
+  private async loadCatalogKpis() {
+    try {
+      const res = await this.productService.getPagedProducts(
+        1,
+        500,
+        undefined,
+        undefined,
+        undefined,
+        true,
+      );
+      if (res?.success && res.data?.items) {
+        const physical = (res.data.items || []).filter(
+          (p: any) => !this.isServiceItem(p) && p.active !== false && !p.isDeleted,
+        );
+        this.allCatalogProducts.set(physical);
+      }
+    } catch {
+      // Fallback silencioso a productos de la página actual
+    }
   }
 
   async loadProducts() {
@@ -283,6 +320,11 @@ export class ProductsComponent implements OnInit {
         this.totalItems.set(resolvedTotal);
         this.pageCount.set(Math.max(1, Math.ceil(resolvedTotal / validSize)));
         this.checkExpiringProducts();
+        if (!search && validPage === 1 && resolvedTotal <= validSize) {
+          this.allCatalogProducts.set(items);
+        } else if (this.allCatalogProducts().length === 0) {
+          void this.loadCatalogKpis();
+        }
       } else {
         // No tratar un listado vacío como error
         this.products.set([]);

@@ -57,27 +57,36 @@ export class ReceivablesComponent implements OnInit {
   // View Mode: 'table' (default, matching design) vs 'cards'
   viewMode = signal<'table' | 'cards'>('table');
 
-  // KPI Calculations
-  readonly totalPendingBalance = computed(() =>
-    this.receivables().reduce((sum, r) => sum + (Number(r.pendingAmount) || 0), 0)
-  );
-
-  readonly overdueBalance = computed(() =>
-    this.receivables()
+  // KPI Calculations (excluye cuentas saldadas/pagadas y redondea a 2 decimales)
+  readonly totalPendingBalance = computed(() => {
+    const total = this.receivables()
       .filter((r) => {
-        if (r.pendingAmount <= 0) return false;
-        if (r.status === 'Vencido') return true;
+        const st = String(r.status || '').toLowerCase();
+        return st !== 'pagado' && st !== 'paid' && Number(r.pendingAmount) > 0;
+      })
+      .reduce((sum, r) => sum + Math.max(0, Number(r.pendingAmount) || 0), 0);
+    return Math.round(total * 100) / 100;
+  });
+
+  readonly overdueBalance = computed(() => {
+    const total = this.receivables()
+      .filter((r) => {
+        const st = String(r.status || '').toLowerCase();
+        if (st === 'pagado' || st === 'paid' || Number(r.pendingAmount) <= 0) return false;
+        if (st === 'vencido' || st === 'overdue') return true;
         if (r.dueDate) {
           return new Date(r.dueDate).getTime() < new Date().setHours(0, 0, 0, 0);
         }
         return false;
       })
-      .reduce((sum, r) => sum + (Number(r.pendingAmount) || 0), 0)
-  );
+      .reduce((sum, r) => sum + Math.max(0, Number(r.pendingAmount) || 0), 0);
+    return Math.round(total * 100) / 100;
+  });
 
   readonly expiringIn7DaysCount = computed(() =>
     this.receivables().filter((r) => {
-      if (r.pendingAmount <= 0) return false;
+      const st = String(r.status || '').toLowerCase();
+      if (st === 'pagado' || st === 'paid' || Number(r.pendingAmount) <= 0) return false;
       if (!r.dueDate) return false;
       const due = new Date(r.dueDate).getTime();
       const now = new Date().setHours(0, 0, 0, 0);

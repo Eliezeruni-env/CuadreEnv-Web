@@ -359,7 +359,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
           salesList = this.saleService.getLocalSales();
         }
 
-        let filteredSales = salesList.filter((s: any) => !s.isCancelled);
+        let filteredSales = salesList.filter((s: any) => {
+          const st = String(s.status ?? '').toUpperCase();
+          return (
+            !s.isCancelled &&
+            !s.isDeleted &&
+            st !== 'CANCELLED' &&
+            st !== 'CREDITED' &&
+            s.status !== 4 &&
+            s.status !== 6
+          );
+        });
 
         const isPrivileged =
           this.authService.isSuperUser() ||
@@ -419,10 +429,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
           });
         }
 
-        const totalAmount = dateFilteredSales.reduce(
-          (acc: number, s: any) => acc + (s.totalAmount || s.total || 0),
-          0,
-        );
+        const totalAmount =
+          Math.round(
+            dateFilteredSales.reduce(
+              (acc: number, s: any) =>
+                acc + (Number(s.totalAmount ?? s.total ?? 0) || 0),
+              0,
+            ) * 100,
+          ) / 100;
         this.todaySalesTotal.set(totalAmount);
         this.todaySalesCount.set(dateFilteredSales.length);
 
@@ -443,19 +457,29 @@ export class DashboardComponent implements OnInit, OnDestroy {
               .catch(() => ({ success: false, data: null })),
           ]);
           if (cashRes?.success && cashRes.data) {
-            const activeCount = cashRes.data.filter(
-              (c: any) =>
+            const activeCount = cashRes.data.filter((c: any) => {
+              const st = String(c.status ?? '').toUpperCase();
+              return (
                 c.isOpen === true ||
-                c.status === 'Open' ||
-                c.status === 'Opened',
-            ).length;
+                st === 'OPEN' ||
+                st === 'OPENED' ||
+                c.status === 0
+              );
+            }).length;
             this.activeCashRegistersCount.set(activeCount);
           }
           if (activeSessionRes?.success && activeSessionRes.data) {
-            const s = activeSessionRes.data;
+            const s: any = activeSessionRes.data;
             this.activeCashSession.set(s);
+            const estCash =
+              s.expectedCash ??
+              s.expectedAmount ??
+              s.currentBalance ??
+              (Number(s.initialAmount || 0) +
+                Number(s.totalIn || 0) -
+                Number(s.totalOut || 0));
             this.activeCashEstimatedCash.set(
-              s.currentBalance ?? s.initialAmount + s.totalIn - s.totalOut,
+              Math.round((Number(estCash) || 0) * 100) / 100,
             );
           } else {
             this.activeCashSession.set(null);
@@ -510,8 +534,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
           }
         }
 
+        const physicalProducts = allProducts.filter((p: any) => {
+          const isService = p.isService === true || p.productTypeId === 2;
+          return !isService && p.active !== false && !p.isDeleted;
+        });
         this.productsList.set(allProducts);
-        this.productsCount.set(allProducts.length);
+        this.productsCount.set(physicalProducts.length);
 
         // Mapear stock consolidado por ID de producto
         const consolidatedStockMap = new Map<number, number>();

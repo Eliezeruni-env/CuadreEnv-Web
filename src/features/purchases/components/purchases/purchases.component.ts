@@ -117,18 +117,27 @@ export class PurchasesComponent implements OnInit {
   purchaseItems = signal<PurchaseLineItem[]>([]);
 
   readonly orderSubtotalGross = computed(() => {
-    return this.purchaseItems().reduce((sum, item) => {
-      const gross = item.quantity * item.unitCost * (1 - item.discountPercent / 100);
-      return sum + gross;
+    const sum = this.purchaseItems().reduce((acc, item) => {
+      const qty = Math.max(0, Number(item.quantity) || 0);
+      const unitCost = Math.max(0, Number(item.unitCost) || 0);
+      const disc = Math.max(0, Math.min(100, Number(item.discountPercent) || 0));
+      const gross = Math.round(qty * unitCost * (1 - disc / 100) * 100) / 100;
+      return acc + gross;
     }, 0);
+    return Math.round(sum * 100) / 100;
   });
 
   readonly orderItbisTotal = computed(() => {
-    return this.purchaseItems().reduce((sum, item) => {
-      const gross = item.quantity * item.unitCost * (1 - item.discountPercent / 100);
-      const tax = gross * (item.taxPercent / 100);
-      return sum + tax;
+    const sum = this.purchaseItems().reduce((acc, item) => {
+      const qty = Math.max(0, Number(item.quantity) || 0);
+      const unitCost = Math.max(0, Number(item.unitCost) || 0);
+      const disc = Math.max(0, Math.min(100, Number(item.discountPercent) || 0));
+      const taxPct = Math.max(0, Number(item.taxPercent) || 0);
+      const gross = Math.round(qty * unitCost * (1 - disc / 100) * 100) / 100;
+      const tax = Math.round(gross * (taxPct / 100) * 100) / 100;
+      return acc + tax;
     }, 0);
+    return Math.round(sum * 100) / 100;
   });
 
   readonly orderTotalAmount = computed(() => {
