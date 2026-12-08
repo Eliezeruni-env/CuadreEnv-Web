@@ -25,7 +25,7 @@ export class AgendaPublicBookingComponent implements OnInit {
   private readonly agendaService = inject(AgendaService);
   private readonly notificationService = inject(NotificationService);
 
-  slug = signal<string>('barberia-central');
+  slug = signal<string>('');
   isLoading = signal<boolean>(true);
   isSubmitting = signal<boolean>(false);
 

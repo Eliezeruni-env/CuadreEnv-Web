@@ -14,8 +14,8 @@ export class AgendaPublicVoucherComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly agendaService = inject(AgendaService);
 
-  slug = signal<string>('barberia-central');
-  bookingCode = signal<string>('CIT-000128');
+  slug = signal<string>('');
+  bookingCode = signal<string>('');
   token = signal<string>('');
 
   isLoading = signal<boolean>(true);

@@ -206,24 +206,30 @@ export class AuthService {
       );
       this.moduleRefreshInterval = window.setInterval(
         this.refreshModulesInBackground,
-        30_000,
+        60_000,
       );
     }
     this.initializeSession();
   }
 
+  private lastModuleRefreshAt = 0;
+
   private readonly refreshModulesWhenActive = () => {
+    const now = Date.now();
+    if (now - this.lastModuleRefreshAt < 15_000) return;
     if (
       this.isAuthenticated() &&
       (document.visibilityState === 'visible' ||
         document.visibilityState === undefined)
     ) {
+      this.lastModuleRefreshAt = now;
       void this.refreshModuleEntitlements(true);
     }
   };
 
   private readonly refreshModulesInBackground = () => {
     if (this.isAuthenticated() && document.visibilityState === 'visible') {
+      this.lastModuleRefreshAt = Date.now();
       void this.refreshModuleEntitlements(true);
     }
   };
