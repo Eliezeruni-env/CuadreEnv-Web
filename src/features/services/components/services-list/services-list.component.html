@@ -45,80 +45,62 @@
     </div>
   </div>
 
-  <!-- 4 KPI Cards Grid (Exact Match Image 4) -->
-  <div class="row g-3 mb-4">
+  <!-- 4 KPI Cards Grid -->
+  <div class="services-kpi-grid mb-4">
     <!-- 1. Total servicios -->
-    <div class="col-sm-6 col-xl-3">
-      <div class="kpi-card card border rounded-4 p-3.5 bg-white shadow-2xs h-100">
-        <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-wrap text-secondary">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-            </svg>
-          </div>
-          <div>
-            <span class="kpi-label text-secondary small d-block">Total servicios</span>
-            <h3 class="kpi-val fw-bold text-dark mb-0">{{ totalCount() }}</h3>
-          </div>
-        </div>
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap icon-slate">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Total servicios</span>
+        <h3 class="kpi-val">{{ totalCount() }}</h3>
       </div>
     </div>
 
     <!-- 2. Servicios activos -->
-    <div class="col-sm-6 col-xl-3">
-      <div class="kpi-card card border rounded-4 p-3.5 bg-white shadow-2xs h-100">
-        <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-wrap text-success">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="16 12 12 8 8 12"></polyline>
-              <line x1="12" y1="16" x2="12" y2="8"></line>
-              <polyline points="9 11 12 14 22 4"></polyline>
-            </svg>
-          </div>
-          <div>
-            <span class="kpi-label text-secondary small d-block">Servicios activos</span>
-            <h3 class="kpi-val fw-bold text-dark mb-0">{{ activeCount() }}</h3>
-          </div>
-        </div>
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Servicios activos</span>
+        <h3 class="kpi-val">{{ activeCount() }}</h3>
       </div>
     </div>
 
     <!-- 3. Tarifa promedio -->
-    <div class="col-sm-6 col-xl-3">
-      <div class="kpi-card card border rounded-4 p-3.5 bg-white shadow-2xs h-100">
-        <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-wrap text-primary">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-              <circle cx="12" cy="12" r="2"></circle>
-              <path d="M6 12h.01M18 12h.01"></path>
-            </svg>
-          </div>
-          <div>
-            <span class="kpi-label text-secondary small d-block">Tarifa promedio</span>
-            <h3 class="kpi-val fw-bold text-dark font-monospace mb-0">RD${{ avgPrice() | number: '1.2-2' }}</h3>
-          </div>
-        </div>
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap icon-blue">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+          <circle cx="12" cy="12" r="2"></circle>
+          <path d="M6 12h.01M18 12h.01"></path>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Tarifa promedio</span>
+        <h3 class="kpi-val font-monospace">RD$ {{ avgPrice() | number: '1.2-2' }}</h3>
       </div>
     </div>
 
     <!-- 4. Categorías -->
-    <div class="col-sm-6 col-xl-3">
-      <div class="kpi-card card border rounded-4 p-3.5 bg-white shadow-2xs h-100">
-        <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-wrap text-indigo">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-              <line x1="7" y1="7" x2="7.01" y2="7"></line>
-            </svg>
-          </div>
-          <div>
-            <span class="kpi-label text-secondary small d-block">Categorías</span>
-            <h3 class="kpi-val fw-bold text-dark mb-0">{{ categories().length }}</h3>
-          </div>
-        </div>
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap icon-indigo">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+          <line x1="7" y1="7" x2="7.01" y2="7"></line>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Categorías</span>
+        <h3 class="kpi-val">{{ categories().length }}</h3>
       </div>
     </div>
   </div>
@@ -335,7 +317,7 @@
                   <div class="d-inline-flex align-items-center gap-1.5 justify-content-end">
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-secondary py-1 px-2 d-inline-flex align-items-center justify-content-center"
+                      class="btn-action-square btn-action-view"
                       (click)="openViewModal(item)"
                       title="Ver detalles"
                     >
@@ -347,7 +329,7 @@
 
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-primary py-1 px-2 d-inline-flex align-items-center justify-content-center"
+                      class="btn-action-square btn-action-edit"
                       (click)="openEditModal(item)"
                       title="Editar"
                     >
@@ -359,7 +341,7 @@
 
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-danger py-1 px-2 d-inline-flex align-items-center justify-content-center"
+                      class="btn-action-square btn-action-danger"
                       (click)="deleteService(item)"
                       title="Eliminar"
                     >

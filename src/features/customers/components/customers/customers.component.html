@@ -123,11 +123,11 @@
                         🔒 Sistema
                       </span>
                     } @else {
-                      <div class="action-btn-group justify-content-center">
+                      <div class="d-inline-flex align-items-center justify-content-center gap-1.5">
                         @if (permissionService.canEdit('customers')) {
                           <button
-                            class="btn-action-icon"
-                            [ngClass]="c.active !== false ? 'text-warning' : 'text-success'"
+                            class="btn-action-square"
+                            [ngClass]="c.active !== false ? 'btn-action-warning' : 'btn-action-success'"
                             type="button"
                             (click)="toggleCustomerStatus(c)"
                             [title]="c.active !== false ? 'Desactivar cliente' : 'Activar cliente'"
@@ -147,7 +147,7 @@
                             }
                           </button>
                           <button
-                            class="btn-action-icon btn-action-edit"
+                            class="btn-action-square btn-action-edit"
                             type="button"
                             (click)="openEditModal(c)"
                             title="Editar cliente"
@@ -160,7 +160,7 @@
                         }
                         @if (permissionService.canDelete('customers')) {
                           <button
-                            class="btn-action-icon btn-action-delete"
+                            class="btn-action-square btn-action-danger"
                             type="button"
                             (click)="deleteCustomer(c.id!)"
                             title="Eliminar cliente"

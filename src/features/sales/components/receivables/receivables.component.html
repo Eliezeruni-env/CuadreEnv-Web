@@ -396,6 +396,14 @@
           </tbody>
         </table>
       </div>
+
+      <app-list-pagination
+        [currentPage]="currentPage()"
+        [totalItems]="filteredReceivables().length"
+        [pageSize]="pageSize"
+        [label]="'registros'"
+        (pageChange)="onPageChange($event)"
+      ></app-list-pagination>
     </div>
   } @else {
     <!-- Cards Grid View -->
@@ -454,21 +462,19 @@
         </div>
       }
     </div>
+
+    @if (filteredReceivables().length > 0) {
+      <div class="table-card mt-3">
+        <app-list-pagination
+          [currentPage]="currentPage()"
+          [totalItems]="filteredReceivables().length"
+          [pageSize]="pageSize"
+          [label]="'registros'"
+          (pageChange)="onPageChange($event)"
+        ></app-list-pagination>
+      </div>
+    }
   }
-
-  <!-- Footer Info & Pagination -->
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
-    <div class="text-muted small">
-      {{ filteredReceivables().length }} {{ filteredReceivables().length === 1 ? 'registro' : 'registros' }}
-    </div>
-
-    <app-list-pagination
-      [currentPage]="currentPage()"
-      [totalItems]="filteredReceivables().length"
-      [pageSize]="pageSize"
-      (pageChange)="onPageChange($event)"
-    ></app-list-pagination>
-  </div>
 </div>
 
 <!-- Modals -->

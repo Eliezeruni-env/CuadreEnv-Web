@@ -16,15 +16,20 @@
   cursor: pointer;
 }
 
-// Fractional spacing helpers matching half-step utilities (1.5, 2.5, 3.5)
+// Fractional spacing helpers matching half-step utilities (0.5, 1.5, 2.5, 3.5)
 .gap-1\.5 { gap: 0.375rem !important; }
 .gap-2\.5 { gap: 0.625rem !important; }
 .gap-3\.5 { gap: 0.875rem !important; }
 .p-1\.5   { padding: 0.375rem !important; }
 .p-2\.5   { padding: 0.625rem !important; }
+.p-3\.5   { padding: 1.125rem !important; }
 .px-1\.5  { padding-left: 0.375rem !important; padding-right: 0.375rem !important; }
 .px-2\.5  { padding-left: 0.625rem !important; padding-right: 0.625rem !important; }
+.px-3\.5  { padding-left: 1.125rem !important; padding-right: 1.125rem !important; }
+.py-0\.5  { padding-top: 0.125rem !important; padding-bottom: 0.125rem !important; }
 .py-1\.5  { padding-top: 0.375rem !important; padding-bottom: 0.375rem !important; }
+.py-2\.5  { padding-top: 0.625rem !important; padding-bottom: 0.625rem !important; }
+.py-3\.5  { padding-top: 1.125rem !important; padding-bottom: 1.125rem !important; }
 .ps-2\.5  { padding-left: 0.625rem !important; }
 .pe-2\.5  { padding-right: 0.625rem !important; }
 .pe-3\.5  { padding-right: 0.875rem !important; }
@@ -682,113 +687,136 @@ app-default-header,
   }
 }
 
-// Action Square Buttons in Tables
-.btn-action-square {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--ce-border, #E2E8F0);
-  background: #FFFFFF;
-  color: var(--ce-text-secondary, #64748B);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+// ============================================================================
+// SISTEMA UNIFICADO DE BOTONES DE ACCIÓN EN TABLAS (Único estilo en toda la app)
+// ============================================================================
+.btn-action-square,
+.action-btn-group .btn-action-icon,
+.action-icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--ce-border, #E2E8F0) !important;
+  background: #FFFFFF !important;
+  color: var(--ce-text-secondary, #475569) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: all 0.15s ease-in-out;
 
-  &:hover {
-    background: #F8FAFC;
-    color: var(--ce-text-primary, #0F172A);
-    border-color: #CBD5E1;
+  svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  &:hover:not(:disabled) {
+    background: #F8FAFC !important;
+    color: var(--ce-text-primary, #0F172A) !important;
+    border-color: #CBD5E1 !important;
     transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
   }
 
   &.btn-action-view,
   &.btn-action-primary {
-    color: var(--ce-accent, #4F46E5);
-    &:hover {
-      background: #EEF2FF;
-      border-color: #C7D2FE;
-    }
-  }
-
-  &.btn-action-refund {
-    color: var(--ce-warning, #D97706);
-    &:hover {
-      background: #FFFBEB;
-      border-color: #FDE68A;
-    }
-  }
-
-  &.btn-action-success {
-    color: var(--ce-success, #059669);
-    &:hover {
-      background: #ECFDF5;
-      border-color: #A7F3D0;
-    }
-  }
-
-  &.btn-action-invoice-square {
-    color: #059669;
-    border-color: #a7f3d0;
-    background: #ecfdf5;
-
+    color: var(--ce-accent, #4F46E5) !important;
     &:hover:not(:disabled) {
-      background: #d1fae5;
-      color: #047857;
-      border-color: #6ee7b7;
-    }
-
-    &:disabled,
-    &.btn-action-converted {
-      background-color: #f1f5f9;
-      border-color: #e2e8f0;
-      color: #94a3b8;
-      cursor: not-allowed;
-      opacity: 0.55;
-    }
-  }
-
-  &.btn-action-danger {
-    color: var(--ce-danger, #DC2626);
-    &:hover {
-      background: #FEF2F2;
-      border-color: #FECACA;
+      background: #EEF2FF !important;
+      border-color: #C7D2FE !important;
+      color: #4338CA !important;
     }
   }
 
   &.btn-action-edit {
-    color: var(--ce-accent, #4F46E5);
-    &:hover {
-      background: #EEF2FF;
-      border-color: #C7D2FE;
+    color: #2563EB !important;
+    &:hover:not(:disabled) {
+      background: #EFF6FF !important;
+      border-color: #BFDBFE !important;
+      color: #1D4ED8 !important;
     }
   }
 
-  &.btn-action-success {
-    color: var(--ce-success, #059669);
-    &:hover {
-      background: #ECFDF5;
-      border-color: #A7F3D0;
+  &.btn-action-print,
+  &.btn-action-info {
+    color: #0284C7 !important;
+    &:hover:not(:disabled) {
+      background: #E0F2FE !important;
+      border-color: #BAE6FD !important;
+      color: #0369A1 !important;
+    }
+  }
+
+  &.btn-action-refund,
+  &.btn-action-warning {
+    color: var(--ce-warning, #D97706) !important;
+    &:hover:not(:disabled) {
+      background: #FFFBEB !important;
+      border-color: #FDE68A !important;
+      color: #B45309 !important;
+    }
+  }
+
+  &.btn-action-success,
+  &.btn-action-whatsapp {
+    color: var(--ce-success, #059669) !important;
+    &:hover:not(:disabled) {
+      background: #ECFDF5 !important;
+      border-color: #A7F3D0 !important;
+      color: #047857 !important;
+    }
+  }
+
+  &.btn-action-danger,
+  &.btn-action-delete,
+  &.btn-action-void {
+    color: var(--ce-danger, #DC2626) !important;
+    &:hover:not(:disabled) {
+      background: #FEF2F2 !important;
+      border-color: #FECACA !important;
+      color: #B91C1C !important;
+    }
+  }
+
+  &.btn-action-neutral,
+  &.btn-action-secondary {
+    color: #64748B !important;
+    &:hover:not(:disabled) {
+      background: #F1F5F9 !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
     }
   }
 
   &.btn-action-invoice-square {
-    color: #059669;
-    border-color: #a7f3d0;
-    background: #ecfdf5;
+    color: #059669 !important;
+    border-color: #A7F3D0 !important;
+    background: #ECFDF5 !important;
 
     &:hover:not(:disabled) {
-      background: #d1fae5;
-      color: #047857;
-      border-color: #6ee7b7;
+      background: #D1FAE5 !important;
+      color: #047857 !important;
+      border-color: #6EE7B7 !important;
     }
 
     &:disabled,
     &.btn-action-converted {
-      background-color: #f1f5f9;
-      border-color: #e2e8f0;
-      color: #94a3b8;
+      background-color: #F1F5F9 !important;
+      border-color: #E2E8F0 !important;
+      color: #94A3B8 !important;
       cursor: not-allowed;
       opacity: 0.55;
     }

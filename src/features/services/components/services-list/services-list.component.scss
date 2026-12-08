@@ -40,33 +40,77 @@
   }
 }
 
+.services-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
 .kpi-card {
-  border-color: #E2E8F0;
-  transition: all 0.15s ease;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.875rem;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
 
   &:hover {
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
   }
 
   .kpi-icon-wrap {
     width: 44px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: 0.65rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #F8FAFC;
-    border: 1px solid #F1F5F9;
+    flex-shrink: 0;
+
+    &.icon-slate {
+      background-color: #F1F5F9;
+      color: #475569;
+    }
+
+    &.icon-green {
+      background-color: #ECFDF5;
+      color: #059669;
+    }
+
+    &.icon-blue {
+      background-color: #EFF6FF;
+      color: #2563EB;
+    }
+
+    &.icon-indigo {
+      background-color: #EEF2FF;
+      color: #4F46E5;
+    }
+  }
+
+  .kpi-content {
+    min-width: 0;
   }
 
   .kpi-label {
-    font-size: 12px;
-    font-weight: 500;
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748B;
+    margin-bottom: 0.15rem;
+    line-height: 1.25;
   }
 
   .kpi-val {
-    font-size: 22px;
-    letter-spacing: -0.01em;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
   }
 }
 
@@ -152,26 +196,6 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-}
-
-.action-icon-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #64748B;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-  cursor: pointer;
-
-  &:hover {
-    background: #F1F5F9;
-    color: #0F172A;
-    border-color: #E2E8F0;
-  }
 }
 
 .shadow-2xs {

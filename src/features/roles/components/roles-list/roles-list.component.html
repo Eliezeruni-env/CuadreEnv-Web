@@ -222,7 +222,7 @@
                   <!-- Button to go to Permission Matrix for this specific role -->
                   <button
                     type="button"
-                    class="btn btn-sm btn-light border text-secondary role-action-btn"
+                    class="btn-action-square btn-action-view"
                     title="Configurar permisos en Matriz"
                     (click)="goToMatrix(role)"
                   >
@@ -238,7 +238,7 @@
                   <!-- Edit Role -->
                   <button
                     type="button"
-                    class="btn btn-sm btn-light border text-secondary role-action-btn"
+                    class="btn-action-square btn-action-edit"
                     title="Editar información del rol"
                     (click)="openEditModal(role)"
                   >
@@ -252,7 +252,7 @@
                   @if (!role.isSystem) {
                     <button
                       type="button"
-                      class="btn btn-sm btn-light border text-danger role-action-btn"
+                      class="btn-action-square btn-action-danger"
                       title="Eliminar rol"
                       (click)="promptDeleteRole(role)"
                     >
