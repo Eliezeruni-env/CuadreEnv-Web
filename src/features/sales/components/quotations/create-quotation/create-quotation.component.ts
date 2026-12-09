@@ -7,7 +7,7 @@ import {
   CustomerService,
   DEFAULT_CASH_CUSTOMER,
 } from '../../../../customers/services/customer.service';
-import { ProductService } from '../../../../products/services/product.service';
+import { ProductService, isSellableProduct } from '../../../../products/services/product.service';
 import { WarehouseService } from '../../../../inventory/services/warehouse.service';
 import { StockService } from '../../../../inventory/services/stock.service';
 import { NotificationService } from '../../../../cuadreEnv/services/notification.service';
@@ -174,7 +174,7 @@ export class CreateQuotationComponent implements OnInit {
 
       const prodRes = await this.productService.getPagedProducts(1, 150);
       if (prodRes?.data?.items) {
-        this.allProducts.set(prodRes.data.items);
+        this.allProducts.set(prodRes.data.items.filter((p: any) => isSellableProduct(p)));
       }
     } catch (e) {
       console.warn('Error loading catalogs:', e);

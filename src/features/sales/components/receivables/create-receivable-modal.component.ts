@@ -18,7 +18,7 @@ import {
 } from '@angular/forms';
 import { CustomerService } from '../../../customers/services/customer.service';
 import { ReceivableService, ReceivableItemDto } from '../../services/receivable.service';
-import { ProductService } from '../../../products/services/product.service';
+import { ProductService, isSellableProduct } from '../../../products/services/product.service';
 import { WarehouseService } from '../../../inventory/services/warehouse.service';
 import { StockService } from '../../../inventory/services/stock.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
@@ -204,7 +204,7 @@ export class CreateReceivableModalComponent implements OnInit {
       const res = await this.productService.getPagedProducts(1, 100);
       if (res.success && res.data) {
         const items = res.data.items || (Array.isArray(res.data) ? res.data : []);
-        this.products.set(items);
+        this.products.set(items.filter((p: any) => isSellableProduct(p)));
       }
     } catch (e: any) {
       console.error('Error loading products:', e);

@@ -185,6 +185,61 @@ export class ListbillingComponent implements OnInit {
   isEmailModalOpen = false;
   selectedInvoiceForEmail: Billing | null = null;
 
+  // Modal Convertir Venta sin e-CF -> Factura Fiscal (e-CF / NCF)
+  fiscalizeTarget = signal<Billing | null>(null);
+  fiscalizeVoucherTypeId = signal<number>(1); // 1=B02, 2=B01, 3=B15, 4=B14
+  fiscalizeRnc = signal<string>('');
+  isFiscalizing = signal<boolean>(false);
+
+  openFiscalizeModal(billing: Billing): void {
+    this.fiscalizeTarget.set(billing);
+    const existingRnc = (billing.clientRnc || '').trim();
+    this.fiscalizeRnc.set(existingRnc === '000-0000000-0' ? '' : existingRnc);
+    this.fiscalizeVoucherTypeId.set(existingRnc && existingRnc.length >= 9 && existingRnc !== '000-0000000-0' ? 2 : 1);
+  }
+
+  closeFiscalizeModal(): void {
+    if (this.isFiscalizing()) return;
+    this.fiscalizeTarget.set(null);
+  }
+
+  async confirmFiscalize(): Promise<void> {
+    const target = this.fiscalizeTarget();
+    if (!target?.id) return;
+
+    const vType = this.fiscalizeVoucherTypeId();
+    const rnc = this.fiscalizeRnc().trim();
+    if (vType === 2 && !rnc) {
+      this.notificationService.warning('Ingresa el RNC o Cédula para emitir Crédito Fiscal (B01).');
+      return;
+    }
+
+    this.isFiscalizing.set(true);
+    try {
+      const res = await this.billingService.fiscalizeBilling(
+        target.id,
+        vType,
+        rnc || undefined,
+        target.clientName,
+      );
+      if (res?.success && res.data) {
+        this.billings.update((list) =>
+          list.map((item) => (item.id === target.id ? { ...res.data!, showDetail: item.showDetail } : item)),
+        );
+        this.notificationService.success(
+          res.message || 'Venta convertida a factura fiscal (e-CF / NCF) exitosamente.',
+        );
+        this.fiscalizeTarget.set(null);
+      } else {
+        this.notificationService.error(res?.message || 'No se pudo convertir la venta a factura fiscal.');
+      }
+    } catch (e: any) {
+      this.notificationService.showApiError(e);
+    } finally {
+      this.isFiscalizing.set(false);
+    }
+  }
+
   // Image 2 Universal Comprobante Modal
   isReceiptModalOpen = signal<boolean>(false);
   selectedReceiptData: MovementReceiptData | null = null;

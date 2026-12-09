@@ -267,6 +267,21 @@
                     }
                     <td class="text-center pe-3">
                       <div class="d-flex align-items-center justify-content-center gap-1.5">
+                        <!-- Convertir Venta sin e-CF a Factura Fiscal (e-CF / NCF) -->
+                        @if ((b.isNonFiscal || b.voucherTypeId === 0) && !b.hasAFullCreditNote && b.statusId !== 3) {
+                          <button
+                            class="btn-action-square btn-action-invoice-square"
+                            type="button"
+                            (click)="openFiscalizeModal(b)"
+                            title="Enviar y convertir a Factura con e-CF / NCF"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                              <polyline points="14 2 14 8 20 8"></polyline>
+                              <path d="M9 15l2 2 4-4"></path>
+                            </svg>
+                          </button>
+                        }
                         <!-- Ver Factura / Detalles -->
                         <button
                           class="btn-action-square btn-action-view"
@@ -295,111 +310,141 @@
                     </td>
                   </tr>
 
-                  <!-- Fila Detail Expandible (Subtabla de Artículos Facturados - Diseño Unificado Captura 1) -->
+                  <!-- Fila Detail Expandible (Estilo Unificado Cotizaciones) -->
                   @if (b.showDetail) {
-                    <tr class="detail-row">
-                      <td colspan="9" class="p-3 bg-slate-50">
-                        <div class="billing-detail-card" style="border-left: 3.5px solid #6366F1;">
-                          <!-- Cabecera de la subtabla -->
-                          <div class="billing-detail-header d-flex justify-content-between align-items-center py-2 px-3">
-                            <div class="d-flex align-items-center gap-2">
-                              <div class="detail-header-icon" style="background: #EEF2FF; color: #4F46E5;">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                                </svg>
+                    <tr class="unified-detail-row">
+                      <td colspan="9">
+                        <div class="unified-detail-panel">
+                          <div class="row g-3">
+                            <!-- Columna Izquierda: Metadatos del Documento -->
+                            <div class="col-lg-3 col-md-4">
+                              <h6 class="detail-section-title">
+                                {{ (b.isNonFiscal || b.voucherTypeId === 0) ? 'Detalle de la venta' : 'Detalle de la factura' }}
+                              </h6>
+                              <div class="detail-info-list">
+                                <div class="info-item">
+                                  <span class="info-label">Documento:</span>
+                                  <span class="info-value font-monospace fw-bold">{{ b.billingNumber || ('#' + b.id) }}</span>
+                                </div>
+                                <div class="info-item">
+                                  <span class="info-label">Cliente:</span>
+                                  <span class="info-value fw-medium">{{ b.clientName || 'Consumidor Final' }}</span>
+                                </div>
+                                <div class="info-item">
+                                  <span class="info-label">Emisión:</span>
+                                  <span class="info-value">{{ formatBillingDate(b.creationDate) }}</span>
+                                </div>
+                                <div class="info-item">
+                                  <span class="info-label">Modalidad:</span>
+                                  <span class="info-value fw-medium">
+                                    {{ (b.isNonFiscal || b.voucherTypeId === 0) ? 'Venta sin e-CF' : (b.voucherTypeName || 'Fiscal e-CF') }}
+                                  </span>
+                                </div>
+                                @if (b.ncf && !b.isNonFiscal) {
+                                  <div class="info-item">
+                                    <span class="info-label">NCF:</span>
+                                    <span class="info-value font-monospace">{{ b.ncf }}</span>
+                                  </div>
+                                }
+                                @if (b.isDelivery || (b.deliveryFee && b.deliveryFee > 0) || b.deliveryAddress) {
+                                  <div class="info-item">
+                                    <span class="info-label">Ubicación / Envío:</span>
+                                    <span class="info-value text-primary">{{ b.deliveryAddress || 'Registrada' }}</span>
+                                  </div>
+                                }
                               </div>
-                              <span class="fw-bold text-dark" style="font-size: 0.85rem;">
-                                Artículos vendidos · {{ (b.productDetails || b.details || []).length }} producto, {{ (b.productDetails || b.details || [])[0]?.quantity || 4 }} uds.
-                              </span>
                             </div>
-                          </div>
 
-                          <!-- Contenido de la subtabla -->
-                          <div class="billing-detail-body">
-                            <div class="table-responsive">
-                              <table class="table billing-subtable mb-0 align-middle" style="font-size: 0.82rem;">
-                                <thead class="text-secondary font-monospace" style="font-size: 0.72rem; text-transform: uppercase;">
-                                  <tr>
-                                    <th class="ps-3" style="width: 140px;">Código</th>
-                                    <th>Producto</th>
-                                    <th class="text-center" style="width: 80px;">Cant.</th>
-                                    <th class="text-end" style="width: 110px;">Precio unit.</th>
-                                    <th class="text-center" style="width: 90px;">Descuento</th>
-                                    <th class="text-end" style="width: 110px;">Subtotal</th>
-                                    <th class="text-end" style="width: 100px;">ITBIS</th>
-                                    <th class="text-end pe-3" style="width: 120px;">Total</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  @for (item of (b.productDetails || b.details || []); track $index) {
+                            <!-- Columna Central: Tabla de Ítems -->
+                            <div class="col-lg-6 col-md-8">
+                              <h6 class="detail-section-title">
+                                Ítems facturados ({{ (b.productDetails || b.details || []).length }})
+                              </h6>
+                              <div class="table-responsive">
+                                <table class="table table-sm subitems-table mb-0">
+                                  <thead>
                                     <tr>
-                                      <td class="ps-3 font-monospace text-secondary">
-                                        {{ item.barCode || ('5449000000996') }}
-                                      </td>
-                                      <td>
-                                        <span class="fw-semibold text-dark">{{ item.productName || 'Coca-Cola Original · COCA-COLA SERVICES SA/NV' }}</span>
-                                      </td>
-                                      <td class="text-center font-monospace">
-                                        @if (item.creditedQuantity && item.creditedQuantity > 0) {
-                                          <div class="d-flex flex-column align-items-center">
-                                            <span class="fw-bold text-dark">{{ item.quantity }}</span>
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle extra-small mt-0.5" style="font-size: 0.68rem;" title="Unidades devueltas por Nota de Crédito">
-                                              -{{ item.creditedQuantity }} NC ({{ item.originalQuantity || (item.quantity + item.creditedQuantity) }} inicial)
-                                            </span>
-                                          </div>
-                                        } @else {
-                                          <span>{{ item.quantity }}</span>
-                                        }
-                                      </td>
-                                      <td class="text-end font-monospace">RD$ {{ item.price | number:'1.2-2' }}</td>
-                                      <td class="text-center font-monospace text-secondary">
-                                        RD$ 0.00
-                                      </td>
-                                      <td class="text-end font-monospace">RD$ {{ (item.subTotal || (item.quantity * item.price)) | number:'1.2-2' }}</td>
-                                      <td class="text-end font-monospace text-secondary">RD$ {{ (item.itbisAmount || 0) | number:'1.2-2' }}</td>
-                                      <td class="text-end pe-3 fw-bold text-success font-monospace">
-                                        RD$ {{ (item.totalAmount || (item.subTotal + (item.itbisAmount || 0))) | number:'1.2-2' }}
-                                      </td>
+                                      <th style="width: 32px;">#</th>
+                                      <th>Descripción</th>
+                                      <th class="text-center" style="width: 85px;">Cantidad</th>
+                                      <th class="text-end" style="width: 105px;">Precio unitario</th>
+                                      <th class="text-end" style="width: 105px;">Subtotal</th>
                                     </tr>
-                                  }
-                                </tbody>
-                              </table>
+                                  </thead>
+                                  <tbody>
+                                    @for (item of (b.productDetails || b.details || []); track $index; let idx = $index) {
+                                      <tr>
+                                        <td class="text-muted">{{ idx + 1 }}</td>
+                                        <td>
+                                          <div class="fw-medium text-dark">{{ item.productName || ('Producto #' + item.productId) }}</div>
+                                          @if (item.barCode) {
+                                            <small class="text-muted font-monospace" style="font-size: 0.7rem;">{{ item.barCode }}</small>
+                                          }
+                                        </td>
+                                        <td class="text-center font-monospace">
+                                          {{ item.quantity | number:'1.0-2' }} und
+                                          @if (item.creditedQuantity && item.creditedQuantity > 0) {
+                                            <span class="badge bg-danger-subtle text-danger d-block mt-1" style="font-size: 0.65rem;">
+                                              -{{ item.creditedQuantity }} NC
+                                            </span>
+                                          }
+                                        </td>
+                                        <td class="text-end font-monospace">RD${{ item.price | number:'1.2-2' }}</td>
+                                        <td class="text-end font-monospace fw-semibold">
+                                          RD${{ (item.subTotal || (item.quantity * item.price)) | number:'1.2-2' }}
+                                        </td>
+                                      </tr>
+                                    }
+                                  </tbody>
+                                </table>
+                              </div>
                             </div>
 
-                            <!-- Detalles de Envío a Domicilio (cuando aplica) -->
-                            @if (b.isDelivery || (b.deliveryFee && b.deliveryFee > 0) || b.deliveryAddress) {
-                              <div class="px-3 py-2.5 border-top d-flex flex-wrap justify-content-between align-items-center gap-2" style="background-color: #f0f7ff;">
-                                <div class="d-flex align-items-center gap-2 small">
-                                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="1" y="3" width="15" height="13"></rect>
-                                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-                                    <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                                    <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                            <!-- Columna Derecha: Acciones y Total -->
+                            <div class="col-lg-3 col-md-12 d-flex flex-column justify-content-between align-items-end text-end action-panel-box">
+                              <div class="w-100">
+                                @if ((b.isNonFiscal || b.voucherTypeId === 0) && !b.hasAFullCreditNote && b.statusId !== 3) {
+                                  <button type="button" class="btn btn-panel-primary w-100 mb-2" (click)="openFiscalizeModal(b)">
+                                    → Convertir a Factura con e-CF
+                                  </button>
+                                } @else {
+                                  <div class="alert alert-success py-2 px-3 small w-100 text-start mb-2">
+                                    ✓ {{ b.ncf ? 'Comprobante ' + b.ncf : (b.statusName || 'Factura emitida') }}
+                                  </div>
+                                }
+                                <button
+                                  type="button"
+                                  class="btn btn-panel-outline w-100 d-flex align-items-center justify-content-center gap-1.5"
+                                  (click)="openReceiptModal(b)"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                    <rect x="6" y="14" width="12" height="8"></rect>
                                   </svg>
-                                  <span class="fw-bold text-primary">Envío a Domicilio:</span>
-                                  <span class="text-dark">{{ b.deliveryAddress || 'Dirección no especificada' }}</span>
-                                </div>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2.5 py-1">
-                                  Costo de envío: RD$ {{ (b.deliveryFee || 0) | number:'1.2-2' }}
-                                </span>
+                                  <span>Ver / Imprimir Comprobante</span>
+                                </button>
                               </div>
-                            }
 
-                            <!-- Summary bar at bottom right of subtable card -->
-                            <div class="p-2.5 bg-light-subtle border-top d-flex flex-wrap justify-content-end align-items-center gap-4">
-                              <div class="small text-secondary font-monospace">
-                                Subtotal <strong class="text-dark">RD$ {{ b.amountSubTotal | number:'1.2-2' }}</strong>
-                              </div>
-                              <div class="small text-secondary font-monospace">
-                                ITBIS <strong class="text-dark">RD$ {{ b.amountItbis | number:'1.2-2' }}</strong>
-                              </div>
-                              @if (b.isDelivery || (b.deliveryFee && b.deliveryFee > 0)) {
-                                <div class="small text-primary font-monospace">
-                                  Envío / Delivery <strong>RD$ {{ (b.deliveryFee || 0) | number:'1.2-2' }}</strong>
+                              <div class="w-100 mt-3 pt-2 border-top">
+                                <div class="d-flex justify-content-between small text-muted mb-1">
+                                  <span>Subtotal:</span>
+                                  <span class="font-monospace">RD${{ b.amountSubTotal | number:'1.2-2' }}</span>
                                 </div>
-                              }
-                              <div class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-3 py-1.5 fs-6">
-                                Total RD$ {{ b.amountTotal | number:'1.2-2' }}
+                                <div class="d-flex justify-content-between small text-muted mb-1">
+                                  <span>ITBIS:</span>
+                                  <span class="font-monospace">RD${{ b.amountItbis | number:'1.2-2' }}</span>
+                                </div>
+                                @if (b.isDelivery || (b.deliveryFee && b.deliveryFee > 0)) {
+                                  <div class="d-flex justify-content-between small text-primary mb-1">
+                                    <span>Envío / Traslado:</span>
+                                    <span class="font-monospace">RD${{ (b.deliveryFee || 0) | number:'1.2-2' }}</span>
+                                  </div>
+                                }
+                                <div class="total-summary-row">
+                                  <span class="total-label">Total:</span>
+                                  <span class="total-amount font-monospace">RD${{ b.amountTotal | number:'1.2-2' }}</span>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -453,6 +498,74 @@
 ></app-warehouse-movement-receipt-modal>
 
 
+
+<!-- Modal Convertir Venta sin e-CF a Factura Fiscal (e-CF / NCF) -->
+@if (fiscalizeTarget(); as target) {
+  <div class="modal-backdrop fade show" style="z-index: 1050;"></div>
+  <div class="modal fade show d-block" tabindex="-1" role="dialog" style="z-index: 1055;" (click)="closeFiscalizeModal()">
+    <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header bg-white border-bottom px-4 py-3">
+          <div>
+            <h5 class="modal-title fw-bold text-dark mb-0">Convertir a Factura Fiscal (e-CF / NCF)</h5>
+            <small class="text-muted">Documento origen: {{ target.billingNumber }} · {{ target.clientName || 'Consumidor Final' }}</small>
+          </div>
+          <button type="button" class="btn-close" (click)="closeFiscalizeModal()" [disabled]="isFiscalizing()"></button>
+        </div>
+
+        <div class="modal-body px-4 py-3">
+          <div class="alert alert-light border small mb-3">
+            Se asignará una secuencia fiscal NCF / e-CF a esta venta por <strong>RD$ {{ target.amountTotal | number:'1.2-2' }}</strong> y quedará lista para emisión y reporte DGII (607).
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">Tipo de Comprobante Fiscal</label>
+            <select
+              class="form-select"
+              [ngModel]="fiscalizeVoucherTypeId()"
+              (ngModelChange)="fiscalizeVoucherTypeId.set($event)"
+            >
+              <option [ngValue]="1">B02 - Consumidor Final</option>
+              <option [ngValue]="2">B01 - Crédito Fiscal</option>
+              <option [ngValue]="3">B15 - Gubernamental</option>
+              <option [ngValue]="4">B14 - Regímenes Especiales</option>
+            </select>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small fw-semibold text-secondary">
+              RNC / Cédula del Cliente
+              @if (fiscalizeVoucherTypeId() === 2) {
+                <span class="text-danger">*</span>
+              }
+            </label>
+            <input
+              type="text"
+              class="form-control font-monospace"
+              placeholder="Ej. 131-12345-6 o 001-0000000-0"
+              [ngModel]="fiscalizeRnc()"
+              (ngModelChange)="fiscalizeRnc.set($event)"
+            />
+          </div>
+        </div>
+
+        <div class="modal-footer bg-light border-top px-4 py-3">
+          <button type="button" class="btn btn-outline-secondary" (click)="closeFiscalizeModal()" [disabled]="isFiscalizing()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-navy text-white fw-semibold px-4" (click)="confirmFiscalize()" [disabled]="isFiscalizing()">
+            @if (isFiscalizing()) {
+              <span class="spinner-border spinner-border-sm me-2"></span>
+              <span>Convirtiendo...</span>
+            } @else {
+              <span>Emitir con e-CF / NCF</span>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- Send Email Modal Component -->
 @if (selectedInvoiceForEmail) {

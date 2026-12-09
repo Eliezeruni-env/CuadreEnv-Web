@@ -67,6 +67,51 @@
           </div>
         }
 
+        <!-- Localización donde se realizará el servicio (Opcional) -->
+        <div class="mb-4 p-3 border rounded-3 bg-light-subtle">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="form-check form-switch d-flex align-items-center gap-2 mb-0">
+              <input
+                class="form-check-input mt-0"
+                type="checkbox"
+                role="switch"
+                id="modalServiceLocationSwitch"
+                [ngModel]="isServiceAtLocation"
+                (ngModelChange)="onServiceLocationToggle($event)"
+                style="cursor: pointer;"
+              />
+              <label class="form-check-label fw-semibold text-dark small" for="modalServiceLocationSwitch" style="cursor: pointer;">
+                ¿Indicar localización / dirección donde se realizará el servicio?
+              </label>
+            </div>
+          </div>
+
+          @if (isServiceAtLocation) {
+            <div class="row g-2 mt-2">
+              <div class="col-md-8">
+                <label class="form-label small fw-semibold text-dark mb-1">Localización / Dirección *</label>
+                <input
+                  type="text"
+                  class="form-control form-control-sm"
+                  maxlength="500"
+                  placeholder="Ej. Av. Winston Churchill #120, Santo Domingo"
+                  [(ngModel)]="serviceLocationAddress"
+                />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-dark mb-1">Cargo por Traslado (RD$)</label>
+                <input
+                  type="number"
+                  class="form-control form-control-sm font-monospace text-end"
+                  min="0"
+                  step="0.01"
+                  [(ngModel)]="serviceTravelFee"
+                />
+              </div>
+            </div>
+          }
+        </div>
+
         <!-- Step 2: Add Services from Catalog -->
         <div class="card border mb-4">
           <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">

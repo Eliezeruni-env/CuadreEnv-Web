@@ -72,6 +72,11 @@ export class ServiceSalePageComponent implements OnInit {
   serviceNotes = '';
   applyItbis = true;
 
+  // Service Location / Domicilio
+  isServiceAtLocation = false;
+  serviceLocationAddress = '';
+  serviceTravelFee = 0;
+
   isSubmitting = false;
 
   // Receipt modal
@@ -87,7 +92,8 @@ export class ServiceSalePageComponent implements OnInit {
   }
 
   get totalAmount(): number {
-    return this.subtotal + this.itbisAmount;
+    const travel = this.isServiceAtLocation ? Math.max(0, Number(this.serviceTravelFee) || 0) : 0;
+    return Math.round((this.subtotal + this.itbisAmount + travel) * 100) / 100;
   }
 
   ngOnInit() {
@@ -112,37 +118,13 @@ export class ServiceSalePageComponent implements OnInit {
         price: Number(s.price || 0),
       }));
 
-      const finalServices = formatted.length > 0 ? formatted : [
-        { id: 1, code: 'SERV-001', description: 'Mantenimiento preventivo', price: 2500 },
-        { id: 2, code: 'SERV-002', description: 'Consultoría', price: 1500 },
-      ];
-      this.servicesList.set(finalServices);
-
-      // Pre-populate initial cart items matching user demo state if empty
-      if (this.cart.length === 0) {
-        this.cart = [
-          {
-            serviceId: 1,
-            serviceCode: 'SERV-001',
-            serviceName: 'Mantenimiento preventivo',
-            unitPrice: 2500,
-            quantity: 2,
-          },
-          {
-            serviceId: 2,
-            serviceCode: 'SERV-002',
-            serviceName: 'Consultoría',
-            unitPrice: 1500,
-            quantity: 1,
-          },
-        ];
-      }
+      this.servicesList.set(formatted);
 
       // Check query params for preselected service
       const queryServiceId = this.route.snapshot.queryParams['serviceId'];
       if (queryServiceId) {
         const idNum = Number(queryServiceId);
-        const match = finalServices.find((s) => s.id === idNum);
+        const match = formatted.find((s) => s.id === idNum);
         if (match && !this.cart.some((c) => c.serviceId === idNum)) {
           this.cart.push({
             serviceId: match.id,
@@ -154,34 +136,37 @@ export class ServiceSalePageComponent implements OnInit {
         }
       }
     } catch (e) {
-      this.servicesList.set([
-        { id: 1, code: 'SERV-001', description: 'Mantenimiento preventivo', price: 2500 },
-        { id: 2, code: 'SERV-002', description: 'Consultoría', price: 1500 },
-      ]);
-      if (this.cart.length === 0) {
-        this.cart = [
-          {
-            serviceId: 1,
-            serviceCode: 'SERV-001',
-            serviceName: 'Mantenimiento preventivo',
-            unitPrice: 2500,
-            quantity: 2,
-          },
-          {
-            serviceId: 2,
-            serviceCode: 'SERV-002',
-            serviceName: 'Consultoría',
-            unitPrice: 1500,
-            quantity: 1,
-          },
-        ];
-      }
+      this.servicesList.set([]);
     }
   }
 
   onCustomerChange(event: any) {
     const val = event.target.value;
     this.selectedCustomerId = val ? Number(val) : null;
+    if (this.isServiceAtLocation && !this.serviceLocationAddress.trim() && this.selectedCustomerId) {
+      const cust = this.customers().find((c) => c.id === this.selectedCustomerId);
+      if ((cust as any)?.address) {
+        this.serviceLocationAddress = (cust as any).address;
+      }
+    }
+  }
+
+  onServiceLocationToggle(enabled: boolean) {
+    this.isServiceAtLocation = Boolean(enabled);
+    if (!this.isServiceAtLocation) {
+      this.serviceLocationAddress = '';
+      this.serviceTravelFee = 0;
+    } else if (!this.serviceLocationAddress.trim() && this.selectedCustomerId) {
+      const cust = this.customers().find((c) => c.id === this.selectedCustomerId);
+      if ((cust as any)?.address) {
+        this.serviceLocationAddress = (cust as any).address;
+      }
+    }
+  }
+
+  onServiceTravelFeeChange(value: number | string) {
+    const parsed = Number(value);
+    this.serviceTravelFee = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
   }
 
   setPaymentMode(mode: 'CASH' | 'CREDIT') {
@@ -238,6 +223,17 @@ export class ServiceSalePageComponent implements OnInit {
       return;
     }
 
+    if (this.isServiceAtLocation) {
+      if (!this.serviceLocationAddress || !this.serviceLocationAddress.trim()) {
+        this.notificationService.warning('Ingresa la localización o dirección donde se realizará el servicio.');
+        return;
+      }
+      if (this.serviceTravelFee < 0) {
+        this.notificationService.warning('El cargo por traslado no puede ser negativo.');
+        return;
+      }
+    }
+
     this.isSubmitting = true;
 
     try {
@@ -253,11 +249,16 @@ export class ServiceSalePageComponent implements OnInit {
         customerId: this.selectedCustomerId,
         cashRegisterId: cashRegisterId,
         total: this.totalAmount,
+        taxAmount: this.itbisAmount,
+        taxRate: this.applyItbis ? 18 : 0,
         paidAmount: this.paymentMode === 'CASH' ? this.totalAmount : 0,
         dueDate: this.paymentMode === 'CREDIT' ? this.dueDate : null,
         originChannel: 'SERVICIO',
         paymentType: this.paymentMode === 'CASH' ? 'CASH' : 'CREDIT',
         paymentMethod: this.paymentMode === 'CASH' ? 'CASH' : 'OTHER',
+        isDelivery: Boolean(this.isServiceAtLocation),
+        deliveryAddress: this.isServiceAtLocation ? this.serviceLocationAddress.trim() : null,
+        deliveryFee: this.isServiceAtLocation ? Math.max(0, Number(this.serviceTravelFee) || 0) : 0,
         notes: this.serviceNotes ? `[SERVICIO] ${this.serviceNotes.trim()}` : '[SERVICIO] Factura de Servicios',
         payment: this.paymentMode === 'CASH' ? {
           method: 'CASH',

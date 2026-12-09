@@ -210,79 +210,95 @@
                   </td>
                 </tr>
 
-                <!-- Detail Row Expandible (Subtabla de Productos Transferidos) -->
+                <!-- Detail Row Expandible (Estilo Unificado Cotizaciones) -->
                 @if (isTransferExpanded(t.id)) {
-                  <tr class="detail-row">
-                    <td colspan="9" class="p-3 bg-slate-50">
-                      <div class="billing-detail-card" style="border-top-color: #8B5CF6;">
-                        <div class="billing-detail-header">
-                          <div class="d-flex align-items-center gap-2">
-                            <div class="detail-header-icon" style="background: #F5F3FF; color: #7C3AED;">
-                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="m16 3 4 4-4 4"></path>
-                                <path d="M20 7H4"></path>
-                                <path d="m8 21-4-4 4-4"></path>
-                                <path d="M4 17h16"></path>
-                              </svg>
+                  <tr class="unified-detail-row">
+                    <td colspan="10">
+                      <div class="unified-detail-panel">
+                        <div class="row g-3">
+                          <div class="col-lg-3 col-md-4">
+                            <h6 class="detail-section-title">Detalle de la transferencia</h6>
+                            <div class="detail-info-list">
+                              <div class="info-item">
+                                <span class="info-label">Movimiento:</span>
+                                <span class="info-value font-monospace fw-bold">{{ t.movementNumber || ('TRF-' + t.id) }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="info-label">Origen:</span>
+                                <span class="info-value fw-medium">{{ t.warehouseOfOriginName }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="info-label">Destino:</span>
+                                <span class="info-value fw-medium text-primary">{{ t.destinationWarehouseName }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="info-label">Fecha:</span>
+                                <span class="info-value">{{ t.createDate | date:'dd/MM/yyyy HH:mm' }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="info-label">Total unidades:</span>
+                                <span class="info-value font-monospace fw-semibold">{{ (t.totalQuantity || 0) | number:'1.0-2' }} uds</span>
+                              </div>
                             </div>
-                            <span class="detail-header-title">Detalle de Artículos en Tránsito</span>
-                            <span class="detail-items-count-badge">
-                              {{ (t.productDetails.length || 0) }} {{ (t.productDetails.length || 0) === 1 ? 'ítem' : 'ítems' }}
-                            </span>
                           </div>
 
-                          <div class="detail-summary-pills">
-                            <span class="summary-pill">
-                              <span class="pill-label">Origen</span>
-                              <strong class="pill-value">{{ t.warehouseOfOriginName }}</strong>
-                            </span>
-                            <span class="summary-pill">
-                              <span class="pill-label">Destino</span>
-                              <strong class="pill-value">{{ t.destinationWarehouseName }}</strong>
-                            </span>
-                            <span class="summary-pill">
-                              <span class="pill-label">Total Uds</span>
-                              <strong class="pill-value">{{ (t.totalQuantity || 0) | number:'1.0-2' }} uds</strong>
-                            </span>
-                            <span class="summary-pill total-pill">
-                              <span class="pill-label">Costo Estimado</span>
-                              <strong class="pill-value text-dark">RD$ {{ (t.totalCost || 0) | number:'1.2-2' }}</strong>
-                            </span>
-                          </div>
-                        </div>
-
-                        <div class="billing-detail-body">
-                          <div class="table-responsive">
-                            <table class="table billing-subtable mb-0 align-middle">
-                              <thead>
-                                <tr>
-                                  <th class="ps-3" style="width: 140px;">Código</th>
-                                  <th>Descripción</th>
-                                  <th class="text-center" style="width: 130px;">Cant. Transferida</th>
-                                  <th class="text-end" style="width: 130px;">Costo Unit.</th>
-                                  <th class="text-end pe-3" style="width: 140px;">Subtotal Costo</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                @for (item of (t.productDetails || []); track $index) {
+                          <div class="col-lg-6 col-md-8">
+                            <h6 class="detail-section-title">
+                              Ítems transferidos ({{ (t.productDetails || []).length }})
+                            </h6>
+                            <div class="table-responsive">
+                              <table class="table table-sm subitems-table mb-0">
+                                <thead>
                                   <tr>
-                                    <td class="ps-3">
-                                      <span class="product-code-pill font-monospace">{{ item.barCode || 'PROD-' + item.productId }}</span>
-                                    </td>
-                                    <td>
-                                      <span class="product-name-text">{{ item.productName }}</span>
-                                    </td>
-                                    <td class="text-center">
-                                      <span class="quantity-badge font-monospace">{{ item.quantity }} uds</span>
-                                    </td>
-                                    <td class="text-end font-monospace text-muted">RD$ {{ (item.cost || item.price || 0) | number:'1.2-2' }}</td>
-                                    <td class="text-end pe-3 font-monospace fw-bold text-dark">
-                                      RD$ {{ (item.quantity * (item.cost || item.price || 0)) | number:'1.2-2' }}
-                                    </td>
+                                    <th style="width: 32px;">#</th>
+                                    <th>Descripción</th>
+                                    <th class="text-center" style="width: 90px;">Cantidad</th>
+                                    <th class="text-end" style="width: 105px;">Costo unit.</th>
+                                    <th class="text-end" style="width: 105px;">Subtotal</th>
                                   </tr>
-                                }
-                              </tbody>
-                            </table>
+                                </thead>
+                                <tbody>
+                                  @for (item of (t.productDetails || []); track $index; let idx = $index) {
+                                    <tr>
+                                      <td class="text-muted">{{ idx + 1 }}</td>
+                                      <td>
+                                        <div class="fw-medium text-dark">{{ item.productName }}</div>
+                                        <small class="text-muted font-monospace" style="font-size: 0.7rem;">{{ item.barCode || 'PROD-' + item.productId }}</small>
+                                      </td>
+                                      <td class="text-center font-monospace fw-semibold">{{ item.quantity | number:'1.0-2' }} uds</td>
+                                      <td class="text-end font-monospace">RD${{ (item.cost || item.price || 0) | number:'1.2-2' }}</td>
+                                      <td class="text-end font-monospace fw-semibold">
+                                        RD${{ (item.quantity * (item.cost || item.price || 0)) | number:'1.2-2' }}
+                                      </td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+
+                          <div class="col-lg-3 col-md-12 d-flex flex-column justify-content-between align-items-end text-end action-panel-box">
+                            <div class="w-100">
+                              <div class="alert alert-success py-2 px-3 small w-100 text-start mb-2">
+                                ✓ Transferencia hacia <strong>{{ t.destinationWarehouseName }}</strong>
+                              </div>
+                              <button
+                                type="button"
+                                class="btn btn-panel-outline w-100 d-flex align-items-center justify-content-center gap-1.5"
+                                (click)="viewDetail(t)"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                  <rect x="6" y="14" width="12" height="8"></rect>
+                                </svg>
+                                <span>Ver / Imprimir Comprobante</span>
+                              </button>
+                            </div>
+                            <div class="total-summary-row w-100 pt-2 border-top">
+                              <span class="total-label">Costo estimado:</span>
+                              <span class="total-amount font-monospace">RD${{ (t.totalCost || 0) | number:'1.2-2' }}</span>
+                            </div>
                           </div>
                         </div>
                       </div>

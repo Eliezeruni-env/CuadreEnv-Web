@@ -81,6 +81,75 @@
             </div>
           </div>
         </div>
+
+        <!-- Localización donde se realizará el servicio (Opcional) -->
+        <div class="mt-3 pt-3 border-top">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="form-check form-switch d-flex align-items-center gap-2 mb-0">
+              <input
+                class="form-check-input mt-0"
+                type="checkbox"
+                role="switch"
+                id="serviceLocationSwitch"
+                [ngModel]="isServiceAtLocation"
+                (ngModelChange)="onServiceLocationToggle($event)"
+                style="cursor: pointer;"
+              />
+              <label class="form-check-label fw-semibold text-dark d-flex align-items-center gap-2" for="serviceLocationSwitch" style="cursor: pointer;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span>¿Indicar localización / dirección donde se realizará el servicio?</span>
+              </label>
+            </div>
+            @if (isServiceAtLocation) {
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">
+                Localización activada
+              </span>
+            } @else {
+              <small class="text-muted">Opcional · Activa si el servicio se realizará en domicilio o ubicación específica</small>
+            }
+          </div>
+
+          @if (isServiceAtLocation) {
+            <div class="row g-3 mt-1 p-3 rounded-3 border border-primary-subtle" style="background-color: #f8fbff;">
+              <div class="col-md-8">
+                <label class="form-label fw-semibold text-dark small mb-1" for="serviceLocationAddress">
+                  Localización / Dirección del Servicio <span class="text-danger">*</span>
+                </label>
+                <input
+                  id="serviceLocationAddress"
+                  type="text"
+                  class="form-control"
+                  maxlength="500"
+                  placeholder="Ej. Av. Winston Churchill #120, Torre A, Apto 4B, Santo Domingo"
+                  [(ngModel)]="serviceLocationAddress"
+                />
+                <small class="text-muted">Esta localización aparecerá registrada en la orden y comprobante del servicio.</small>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold text-dark small mb-1" for="serviceTravelFee">
+                  Cargo por Traslado (RD$)
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white fw-semibold text-primary">RD$</span>
+                  <input
+                    id="serviceTravelFee"
+                    type="number"
+                    class="form-control font-monospace text-end fw-semibold"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    [ngModel]="serviceTravelFee"
+                    (ngModelChange)="onServiceTravelFeeChange($event)"
+                  />
+                </div>
+                <small class="text-muted">Deja en 0.00 si no aplica costo por traslado.</small>
+              </div>
+            </div>
+          }
+        </div>
       </div>
 
       <!-- Card 2: Servicios a facturar -->
@@ -140,7 +209,7 @@
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
-              <span>+ Agregar</span>
+              <span>Agregar</span>
             </button>
           </div>
         </div>
@@ -212,11 +281,11 @@
                   <td class="text-center pe-3">
                     <button
                       type="button"
-                      class="btn btn-trash-icon p-1"
+                      class="btn-action-square btn-action-danger"
                       (click)="removeCartItem(i)"
-                      data-tooltip="Quitar servicio"
+                      title="Quitar servicio"
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="3 6 5 6 21 6"></polyline>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                       </svg>
@@ -254,10 +323,17 @@
           <span class="font-monospace fw-semibold text-dark">RD$ 0.00</span>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center small mb-3 text-secondary">
+        <div class="d-flex justify-content-between align-items-center small mb-2 text-secondary">
           <span>ITBIS (18%):</span>
           <span class="font-monospace fw-semibold text-dark">RD$ {{ itbisAmount | number:'1.2-2' }}</span>
         </div>
+
+        @if (isServiceAtLocation && serviceTravelFee > 0) {
+          <div class="d-flex justify-content-between align-items-center small mb-3 text-secondary">
+            <span>Traslado / Localización:</span>
+            <span class="font-monospace fw-semibold text-primary">RD$ {{ serviceTravelFee | number:'1.2-2' }}</span>
+          </div>
+        }
 
         <!-- Big Green Total Banner (Exact Match Image 3 & 5) -->
         <div class="total-cobrar-banner p-3 rounded-3 mb-4 d-flex justify-content-between align-items-center">

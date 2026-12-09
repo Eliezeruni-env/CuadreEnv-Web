@@ -265,9 +265,12 @@
                           <span class="input-group-text p-1 border-0 bg-transparent text-muted">RD$</span>
                           <input
                             type="number"
-                            class="form-control form-control-sm text-end number-edit-input"
-                            style="max-width: 80px;"
-                            [(ngModel)]="item.unitPrice"
+                            class="form-control form-control-sm text-end number-edit-input bg-light"
+                            style="max-width: 85px; cursor: not-allowed;"
+                            [ngModel]="item.unitPrice"
+                            readonly
+                            tabindex="-1"
+                            title="Precio unitario de catálogo (solo lectura)"
                           />
                         </div>
                       </td>

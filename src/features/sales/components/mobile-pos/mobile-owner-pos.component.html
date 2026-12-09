@@ -2409,12 +2409,12 @@
                 <span class="text-muted small">Precio: RD$</span>
                 <input
                   type="number"
-                  class="cuadre-money-input-group px-2 py-1 font-monospace"
-                  style="height: 32px; width: 100px; font-size: 13px;"
+                  class="cuadre-money-input-group px-2 py-1 font-monospace bg-light"
+                  style="height: 32px; width: 100px; font-size: 13px; cursor: not-allowed;"
                   [ngModel]="item.unitPrice"
-                  (ngModelChange)="updateServiceCartPrice(idx, $event)"
-                  min="0"
-                  step="50"
+                  readonly
+                  tabindex="-1"
+                  title="Tarifa unitaria de catálogo (solo lectura)"
                 />
               </div>
             </div>

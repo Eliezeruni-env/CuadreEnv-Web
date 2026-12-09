@@ -9,7 +9,7 @@ import {
 } from '@angular/forms';
 import { WarehouseService } from '../../../inventory/services/warehouse.service';
 import { StockService } from '../../../inventory/services/stock.service';
-import { ProductService } from '../../../products/services/product.service';
+import { ProductService, isSellableProduct } from '../../../products/services/product.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import { CashRegisterService } from '../../../cash-register/services/cash-register.service';
 import { DistributionRouteService } from '../../services/distribution-route.service';
@@ -213,7 +213,9 @@ export class DistributionRoutesComponent implements OnInit {
     try {
       const res = await this.productService.getPagedProducts(1, 50);
       if (res?.success && res.data?.items) {
-        const items: RouteLoadItem[] = res.data.items.map((p: any) => ({
+        const items: RouteLoadItem[] = res.data.items
+          .filter((p: any) => isSellableProduct(p))
+          .map((p: any) => ({
           productId: p.id,
           productCode: p.code || p.barCode || `PRD-${p.id}`,
           productName: p.name || p.description,

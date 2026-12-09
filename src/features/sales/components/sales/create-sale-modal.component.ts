@@ -1,7 +1,7 @@
 import { Component, Input, Output, EventEmitter, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormArray } from '@angular/forms';
-import { ProductService } from '../../../products/services/product.service';
+import { ProductService, isSellableProduct } from '../../../products/services/product.service';
 import { CustomerService } from '../../../customers/services/customer.service';
 import { CashRegisterService } from '../../../cash-register/services/cash-register.service';
 import { SaleService } from '../../services/sale.service';
@@ -77,7 +77,7 @@ export class CreateSaleModalComponent implements OnInit {
     try {
       const pRes = await this.productService.getPagedProducts(1, 100);
       if (pRes.success && pRes.data) {
-        this.products.set(pRes.data.items || []);
+        this.products.set((pRes.data.items || []).filter((p: any) => isSellableProduct(p)));
       }
 
       const cRes = await this.customerService.getCustomers({

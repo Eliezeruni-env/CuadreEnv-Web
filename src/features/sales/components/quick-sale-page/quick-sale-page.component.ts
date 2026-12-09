@@ -963,10 +963,10 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
         return false;
       }
 
-      // RULE: Productos que estén en 0 de almacén no se muestran en caja a menos que tengan permiso
+      // RULE: Productos que estén en 0 de almacén no se muestran en ventas
       if (p.id != null) {
         const available = this.getProductAvailableStock(p.id);
-        if (available <= 0 && !(p as any).invoiceWithoutStock) {
+        if (available <= 0) {
           return false;
         }
       }

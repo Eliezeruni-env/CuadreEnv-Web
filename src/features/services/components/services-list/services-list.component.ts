@@ -53,7 +53,23 @@ export class ServicesListComponent implements OnInit {
   // Pagination
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
+  expandedServiceId = signal<number | string | null>(null);
   readonly Math = Math;
+
+  toggleExpand(item: ServiceItemDto): void {
+    const key = item.id ?? item.code;
+    this.expandedServiceId.set(this.expandedServiceId() === key ? null : key);
+  }
+
+  isExpanded(item: ServiceItemDto): boolean {
+    return this.expandedServiceId() === (item.id ?? item.code);
+  }
+
+  invoiceService(item: ServiceItemDto): void {
+    this.router.navigate(['/sales/service'], {
+      queryParams: item.id ? { serviceId: item.id } : undefined,
+    });
+  }
 
   getSelectedCategoryName(): string {
     const id = this.selectedCategoryId();

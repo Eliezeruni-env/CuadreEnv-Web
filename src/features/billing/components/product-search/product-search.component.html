@@ -27,7 +27,7 @@
       <!-- Selector / Búsqueda de Producto -->
       <div class="col-md-4">
         <label class="form-label fw-semibold text-secondary small mb-1">
-          Producto / Servicio <span class="text-danger">*</span>
+          Producto <span class="text-danger">*</span>
         </label>
         <select
           class="form-select"
@@ -37,7 +37,7 @@
           <option [ngValue]="0" disabled>-- Selecciona un producto --</option>
           @for (p of products(); track p.id) {
             <option [ngValue]="p.id">
-              {{ p.description || ('Producto #' + p.id) }} (Stock: {{ p.stock || 0 }}) - RD$ {{ (p.cost || 0) | number:'1.2-2' }}
+              {{ p.description || ('Producto #' + p.id) }} (Stock: {{ p.stock || 0 }}) - RD$ {{ ($any(p).price ?? $any(p).salePrice ?? p.cost ?? 0) | number:'1.2-2' }}
             </option>
           }
         </select>
@@ -65,7 +65,7 @@
         />
       </div>
 
-      <!-- Precio Unitario -->
+      <!-- Precio Unitario (Solo lectura: precio oficial del catálogo) -->
       <div class="col-md-2">
         <label class="form-label fw-semibold text-secondary small mb-1">
           Precio Unitario
@@ -74,11 +74,12 @@
           <span class="input-group-text small">$</span>
           <input
             type="number"
-            class="form-control"
-            min="0"
-            step="0.01"
-            [(ngModel)]="currentDetail.price"
-            (ngModelChange)="recalculate()"
+            class="form-control bg-light text-dark font-monospace"
+            [ngModel]="currentDetail.price"
+            readonly
+            tabindex="-1"
+            style="cursor: not-allowed;"
+            title="Precio unitario definido en el catálogo de productos"
           />
         </div>
       </div>

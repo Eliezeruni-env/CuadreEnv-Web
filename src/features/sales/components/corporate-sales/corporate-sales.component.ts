@@ -9,7 +9,7 @@ import {
 } from '@angular/forms';
 import { CustomerService } from '../../../customers/services/customer.service';
 import { SaleService } from '../../services/sale.service';
-import { ProductService } from '../../../products/services/product.service';
+import { ProductService, isSellableProduct } from '../../../products/services/product.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import { ReceivableService } from '../../services/receivable.service';
 import type { ProductDto } from '../../../cuadreEnv/types/api';
@@ -219,7 +219,7 @@ export class CorporateSalesComponent implements OnInit {
     try {
       const res = await this.productService.getPagedProducts(1, 100);
       if (res?.success && res.data?.items) {
-        this.products.set(res.data.items);
+        this.products.set(res.data.items.filter((p: any) => isSellableProduct(p)));
       }
     } catch {}
   }

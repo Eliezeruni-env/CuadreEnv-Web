@@ -17,7 +17,7 @@ import {
   FormsModule,
 } from '@angular/forms';
 import { CashRegisterService } from '../../services/cash-register.service';
-import { ProductService } from '../../../products/services/product.service';
+import { ProductService, isSellableProduct } from '../../../products/services/product.service';
 import { CustomerService } from '../../../customers/services/customer.service';
 import { CategoryService } from '../../../products/services/category.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
@@ -300,7 +300,7 @@ export class QuickSaleModalComponent implements OnInit {
       }
 
       if (prodRes?.success && prodRes.data?.items) {
-        this.products.set(prodRes.data.items);
+        this.products.set(prodRes.data.items.filter((p: any) => isSellableProduct(p)));
       }
       if (custRes?.success && custRes.data) {
         this.customers.set(custRes.data);

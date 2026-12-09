@@ -66,6 +66,11 @@ export class CreateServiceSaleModalComponent implements OnInit {
   serviceNotes = '';
   applyItbis = true;
 
+  // Service Location
+  isServiceAtLocation = false;
+  serviceLocationAddress = '';
+  serviceTravelFee = 0;
+
   isSubmitting = false;
 
   get subtotal(): number {
@@ -78,7 +83,8 @@ export class CreateServiceSaleModalComponent implements OnInit {
   }
 
   get totalAmount(): number {
-    return this.subtotal + this.itbisAmount;
+    const travel = this.isServiceAtLocation ? Math.max(0, Number(this.serviceTravelFee) || 0) : 0;
+    return Math.round((this.subtotal + this.itbisAmount + travel) * 100) / 100;
   }
 
   ngOnInit() {
@@ -132,12 +138,34 @@ export class CreateServiceSaleModalComponent implements OnInit {
     this.selectedServiceId = null;
     this.serviceQuantity = 1;
     this.applyItbis = true;
+    this.isServiceAtLocation = false;
+    this.serviceLocationAddress = '';
+    this.serviceTravelFee = 0;
     this.isSubmitting = false;
   }
 
   onCustomerChange(event: Event) {
     const val = (event.target as HTMLSelectElement).value;
     this.selectedCustomerId = val ? Number(val) : null;
+    if (this.isServiceAtLocation && !this.serviceLocationAddress.trim() && this.selectedCustomerId) {
+      const cust = this.customers().find((c) => c.id === this.selectedCustomerId);
+      if ((cust as any)?.address) {
+        this.serviceLocationAddress = (cust as any).address;
+      }
+    }
+  }
+
+  onServiceLocationToggle(enabled: boolean) {
+    this.isServiceAtLocation = Boolean(enabled);
+    if (!this.isServiceAtLocation) {
+      this.serviceLocationAddress = '';
+      this.serviceTravelFee = 0;
+    } else if (!this.serviceLocationAddress.trim() && this.selectedCustomerId) {
+      const cust = this.customers().find((c) => c.id === this.selectedCustomerId);
+      if ((cust as any)?.address) {
+        this.serviceLocationAddress = (cust as any).address;
+      }
+    }
   }
 
   setPaymentMode(mode: 'CASH' | 'CREDIT') {
@@ -177,6 +205,11 @@ export class CreateServiceSaleModalComponent implements OnInit {
       return;
     }
 
+    if (this.isServiceAtLocation && !this.serviceLocationAddress.trim()) {
+      this.notificationService.warning('Ingresa la localización donde se realizará el servicio.');
+      return;
+    }
+
     this.isSubmitting = true;
 
     try {
@@ -200,8 +233,13 @@ export class CreateServiceSaleModalComponent implements OnInit {
         invoiceNumber: invoiceNumber,
         notes: this.serviceNotes ? `[SERVICIO] ${this.serviceNotes.trim()}` : '[SERVICIO] Factura de Servicios',
         total: this.totalAmount,
+        taxAmount: this.itbisAmount,
+        taxRate: this.applyItbis ? 18 : 0,
         paidAmount: this.paymentMode === 'CASH' ? this.totalAmount : 0,
         dueDate: this.paymentMode === 'CREDIT' ? this.dueDate : null,
+        isDelivery: Boolean(this.isServiceAtLocation),
+        deliveryAddress: this.isServiceAtLocation ? this.serviceLocationAddress.trim() : null,
+        deliveryFee: this.isServiceAtLocation ? Math.max(0, Number(this.serviceTravelFee) || 0) : 0,
         details: this.cart.map((item) => ({
           productId: item.serviceId,
           productCode: item.serviceCode,

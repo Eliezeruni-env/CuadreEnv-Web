@@ -1590,8 +1590,9 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
 
       if (items && items.length > 0) {
         items = items.filter((p: any) => {
-          // REGLA: Los servicios no deben ser contados como productos ni los productos como servicios
+          // REGLA: Los servicios y los productos con stock en 0 no se muestran en venta de productos
           if (this.isServiceItem(p)) return false;
+          if (Number(p.stock ?? 0) <= 0) return false;
           if (activeCid > 0) {
             const pCid = p.companyId ?? p.CompanyId;
             return (

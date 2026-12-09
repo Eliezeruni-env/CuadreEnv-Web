@@ -297,84 +297,122 @@
                   </td>
                 </tr>
 
-                <!-- Detail Row Expandible (Subtabla de Artículos Devueltos) -->
+                <!-- Detail Row Expandible (Estilo Unificado Cotizaciones) -->
                 @if (isNoteExpanded(note.id)) {
-                  <tr class="detail-row">
-                    <td colspan="10" class="p-3 bg-slate-50">
-                      <div class="billing-detail-card" style="border-top-color: #EF4444;">
-                        <div class="billing-detail-header">
-                          <div class="d-flex align-items-center gap-2">
-                            <div class="detail-header-icon" style="background: #FEE2E2; color: #DC2626;">
-                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="9 14 4 9 9 4"></polyline>
-                                <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
-                              </svg>
+                  <tr class="unified-detail-row">
+                    <td colspan="10">
+                      <div class="unified-detail-panel">
+                        <div class="row g-3">
+                          <!-- Columna Izquierda: Info Nota de Crédito -->
+                          <div class="col-lg-3 col-md-4">
+                            <h6 class="detail-section-title">Detalle de la nota de crédito</h6>
+                            <div class="detail-info-list">
+                              <div class="info-item">
+                                <span class="info-label">Nota / NCF:</span>
+                                <span class="info-value font-monospace fw-bold">{{ note.ncf || note.creditNoteNumber || ('NC-' + note.id) }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="info-label">Factura origen:</span>
+                                <span class="info-value font-monospace">{{ note.billingNumber || '-' }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="info-label">Cliente:</span>
+                                <span class="info-value fw-medium">{{ note.customerName || 'Consumidor final' }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="info-label">Emisión:</span>
+                                <span class="info-value">{{ formatCreditNoteDate(note.creationDate) }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="info-label">Reembolso:</span>
+                                <span class="info-value fw-medium">
+                                  {{ note.refundMethod === 'CASH' ? 'Efectivo' : (note.refundMethod === 'CREDIT' ? 'Crédito a Favor' : 'Ajuste Contable') }}
+                                </span>
+                              </div>
+                              @if (note.observations) {
+                                <div class="info-item">
+                                  <span class="info-label">Motivo:</span>
+                                  <span class="info-value text-muted">{{ note.observations }}</span>
+                                </div>
+                              }
                             </div>
-                            <span class="detail-header-title">Detalle de Artículos Reintegrados</span>
-                            <span class="detail-items-count-badge">
-                              {{ (note.creditNoteDetails || []).length }} {{ (note.creditNoteDetails || []).length === 1 ? 'ítem' : 'ítems' }}
-                            </span>
                           </div>
 
-                          <div class="detail-summary-pills">
-                            <span class="summary-pill">
-                              <span class="pill-label">Subtotal</span>
-                              <strong class="pill-value">RD$ {{ note.amountSubTotal | number:'1.2-2' }}</strong>
-                            </span>
-                            <span class="summary-pill">
-                              <span class="pill-label">ITBIS</span>
-                              <strong class="pill-value">RD$ {{ note.amountItbis | number:'1.2-2' }}</strong>
-                            </span>
-                            <span class="summary-pill danger-pill">
-                              <span class="pill-label">Total Reembolso</span>
-                              <strong class="pill-value">RD$ {{ note.amountTotal | number:'1.2-2' }}</strong>
-                            </span>
+                          <!-- Columna Central: Tabla de Ítems Reintegrados -->
+                          <div class="col-lg-6 col-md-8">
+                            <h6 class="detail-section-title">
+                              Ítems reintegrados ({{ (note.creditNoteDetails || []).length }})
+                            </h6>
+                            <div class="table-responsive">
+                              <table class="table table-sm subitems-table mb-0">
+                                <thead>
+                                  <tr>
+                                    <th style="width: 32px;">#</th>
+                                    <th>Descripción</th>
+                                    <th class="text-center" style="width: 85px;">Cantidad</th>
+                                    <th class="text-end" style="width: 105px;">Precio unitario</th>
+                                    <th class="text-end" style="width: 105px;">Subtotal</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (item of (note.creditNoteDetails || []); track $index; let idx = $index) {
+                                    <tr>
+                                      <td class="text-muted">{{ idx + 1 }}</td>
+                                      <td>
+                                        <div class="fw-medium text-dark">{{ item.productName }}</div>
+                                        <small class="text-muted font-monospace" style="font-size: 0.7rem;">{{ item.barCode || 'PROD-' + item.productId }}</small>
+                                      </td>
+                                      <td class="text-center font-monospace text-danger fw-semibold">-{{ item.quantity | number:'1.0-2' }} und</td>
+                                      <td class="text-end font-monospace">RD${{ item.price | number:'1.2-2' }}</td>
+                                      <td class="text-end font-monospace fw-semibold">RD${{ (item.subTotal || (item.quantity * item.price)) | number:'1.2-2' }}</td>
+                                    </tr>
+                                  }
+                                  @if (!note.creditNoteDetails || note.creditNoteDetails.length === 0) {
+                                    <tr>
+                                      <td colspan="5" class="text-center py-3 text-muted small">
+                                        Devolución total por valor de factura (sin desglose granular de ítems).
+                                      </td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
                           </div>
-                        </div>
 
-                        <div class="billing-detail-body">
-                          <div class="table-responsive">
-                            <table class="table billing-subtable mb-0 align-middle">
-                              <thead>
-                                <tr>
-                                  <th class="ps-3" style="width: 140px;">Código</th>
-                                  <th>Descripción</th>
-                                  <th class="text-center" style="width: 110px;">Cant. Devuelta</th>
-                                  <th class="text-end" style="width: 120px;">Precio Unit.</th>
-                                  <th class="text-end" style="width: 120px;">Subtotal</th>
-                                  <th class="text-end" style="width: 110px;">ITBIS</th>
-                                  <th class="text-end pe-3" style="width: 140px;">Total Reembolso</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                @for (item of (note.creditNoteDetails || []); track $index) {
-                                  <tr>
-                                    <td class="ps-3">
-                                      <span class="product-code-pill font-monospace">{{ item.barCode || 'PROD-' + item.productId }}</span>
-                                    </td>
-                                    <td>
-                                      <span class="product-name-text">{{ item.productName }}</span>
-                                    </td>
-                                    <td class="text-center">
-                                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace fw-bold px-2 py-1">
-                                        -{{ item.quantity }}
-                                      </span>
-                                    </td>
-                                    <td class="text-end font-monospace text-muted">RD$ {{ item.price | number:'1.2-2' }}</td>
-                                    <td class="text-end font-monospace">RD$ {{ (item.subTotal || (item.quantity * item.price)) | number:'1.2-2' }}</td>
-                                    <td class="text-end font-monospace text-muted">RD$ {{ (item.itbisAmount || 0) | number:'1.2-2' }}</td>
-                                    <td class="text-end pe-3 font-monospace fw-bold text-danger">RD$ {{ (item.totalAmount || (item.subTotal + (item.itbisAmount || 0))) | number:'1.2-2' }}</td>
-                                  </tr>
-                                }
-                                @if (!note.creditNoteDetails || note.creditNoteDetails.length === 0) {
-                                  <tr>
-                                    <td colspan="7" class="text-center py-4 text-muted small">
-                                      Devolución total por valor de factura (sin desglose granular de ítems).
-                                    </td>
-                                  </tr>
-                                }
-                              </tbody>
-                            </table>
+                          <!-- Columna Derecha: Acciones y Total -->
+                          <div class="col-lg-3 col-md-12 d-flex flex-column justify-content-between align-items-end text-end action-panel-box">
+                            <div class="w-100">
+                              <div class="alert alert-light border py-2 px-3 small w-100 text-start mb-2">
+                                ✓ {{ note.creditNoteType === 2 ? 'Devolución parcial aplicada' : 'Nota de crédito aplicada' }}
+                              </div>
+                              <button
+                                type="button"
+                                class="btn btn-panel-outline w-100 d-flex align-items-center justify-content-center gap-1.5"
+                                (click)="viewNoteDetail(note)"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                  <rect x="6" y="14" width="12" height="8"></rect>
+                                </svg>
+                                <span>Ver / Imprimir Comprobante</span>
+                              </button>
+                            </div>
+
+                            <div class="w-100 mt-3 pt-2 border-top">
+                              <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>Subtotal:</span>
+                                <span class="font-monospace">RD${{ note.amountSubTotal | number:'1.2-2' }}</span>
+                              </div>
+                              <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>ITBIS:</span>
+                                <span class="font-monospace">RD${{ note.amountItbis | number:'1.2-2' }}</span>
+                              </div>
+                              <div class="total-summary-row">
+                                <span class="total-label">Total reembolso:</span>
+                                <span class="total-amount font-monospace text-danger">RD${{ note.amountTotal | number:'1.2-2' }}</span>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>

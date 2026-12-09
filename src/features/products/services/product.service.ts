@@ -20,6 +20,22 @@ export interface ProductFilters {
   categoryId?: number;
 }
 
+export function isServiceProduct(p: any): boolean {
+  if (!p) return false;
+  if (p.isService === true || p.IsService === true) return true;
+  if (Number(p.productTypeId ?? p.ProductTypeId) === 2) return true;
+  const typeDesc = String(p.productType?.description ?? p.productTypeName ?? '')
+    .trim()
+    .toLowerCase();
+  return typeDesc === 'servicio' || typeDesc === 'servicios' || typeDesc === 'service';
+}
+
+export function isSellableProduct(p: any): boolean {
+  if (!p) return false;
+  if (isServiceProduct(p)) return false;
+  return Number(p.stock ?? p.currentStock ?? 0) > 0;
+}
+
 export interface PagedProductsResponse extends PagedResult<ProductDto> {
   total?: number;
   page?: number;

@@ -199,7 +199,8 @@
       <table class="table align-middle mb-0 services-table">
         <thead>
           <tr>
-            <th class="ps-4 th-sortable" (click)="toggleSort('code')">
+            <th style="width: 44px;" class="ps-3 text-center"></th>
+            <th class="th-sortable" (click)="toggleSort('code')">
               CÓDIGO
               <span class="sort-indicator" [class.active]="sortColumn() === 'code'">
                 {{ sortColumn() === 'code' ? (sortDirection() === 'asc' ? '▲' : '▼') : '↕' }}
@@ -247,14 +248,14 @@
         <tbody>
           @if (isLoading()) {
             <tr>
-              <td colspan="8" class="text-center py-5">
+              <td colspan="9" class="text-center py-5">
                 <c-spinner color="primary"></c-spinner>
                 <div class="mt-2 text-muted small">Cargando servicios del catálogo...</div>
               </td>
             </tr>
           } @else if (filteredServices().length === 0) {
             <tr>
-              <td colspan="8" class="text-center py-5 text-muted">
+              <td colspan="9" class="text-center py-5 text-muted">
                 <div class="mb-2">No se encontraron servicios en el catálogo.</div>
                 <button type="button" class="btn btn-sm btn-navy text-white px-3" (click)="openCreateModal()">
                   + Crear primer servicio
@@ -263,9 +264,29 @@
             </tr>
           } @else {
             @for (item of pagedServices(); track item.id || item.code) {
-              <tr class="service-table-row">
+              <tr class="service-table-row" [class.table-active]="isExpanded(item)">
+                <!-- Expand Chevron -->
+                <td class="ps-3 text-center">
+                  <button
+                    type="button"
+                    class="btn-expand-chevron"
+                    [class.expanded]="isExpanded(item)"
+                    (click)="toggleExpand(item)"
+                    [title]="isExpanded(item) ? 'Colapsar detalle' : 'Expandir detalle del servicio'"
+                  >
+                    @if (isExpanded(item)) {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    } @else {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                      </svg>
+                    }
+                  </button>
+                </td>
                 <!-- Code -->
-                <td class="ps-4">
+                <td>
                   <span class="service-code-link font-monospace fw-semibold" (click)="openViewModal(item)">{{ item.code || 'SERV' }}</span>
                 </td>
 
@@ -353,6 +374,85 @@
                   </div>
                 </td>
               </tr>
+
+              <!-- Renglón Expandible (Estilo Unificado Cotizaciones) -->
+              @if (isExpanded(item)) {
+                <tr class="unified-detail-row">
+                  <td colspan="9">
+                    <div class="unified-detail-panel">
+                      <div class="row g-3">
+                        <div class="col-lg-3 col-md-4">
+                          <h6 class="detail-section-title">Detalle del servicio</h6>
+                          <div class="detail-info-list">
+                            <div class="info-item">
+                              <span class="info-label">Código:</span>
+                              <span class="info-value font-monospace fw-bold">{{ item.code || 'SERV' }}</span>
+                            </div>
+                            <div class="info-item">
+                              <span class="info-label">Categoría:</span>
+                              <span class="info-value fw-medium">{{ item.categoryName || 'General' }}</span>
+                            </div>
+                            <div class="info-item">
+                              <span class="info-label">Margen bruto:</span>
+                              <span class="info-value fw-semibold text-success">{{ getProfitMargin(item) }}%</span>
+                            </div>
+                            <div class="info-item align-items-center">
+                              <span class="info-label">Estado:</span>
+                              <span class="badge" [ngClass]="item.isActive ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+                                {{ item.isActive ? 'Activo' : 'Inactivo' }}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-lg-6 col-md-8">
+                          <h6 class="detail-section-title">Estructura tarifaria y descripción</h6>
+                          <div class="table-responsive">
+                            <table class="table table-sm subitems-table mb-0">
+                              <thead>
+                                <tr>
+                                  <th>Servicio / Descripción</th>
+                                  <th class="text-end" style="width: 115px;">Costo base</th>
+                                  <th class="text-end" style="width: 115px;">Tarifa</th>
+                                  <th class="text-end" style="width: 115px;">Utilidad</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr>
+                                  <td>
+                                    <div class="fw-medium text-dark">{{ item.name }}</div>
+                                    <small class="text-muted">{{ item.description || 'Sin descripción adicional registrada.' }}</small>
+                                  </td>
+                                  <td class="text-end font-monospace text-muted">RD${{ (item.cost || 0) | number:'1.2-2' }}</td>
+                                  <td class="text-end font-monospace fw-semibold">RD${{ (item.price || 0) | number:'1.2-2' }}</td>
+                                  <td class="text-end font-monospace fw-semibold text-success">
+                                    RD${{ ((item.price || 0) - (item.cost || 0)) | number:'1.2-2' }}
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        <div class="col-lg-3 col-md-12 d-flex flex-column justify-content-between align-items-end text-end action-panel-box">
+                          <div class="w-100">
+                            <button type="button" class="btn btn-panel-primary w-100 mb-2" (click)="invoiceService(item)">
+                              → Facturar este servicio
+                            </button>
+                            <button type="button" class="btn btn-panel-outline w-100" (click)="openEditModal(item)">
+                              Editar servicio
+                            </button>
+                          </div>
+                          <div class="total-summary-row w-100 pt-2 border-top">
+                            <span class="total-label">Tarifa vigente:</span>
+                            <span class="total-amount font-monospace">RD${{ (item.price || 0) | number:'1.2-2' }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
             }
           }
         </tbody>

@@ -661,6 +661,31 @@ export class BillingService {
     };
   }
 
+  async fiscalizeBilling(
+    saleId: number,
+    voucherTypeId: number,
+    fiscalRnc?: string,
+    fiscalBusinessName?: string,
+  ): Promise<ApiResponse<Billing>> {
+    const backendVoucher = this.mapFrontendVoucherToBackend(voucherTypeId, 'FISCAL');
+    const res = await this.api.post<any, any>(`/Sale/${saleId}/fiscalize`, {
+      voucherType: backendVoucher,
+      fiscalRnc: fiscalRnc?.trim() || null,
+      fiscalBusinessName: fiscalBusinessName?.trim() || null,
+    });
+    const raw = res?.data || res;
+    const mapped = this.mapSaleToBilling(raw);
+    const list = this.getLocalBillings().map((b) => (b.id === mapped.id ? mapped : b));
+    this.saveLocalBillings(list);
+    return {
+      success: true,
+      data: mapped,
+      message:
+        res?.message ||
+        `Factura convertida a comprobante fiscal ${mapped.ncf || mapped.billingNumber} exitosamente.`,
+    };
+  }
+
   async getQuotationForBilling(quotationId: string | number): Promise<ApiResponse<{ header: HeaderDto; items: ProductDetails[] }>> {
     try {
       const res = await this.api.get<any, any>(`/Quotation/${quotationId}`);

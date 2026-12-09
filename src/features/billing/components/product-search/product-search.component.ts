@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ProductService } from '../../../products/services/product.service';
+import { ProductService, isSellableProduct } from '../../../products/services/product.service';
 import { BillingService } from '../../services/billing.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import type { ProductDto } from '../../../cuadreEnv/types/api';
@@ -76,13 +76,13 @@ export class ProductSearchComponent implements OnInit {
       const res = await this.productService.getPagedProducts(1, 100);
       const items = res?.data?.items || (Array.isArray(res?.data) ? res.data : []);
       if (items.length > 0) {
-        // Excluir productos con 0 stock para módulos de venta a menos que permitan facturar sin stock
-        const validItems = items.filter((it: any) => it.invoiceWithoutStock === true || Number(it.stock ?? 0) > 0);
+        // Solo productos físicos con stock > 0 (excluir servicios y productos agotados)
+        const validItems = items.filter((it: any) => isSellableProduct(it));
         this.products.set(validItems);
       } else {
         const searchRes = await this.productService.searchProducts('');
         if (searchRes?.success && searchRes.data && searchRes.data.length > 0) {
-          const validItems = searchRes.data.filter((it: any) => it.invoiceWithoutStock === true || Number(it.stock ?? 0) > 0);
+          const validItems = searchRes.data.filter((it: any) => isSellableProduct(it));
           this.products.set(validItems);
         } else {
           this.products.set([]);
@@ -100,7 +100,7 @@ export class ProductSearchComponent implements OnInit {
       this.currentDetail.productId = p.id || 0;
       this.currentDetail.barCode = p.barcode || `PROD-${p.id}`;
       this.currentDetail.productName = p.description || `Producto #${p.id}`;
-      this.currentDetail.price = p.cost || 0;
+      this.currentDetail.price = Number((p as any).price ?? (p as any).salePrice ?? p.cost ?? 0);
       this.currentDetail.warehouseId = this.warehouseId;
       this.currentDetail.itbisPercentage = this.itbis;
       if (!this.currentDetail.quantity || this.currentDetail.quantity <= 0) {
