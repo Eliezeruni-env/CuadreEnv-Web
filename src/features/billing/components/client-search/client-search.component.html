@@ -10,8 +10,12 @@
         </svg>
       </div>
       <div>
-        <h6 class="fw-bold mb-0 text-dark">1. Datos del Cliente y Comprobante</h6>
-        <small class="text-muted">Configuración fiscal y condiciones de pago</small>
+        <h6 class="fw-bold mb-0 text-dark">
+          {{ header.documentMode === 'NON_FISCAL' ? '1. Datos del Cliente y Venta' : '1. Datos del Cliente y Comprobante' }}
+        </h6>
+        <small class="text-muted">
+          {{ header.documentMode === 'NON_FISCAL' ? 'Venta directa sin comprobante fiscal (Sin e-CF) y condiciones de pago' : 'Configuración fiscal y condiciones de pago' }}
+        </small>
       </div>
     </div>
     @if (header.clientId) {
@@ -22,7 +26,8 @@
   </div>
 
   <div class="card-body p-3">
-    <!-- Búsqueda Rápida en Padrón DGII -->
+    <!-- Búsqueda Rápida en Padrón DGII (Solo en modo Facturación Fiscal) -->
+    @if (header.documentMode !== 'NON_FISCAL') {
     <div class="row g-2 mb-3 align-items-end">
       <div class="col-md-5">
         <label class="form-label fw-semibold text-primary small mb-1 d-flex align-items-center gap-1">
@@ -68,6 +73,7 @@
         }
       </div>
     </div>
+    }
 
     <div class="row g-3">
       <!-- Cliente -->
@@ -116,21 +122,30 @@
         </select>
       </div>
 
-      <!-- Comprobante Fiscal (NCF) -->
+      <!-- Comprobante Fiscal (NCF) o Indicador Sin e-CF -->
       <div class="col-md-3">
         <label class="form-label fw-semibold text-secondary small mb-1">
-          Comprobante Fiscal (NCF)
+          {{ header.documentMode === 'NON_FISCAL' ? 'Tipo de Documento' : 'Comprobante Fiscal (NCF)' }}
         </label>
-        <select
-          class="form-select"
-          [(ngModel)]="header.voucherTypeId"
-          (ngModelChange)="emitHeader()"
-        >
-          <option [ngValue]="1">B02 - Consumidor Final</option>
-          <option [ngValue]="2">B01 - Crédito Fiscal</option>
-          <option [ngValue]="3">B15 - Gubernamental</option>
-          <option [ngValue]="4">B14 - Regímenes Especiales</option>
-        </select>
+        @if (header.documentMode === 'NON_FISCAL') {
+          <div class="form-control bg-success-subtle border-success-subtle text-success fw-semibold d-flex align-items-center gap-2" style="font-size: 0.85rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Nota de Venta (Sin e-CF)</span>
+          </div>
+        } @else {
+          <select
+            class="form-select"
+            [(ngModel)]="header.voucherTypeId"
+            (ngModelChange)="emitHeader()"
+          >
+            <option [ngValue]="1">B02 - Consumidor Final</option>
+            <option [ngValue]="2">B01 - Crédito Fiscal</option>
+            <option [ngValue]="3">B15 - Gubernamental</option>
+            <option [ngValue]="4">B14 - Regímenes Especiales</option>
+          </select>
+        }
       </div>
 
       <!-- Almacén -->

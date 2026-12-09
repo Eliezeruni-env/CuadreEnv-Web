@@ -46,6 +46,7 @@ export class ClientSearchComponent implements OnInit {
   header: HeaderDto = {
     clientId: 1,
     clientName: 'Consumidor Final',
+    documentMode: 'FISCAL',
     billingTypeId: 1, // Contado
     voucherTypeId: 1, // Consumidor Final B02
     warehouseId: 1,
@@ -127,8 +128,13 @@ export class ClientSearchComponent implements OnInit {
     if (cust) {
       this.header.clientName = cust.name;
       this.header.rncOrCedula = cust.identification || '';
-      // If client has tax ID, suggest B01 (Crédito fiscal)
-      if (cust.identification && cust.identification.length > 5 && this.header.voucherTypeId === 1) {
+      // If client has tax ID and we are in FISCAL mode, suggest B01 (Crédito fiscal)
+      if (
+        this.header.documentMode !== 'NON_FISCAL' &&
+        cust.identification &&
+        cust.identification.length > 5 &&
+        this.header.voucherTypeId === 1
+      ) {
         this.header.voucherTypeId = 2;
       }
       // Pre-fill delivery address if delivery is already active and address is blank
@@ -163,7 +169,7 @@ export class ClientSearchComponent implements OnInit {
     this.header.clientId = 1;
     this.header.clientName = 'Consumidor Final';
     this.header.rncOrCedula = '000-0000000-0';
-    this.header.voucherTypeId = 1;
+    this.header.voucherTypeId = this.header.documentMode === 'NON_FISCAL' ? 0 : 1;
     this.rncSearchInput.set('');
     this.emitHeader();
   }

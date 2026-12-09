@@ -84,6 +84,16 @@ export class ListbillingComponent implements OnInit {
       ],
     },
     {
+      key: 'documentMode',
+      label: 'Modalidad',
+      type: 'select',
+      options: [
+        { label: 'Todas las modalidades', value: '' },
+        { label: 'Facturación Fiscal (e-CF / NCF)', value: 'fiscal' },
+        { label: 'Venta Directa (Sin e-CF)', value: 'non-fiscal' },
+      ],
+    },
+    {
       key: 'origin',
       label: 'Origen',
       type: 'select',
@@ -192,6 +202,13 @@ export class ListbillingComponent implements OnInit {
           (b.clientName || '').toLowerCase().includes(query) ||
           (b.billingTypeName || '').toLowerCase().includes(query),
       );
+    }
+
+    const docMode = String(f['documentMode'] || '').toLowerCase().trim();
+    if (docMode === 'non-fiscal') {
+      list = list.filter((b) => Boolean(b.isNonFiscal || b.voucherTypeId === 0));
+    } else if (docMode === 'fiscal') {
+      list = list.filter((b) => !b.isNonFiscal && b.voucherTypeId !== 0);
     }
 
     const origin = String(f['origin'] || '').trim();
@@ -575,8 +592,16 @@ export class ListbillingComponent implements OnInit {
     }
   }
 
-  goToCreate() {
-    this.router.navigate(['/billing/create']);
+  formatBillingDate(dateValue?: Date | string): string {
+    return formatDateTimeInRD(dateValue);
+  }
+
+  goToCreate(mode?: 'fiscal' | 'non-fiscal') {
+    if (mode) {
+      this.router.navigate(['/billing/create'], { queryParams: { mode } });
+    } else {
+      this.router.navigate(['/billing/create']);
+    }
   }
 
   createCreditNote(billing: Billing) {

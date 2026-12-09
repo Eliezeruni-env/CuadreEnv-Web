@@ -35,6 +35,7 @@ export class CreatebillingComponent implements OnInit {
   currentHeader: HeaderDto = {
     clientId: 1,
     clientName: 'Consumidor Final',
+    documentMode: 'FISCAL',
     billingTypeId: 1,
     voucherTypeId: 1,
     warehouseId: 1,
@@ -45,10 +46,37 @@ export class CreatebillingComponent implements OnInit {
     deliveryFee: 0,
   };
 
+  get isNonFiscalMode(): boolean {
+    return this.currentHeader.documentMode === 'NON_FISCAL';
+  }
+
+  setDocumentMode(mode: 'FISCAL' | 'NON_FISCAL') {
+    const nextVoucher =
+      mode === 'NON_FISCAL'
+        ? 0
+        : (this.currentHeader.voucherTypeId && this.currentHeader.voucherTypeId > 0
+            ? this.currentHeader.voucherTypeId
+            : 1);
+    this.currentHeader = {
+      ...this.currentHeader,
+      documentMode: mode,
+      voucherTypeId: nextVoucher,
+    };
+  }
+
   productDetails: ProductDetails[] = [];
   detailToEdit: (ProductDetails & { _editIndex?: number }) | null = null;
 
   async ngOnInit() {
+    this.route.queryParams.subscribe((qParams) => {
+      const modeParam = String(qParams['mode'] || '').toLowerCase();
+      if (modeParam === 'non-fiscal' || modeParam === 'sale' || modeParam === 'sin-ecf') {
+        this.setDocumentMode('NON_FISCAL');
+      } else if (modeParam === 'fiscal' || modeParam === 'ecf') {
+        this.setDocumentMode('FISCAL');
+      }
+    });
+
     this.route.params.subscribe(async (params) => {
       const qId =
         params['quotationNo'] || params['quotationId'] || params['id'];

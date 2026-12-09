@@ -1,16 +1,26 @@
 <div class="container-fluid py-3 create-billing-container">
   <!-- Top Header / Bar -->
-  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4 bg-white p-3 rounded shadow-sm">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3 bg-white p-3 rounded-4 border shadow-2xs">
     <div class="d-flex align-items-center gap-3">
       <button class="btn btn-outline-secondary btn-sm" type="button" (click)="goBack()" title="Volver al listado">
         ← Volver
       </button>
       <div>
         <h4 class="fw-bold mb-0 text-dark">
-          {{ isQuotationConversion ? 'Convertir Cotización a Factura' : 'Emisión de Factura Empresarial' }}
+          @if (isQuotationConversion) {
+            {{ isNonFiscalMode ? 'Convertir Cotización a Venta Directa (Sin e-CF)' : 'Convertir Cotización a Factura Fiscal' }}
+          } @else {
+            {{ isNonFiscalMode ? 'Registro de Venta Directa (Sin e-CF)' : 'Emisión de Factura Fiscal (e-CF / NCF)' }}
+          }
         </h4>
         <small class="text-muted">
-          {{ isQuotationConversion ? 'Generando comprobante fiscal a partir de la cotización #' + quotationId : 'Facturación y POS con asignación automática de NCF' }}
+          @if (isQuotationConversion) {
+            Generando {{ isNonFiscalMode ? 'nota de venta sin comprobante fiscal' : 'comprobante fiscal' }} a partir de la cotización #{{ quotationId }}
+          } @else if (isNonFiscalMode) {
+            Registra ventas completas fuera del POS sin emitir comprobante electrónico ni consumir secuencia NCF
+          } @else {
+            Facturación comercial con asignación automática de comprobante fiscal NCF / e-CF
+          }
         </small>
       </div>
     </div>
@@ -24,7 +34,8 @@
         Cancelar
       </button>
       <button
-        class="btn btn-primary px-4 fw-bold shadow-sm d-flex align-items-center gap-2"
+        class="btn px-4 fw-bold shadow-sm d-flex align-items-center gap-2"
+        [ngClass]="isNonFiscalMode ? 'btn-success text-white' : 'btn-primary'"
         type="button"
         [disabled]="isSubmitting || productDetails.length === 0"
         (click)="submitBilling()"
@@ -33,9 +44,56 @@
           <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
           <span>Procesando...</span>
         } @else {
-          <span>Emitir Factura Fiscal</span>
+          <span>{{ isNonFiscalMode ? 'Registrar Venta Directa' : 'Emitir Factura Fiscal' }}</span>
         }
       </button>
+    </div>
+  </div>
+
+  <!-- Switch de Modalidad: Facturación Fiscal (e-CF) vs Venta Directa (Sin e-CF) -->
+  <div class="billing-mode-switch-card mb-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <span class="mode-switch-kicker">Modalidad del documento</span>
+        <div class="text-muted small">
+          @if (isNonFiscalMode) {
+            Se descontará inventario y se registrará el cobro o crédito como <strong>Nota de Venta interna (NV)</strong>, sin enviar a DGII / e-CF.
+          } @else {
+            Se emitirá una <strong>Factura Fiscal</strong> con secuencia NCF / e-CF y registro para reportes DGII (607).
+          }
+        </div>
+      </div>
+
+      <div class="billing-mode-segmented" role="group" aria-label="Modalidad de emisión">
+        <button
+          type="button"
+          class="mode-segment-btn"
+          [class.active]="!isNonFiscalMode"
+          (click)="setDocumentMode('FISCAL')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Facturación (e-CF / NCF)</span>
+        </button>
+
+        <button
+          type="button"
+          class="mode-segment-btn mode-non-fiscal"
+          [class.active]="isNonFiscalMode"
+          (click)="setDocumentMode('NON_FISCAL')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span>Venta sin e-CF</span>
+        </button>
+      </div>
     </div>
   </div>
 

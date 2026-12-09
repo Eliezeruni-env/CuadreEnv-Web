@@ -34,12 +34,21 @@
         <span>Venta rápida (POS)</span>
       </button>
 
-      <button class="btn btn-navy text-white fw-semibold shadow-sm d-flex align-items-center gap-1.5 px-3.5 py-2 rounded-3" (click)="goToCreate()" data-tooltip="Crear nueva factura de venta">
+      <button class="btn btn-outline-primary bg-white d-flex align-items-center gap-1.5 px-3 py-2 rounded-3 shadow-2xs fw-semibold" (click)="goToCreate('non-fiscal')" data-tooltip="Registrar venta directa sin comprobante electrónico (Sin e-CF)">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+        <span>Venta sin e-CF</span>
+      </button>
+
+      <button class="btn btn-navy text-white fw-semibold shadow-sm d-flex align-items-center gap-1.5 px-3.5 py-2 rounded-3" (click)="goToCreate('fiscal')" data-tooltip="Emitir factura fiscal con NCF / e-CF">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"></line>
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
-        <span>Nueva venta</span>
+        <span>Nueva factura (e-CF)</span>
       </button>
     </div>
   </div>
@@ -170,11 +179,20 @@
                       <div class="fw-bold text-dark font-monospace">
                         {{ b.billingNumber || ('#' + b.id) }}
                       </div>
+                      @if (b.isNonFiscal || b.voucherTypeId === 0) {
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill mt-1" style="font-size: 0.68rem;">
+                          Sin e-CF · Nota de Venta
+                        </span>
+                      } @else if (b.ncf) {
+                        <div class="text-muted small font-monospace" style="font-size: 0.72rem;">
+                          NCF: {{ b.ncf }}
+                        </div>
+                      }
                     </td>
                     }
                     @if (isColumnVisible('date')) {
                     <td class="text-secondary small font-monospace">
-                      {{ b.creationDate | date:'dd/MM/yyyy hh:mm a' }}
+                      {{ formatBillingDate(b.creationDate) }}
                     </td>
                     }
                     @if (isColumnVisible('client')) {

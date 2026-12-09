@@ -353,13 +353,17 @@ export class BillingService {
   }
 
   /**
-   * Mapea voucherTypeId del formulario de Facturación al enum Onion.Domain.Invoices.VoucherType del backend:
+   * Mapea voucherTypeId + documentMode del formulario de Facturación al enum Onion.Domain.Invoices.VoucherType del backend:
+   * NON_FISCAL / 0       -> NONE (99) (Venta directa sin e-CF / sin NCF)
    * 1 (Consumidor Final) -> B02 (2)
    * 2 (Crédito Fiscal)   -> B01 (1)
    * 3 (Gubernamental)    -> B15 (15)
    * 4 (Regímenes Esp.)   -> B14 (14)
    */
-  private mapFrontendVoucherToBackend(voucherTypeId?: number): number {
+  private mapFrontendVoucherToBackend(voucherTypeId?: number, documentMode?: 'FISCAL' | 'NON_FISCAL'): number {
+    if (documentMode === 'NON_FISCAL' || Number(voucherTypeId) === 0 || Number(voucherTypeId) === 99) {
+      return 99; // VoucherType.NONE (Sin e-CF)
+    }
     switch (Number(voucherTypeId)) {
       case 2:
         return 1; // B01
@@ -373,24 +377,30 @@ export class BillingService {
     }
   }
 
-  private mapBackendVoucherToFrontend(voucherType?: number | string, fallbackVoucherTypeId?: number): { id: number; name: string } {
+  private mapBackendVoucherToFrontend(
+    voucherType?: number | string,
+    fallbackVoucherTypeId?: number,
+  ): { id: number; name: string; isNonFiscal: boolean } {
     const val = typeof voucherType === 'string' ? voucherType.toUpperCase() : Number(voucherType);
+    if (val === 99 || val === 'NONE' || fallbackVoucherTypeId === 0 || fallbackVoucherTypeId === 99) {
+      return { id: 0, name: 'Venta Directa (Sin e-CF)', isNonFiscal: true };
+    }
     if (val === 1 || val === 'B01' || val === 31 || val === 'E31') {
-      return { id: 2, name: 'Crédito Fiscal' };
+      return { id: 2, name: 'Crédito Fiscal', isNonFiscal: false };
     }
     if (val === 15 || val === 'B15') {
-      return { id: 3, name: 'Gubernamental' };
+      return { id: 3, name: 'Gubernamental', isNonFiscal: false };
     }
     if (val === 14 || val === 'B14') {
-      return { id: 4, name: 'Regímenes Especiales' };
+      return { id: 4, name: 'Regímenes Especiales', isNonFiscal: false };
     }
     if (val === 2 || val === 'B02' || val === 32 || val === 'E32') {
-      return { id: 1, name: 'Consumidor Final' };
+      return { id: 1, name: 'Consumidor Final', isNonFiscal: false };
     }
-    if (fallbackVoucherTypeId === 2) return { id: 2, name: 'Crédito Fiscal' };
-    if (fallbackVoucherTypeId === 3) return { id: 3, name: 'Gubernamental' };
-    if (fallbackVoucherTypeId === 4) return { id: 4, name: 'Regímenes Especiales' };
-    return { id: 1, name: 'Consumidor Final' };
+    if (fallbackVoucherTypeId === 2) return { id: 2, name: 'Crédito Fiscal', isNonFiscal: false };
+    if (fallbackVoucherTypeId === 3) return { id: 3, name: 'Gubernamental', isNonFiscal: false };
+    if (fallbackVoucherTypeId === 4) return { id: 4, name: 'Regímenes Especiales', isNonFiscal: false };
+    return { id: 1, name: 'Consumidor Final', isNonFiscal: false };
   }
 
   private mapSaleToBilling(s: any): Billing {
@@ -477,6 +487,12 @@ export class BillingService {
     }
 
     const voucherInfo = this.mapBackendVoucherToFrontend(s.voucherType ?? s.VoucherType, s.voucherTypeId);
+    const folioStr = String(s.invoiceFolio || s.billingNumber || s.invoiceNumber || '');
+    const isNonFiscal =
+      voucherInfo.isNonFiscal ||
+      s.isNonFiscal === true ||
+      String(s.fiscalStatus || '').toLowerCase() === 'nonfiscal' ||
+      folioStr.toUpperCase().startsWith('NV-');
     const isCreditSale =
       s.paymentType === 1 ||
       String(s.paymentType || '').toUpperCase() === 'CREDIT' ||
@@ -495,16 +511,22 @@ export class BillingService {
 
     return {
       id: s.id,
-      billingNumber: s.invoiceFolio || s.billingNumber || s.invoiceNumber || s.ncf || `FAC-${String(s.id).padStart(6, '0')}`,
+      billingNumber:
+        s.invoiceFolio ||
+        s.billingNumber ||
+        s.invoiceNumber ||
+        s.ncf ||
+        `${isNonFiscal ? 'NV' : 'FAC'}-${String(s.id).padStart(6, '0')}`,
       creationDate: s.date || s.creationDate || s.createdAt || new Date().toISOString(),
       clientId: s.customerId || s.clientId || 0,
       clientName: s.customerName || s.clientName || s.fiscalBusinessName || `Cliente #${s.customerId || s.clientId || ''}`,
-      clientRnc: s.customerRnc || s.fiscalRnc || s.clientRnc || '',
+      clientRnc: isNonFiscal ? '' : (s.customerRnc || s.fiscalRnc || s.clientRnc || ''),
       billingTypeId: isCreditSale ? 2 : 1,
       billingTypeName: s.billingTypeName || (isCreditSale ? 'Crédito' : 'Contado'),
-      voucherTypeId: voucherInfo.id,
-      voucherTypeName: s.voucherTypeName || voucherInfo.name,
-      ncf: s.ncf || (s.invoiceFolio && s.invoiceFolio.startsWith('B') ? s.invoiceFolio : ''),
+      voucherTypeId: isNonFiscal ? 0 : voucherInfo.id,
+      voucherTypeName: isNonFiscal ? 'Venta Directa (Sin e-CF)' : (s.voucherTypeName || voucherInfo.name),
+      isNonFiscal,
+      ncf: isNonFiscal ? '' : (s.ncf || (folioStr.startsWith('B') || folioStr.startsWith('E') ? folioStr : '')),
       statusId: isCancelledSale ? 3 : (isPartialOrPending ? 2 : 1),
       hasAFullCreditNote: isCancelledSale || s.hasAFullCreditNote === true,
       notes: s.notes,
@@ -535,6 +557,7 @@ export class BillingService {
       }
     }
 
+    const isNonFiscal = header.documentMode === 'NON_FISCAL' || Number(header.voucherTypeId) === 0;
     const isCredit = header.billingTypeId === 2;
     const dueDate = isCredit
       ? new Date(Date.now() + (Number(header.paymentTermDays) || 30) * 86400000).toISOString()
@@ -542,12 +565,12 @@ export class BillingService {
 
     const salePayload = {
       customerId: header.clientId || null,
-      voucherType: this.mapFrontendVoucherToBackend(header.voucherTypeId),
+      voucherType: this.mapFrontendVoucherToBackend(header.voucherTypeId, header.documentMode),
       paymentType: isCredit ? 1 : 0, // 0 = CASH, 1 = CREDIT
       paymentMethod: isCredit ? 4 : 0, // 0 = CASH, 4 = CREDIT
       originChannel: isCredit ? 2 : 0, // 0 = ADMINISTRATIVO, 2 = CREDITO
       dueDate,
-      taxRate: 18,
+      taxRate: totals.totalItbis > 0 ? 18 : 0,
       taxAmount: totals.totalItbis,
       discount: totals.totalDiscount,
       taxWithheld:
@@ -555,7 +578,7 @@ export class BillingService {
           ((totals.retentionItbisAmount || 0) + (totals.retentionIsrAmount || 0)) * 100,
         ) / 100,
       legalTip: totals.legalTipAmount || 0,
-      fiscalRnc: header.rncOrCedula || null,
+      fiscalRnc: isNonFiscal ? null : (header.rncOrCedula || null),
       fiscalBusinessName: header.clientName || null,
       isDelivery: Boolean(header.isDelivery),
       deliveryAddress: header.isDelivery ? (header.deliveryAddress || '').trim() : null,
@@ -578,22 +601,30 @@ export class BillingService {
     const saleRes = await this.api.post<any, any>('/Sale', salePayload);
     const createdBilling: any = saleRes?.data || saleRes;
 
-    const confirmedNCF = createdBilling?.ncf || createdBilling?.invoiceFolio || '';
-    const confirmedNumber = createdBilling?.billingNumber || createdBilling?.invoiceNumber || createdBilling?.invoiceFolio || `FAC-${createdBilling?.id || Date.now()}`;
-    const voucherInfo = this.mapBackendVoucherToFrontend(createdBilling?.voucherType, header.voucherTypeId);
+    const confirmedNCF = isNonFiscal ? '' : (createdBilling?.ncf || createdBilling?.invoiceFolio || '');
+    const confirmedNumber =
+      createdBilling?.billingNumber ||
+      createdBilling?.invoiceNumber ||
+      createdBilling?.invoiceFolio ||
+      `${isNonFiscal ? 'NV' : 'FAC'}-${createdBilling?.id || Date.now()}`;
+    const voucherInfo = this.mapBackendVoucherToFrontend(
+      createdBilling?.voucherType,
+      isNonFiscal ? 0 : header.voucherTypeId,
+    );
 
     const newBilling: Billing = {
       id: createdBilling?.id || Date.now(),
-      prefix: 'FAC',
+      prefix: isNonFiscal ? 'NV' : 'FAC',
       billingNumber: confirmedNumber,
       creationDate: createdBilling?.date || createdBilling?.creationDate || new Date().toISOString(),
       clientId: header.clientId,
       clientName: createdBilling?.customerName || header.clientName || `Cliente #${header.clientId}`,
-      clientRnc: createdBilling?.customerRnc || header.rncOrCedula || '000-0000000-0',
+      clientRnc: isNonFiscal ? '' : (createdBilling?.customerRnc || header.rncOrCedula || '000-0000000-0'),
       billingTypeId: header.billingTypeId,
       billingTypeName: isCredit ? 'Crédito' : 'Contado',
-      voucherTypeId: voucherInfo.id,
-      voucherTypeName: voucherInfo.name,
+      voucherTypeId: isNonFiscal ? 0 : voucherInfo.id,
+      voucherTypeName: isNonFiscal ? 'Venta Directa (Sin e-CF)' : voucherInfo.name,
+      isNonFiscal,
       ncf: confirmedNCF,
       warehouseId: header.warehouseId,
       statusId: 1, // Emitida
@@ -624,7 +655,9 @@ export class BillingService {
     return {
       success: true,
       data: newBilling,
-      message: `Factura ${confirmedNumber} emitida exitosamente ${confirmedNCF ? `con NCF ${confirmedNCF}` : ''}.`,
+      message: isNonFiscal
+        ? `Venta directa ${confirmedNumber} registrada exitosamente (sin e-CF).`
+        : `Factura ${confirmedNumber} emitida exitosamente ${confirmedNCF ? `con NCF ${confirmedNCF}` : ''}.`,
     };
   }
 

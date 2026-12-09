@@ -4,8 +4,9 @@ export type { ProductDetails } from './product-details';
 export interface HeaderDto {
   clientId: number;
   clientName?: string;
+  documentMode?: 'FISCAL' | 'NON_FISCAL'; // FISCAL = Facturación (e-CF/NCF), NON_FISCAL = Venta sin e-CF
   billingTypeId: number; // Contado (1) o Crédito (2)
-  voucherTypeId: number; // Consumidor Final, Crédito Fiscal (NCF), etc.
+  voucherTypeId: number; // 0 = Sin e-CF, 1 = B02, 2 = B01, 3 = B15, 4 = B14
   warehouseId: number;
   rncOrCedula?: string;
   paymentTermDays?: number;
@@ -43,6 +44,7 @@ export interface Billing {
   originChannel?: string;
   voucherTypeId: number;
   voucherTypeName?: string;
+  isNonFiscal?: boolean;
   ncf?: string;
   warehouseId?: number;
   statusId: number;
