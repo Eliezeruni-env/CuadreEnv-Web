@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PurchaseOrderReceiptService } from '../../services/purchase-order-receipt.service';
 import { CompanyService } from '../../../companies/services/company.service';
+import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import { KtPaginatorComponent } from '../../../billing/components/kt-paginator/kt-paginator.component';
 import type { PurchaseOrderReceipt } from '../../../../app/models/purchase-order';
 
@@ -17,6 +18,7 @@ import type { PurchaseOrderReceipt } from '../../../../app/models/purchase-order
 export class PurchaseOrderReceiptListComponent implements OnInit {
   private receiptService = inject(PurchaseOrderReceiptService);
   private companyService = inject(CompanyService);
+  private notificationService = inject(NotificationService);
   private router = inject(Router);
 
   receipts = signal<PurchaseOrderReceipt[]>([]);
@@ -124,11 +126,19 @@ export class PurchaseOrderReceiptListComponent implements OnInit {
     this.isLoading.set(true);
     try {
       const res = await this.receiptService.getReceipts();
-      if (res?.success && res.data) {
+      if (res?.data) {
         this.receipts.set(res.data);
       }
-    } catch {
-      // ignore
+      if (!res?.success) {
+        this.notificationService.warning(
+          res?.message || 'No se pudieron actualizar las recepciones desde el servidor.',
+        );
+      }
+    } catch (error) {
+      console.error('Error al cargar las recepciones de compra:', error);
+      this.notificationService.error(
+        'No se pudieron cargar las recepciones de compra.',
+      );
     } finally {
       this.isLoading.set(false);
     }

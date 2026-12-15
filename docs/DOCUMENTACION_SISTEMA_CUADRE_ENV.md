@@ -1,8 +1,7 @@
-# CUADRE-ENV: SISTEMA INTEGRAL DE GESTIÓN EMPRESARIAL, PUNTO DE VENTA Y CONTROL OPERATIVO MULTI-TENANT
+# CUADRE-ENV: VISIÓN DE PRODUCTO Y REFERENCIA FUNCIONAL
 
-> **Documento Maestro de Arquitectura, Funcionalidad, Filosofía de Producto y Propuesta de Valor Comercial.**  
-> *Versión del Ecosistema:* 2.0 Enterprise Cloud & On-Premise  
-> *Plataformas:* Angular Enterprise Web + .NET 10 Clean Architecture API + USM Platform (Universal Subscription & Multi-Tenant Manager).
+> **Documento de visión de producto y referencia funcional.**  
+> Las capacidades descritas no representan por sí solas funcionalidades verificadas o disponibles en producción. Este repositorio contiene el frontend Angular; API y USM son proyectos externos. La facturación electrónica DGII e-CF no está implementada ni certificada.
 
 ---
 
@@ -34,7 +33,7 @@
 ## 1. RESUMEN EJECUTIVO Y PROPÓSITO DEL SISTEMA
 
 ### 1.1. ¿Qué es CuadreEnv?
-**CuadreEnv** es un ecosistema de software empresarial de vanguardia diseñado para resolver la fuga de capital más crítica en el comercio, la industria y los servicios: **el descontrol en el flujo de caja, la discrepancia en los inventarios, la lentitud en el punto de venta y la opacidad administrativa**.
+**CuadreEnv** busca ayudar a comercios y empresas de servicios a gestionar ventas, caja e inventario. Este documento describe una visión funcional y comercial, no evidencia de resultados ni una lista de capacidades disponibles.
 
 Tradicionalmente, las micro, pequeñas y medianas empresas (PyMEs), así como las cadenas en crecimiento, se enfrentan a un dilema destructivo:
 1. **Sistemas rudimentarios o cuadernos/Excel:** Propensos al robo hormiga, errores humanos en el vuelto, stock desfasado y falta total de trazabilidad fiscal.
@@ -43,16 +42,16 @@ Tradicionalmente, las micro, pequeñas y medianas empresas (PyMEs), así como la
 **CuadreEnv nace para romper esa brecha:** ofrece la solidez, seguridad transaccional, auditoría y rigor matemático de un ERP corporativo, pero empaquetado en una interfaz rápida, intuitiva, moderna y accesible bajo un modelo de alquiler mensual (SaaS) hipercompetitivo.
 
 ### 1.2. Misión y Propósito Central
-- **Blindar el efectivo:** Saber en tiempo real cuánto dinero hay en cada gaveta, quién lo cobró, cuándo se abrió el turno y quién autorizó cada retiro o devolución.
+- **Mejorar el control de efectivo:** Facilitar el registro de turnos, cobros y movimientos de caja.
 - **Unificar la operación comercial:** Conectar en un solo clic ventas, inventario multialmacén, compras, facturación fiscal, cuentas por cobrar y comisiones.
 - **Democratizar la alta tecnología de gestión:** Permitir que cualquier negocio —desde una tienda de retail, ferretería, farmacia, supermercado o distribuidora, hasta una empresa de servicios profesionales— pueda operar con estándares de multinacional sin incurrir en costos prohibitivos.
-- **Aislamiento Multiarrendatario Seguro (Multi-Tenancy Nativo):** Una infraestructura capaz de alojar cientos o miles de empresas independientes garantizando privacidad absoluta de datos mediante identificación por `CompanyId` y tokens de sesión criptográficos.
+- **Aislamiento por empresa:** Requisito que debe verificarse en el backend con pruebas de autorización y separación de datos antes de presentarlo como garantía.
 
 ---
 
 ## 2. ARQUITECTURA TECNOLÓGICA DEL ECOSISTEMA
 
-El sistema está construido siguiendo las mejores prácticas de la ingeniería de software actual, con una arquitectura distribuida y desacoplada que garantiza alta disponibilidad, velocidad sub-segundo y tolerancia a fallos:
+El siguiente diagrama es una referencia conceptual, no una confirmación de la arquitectura desplegada ni de sus niveles de disponibilidad, rendimiento o tolerancia a fallos. La API y USM deben validarse en sus repositorios y entornos correspondientes:
 
 ```
                   ┌─────────────────────────────────────────────────────────┐
@@ -60,7 +59,7 @@ El sistema está construido siguiendo las mejores prácticas de la ingeniería d
                   │   Navegadores Web / Tablets / POS Touch / Móviles       │
                   └────────────┬──────────────────────────────┬─────────────┘
                                │                              │
-                    Angular 17+ Enterprise Web       React Admin USM
+                    Angular 21 Web                   React Admin USM
                     (Operación de Empresa)          (Master Admin SaaS)
                                │                              │
                                ▼                              ▼
@@ -71,43 +70,37 @@ El sistema está construido siguiendo las mejores prácticas de la ingeniería d
                                │                              │
                                ▼                              │
                  ┌───────────────────────────┐                │
-                 │ .NET 10 Clean Architecture│                │
-                 │ Onion Core / CQRS         │                │
-                 │ - Cash & Sales Domain     │◄───────────────┘
-                 │ - Inventory & Warehouse   │  (Sincronización de Licencias
-                 │ - Audit & Fiscal Rules    │   y Telemetría en background)
+                 │ API de negocio externa    │                │
+                 │ Tecnología por confirmar  │                │
+                 │ - Ventas, caja e inventario│◄──────────────┘
                  └─────────────┬─────────────┘
                                │
                                ▼
                  ┌───────────────────────────┐
-                 │ Microsoft SQL Server      │
-                 │ - Row-Level Tenant Filter │
-                 │ - Tablas Particionadas    │
-                 │ - Integridad Referencial  │
+                 │ Persistencia de la API    │
+                 │ Motor y controles por     │
+                 │ confirmar en backend      │
                  └───────────────────────────┘
 ```
 
 ### Componentes Clave:
-1. **Frontend Operativo (`cuadreEnv/web`):**
-   - Construido en **Angular moderno (versión 17+)** con Signals reactivas para actualización inmediata del estado.
-   - Arquitectura modular con carga perezosa (*lazy loading*), reduciendo el peso de inicio a menos de 500 KB para aperturas instantáneas incluso con internet de baja velocidad.
-   - Manejo de estado desacoplado, almacenamiento seguro en sessionStorage/localStorage y mecanismo de resiliencia con interceptores HTTP inteligentes que inyectan el encabezado `X-Company-Id` y el token JWT en cada petición.
+1. **Frontend Web (este repositorio):**
+   - Construido con Angular 21 y CoreUI/Bootstrap, según las dependencias actuales.
+   - La aplicación contiene rutas y pantallas para varios flujos comerciales; el estado y la disponibilidad de cada función deben verificarse en el código y contra la API.
+   - La configuración de API está en `src/environments/`. No se debe asumir que el almacenamiento del navegador es seguro para datos sensibles ni que los interceptores aplican autorización de servidor.
 
-2. **Backend de Negocio (.NET 10 Onion Architecture - `cuadreEnv/api`):**
-   - Desarrollado sobre la última versión de alto rendimiento de Microsoft: **.NET 10 C#**.
-   - Arquitectura en Cebolla (*Onion / Clean Architecture*): Núcleo de Dominio puro, Reglas de Negocio aisladas, Infraestructura desacoplada con Entity Framework Core.
-   - Transacciones atómicas de base de datos con aislamiento estricto: Si una venta se cae o falla el cobro, ningún stock se descuenta en falso.
-   - Motor de autorización granular por atributos (`[AuthorizeModule]`, `[AuthorizePermission]`) y licencias dinámicas (`CompanyEntitlementService`).
+2. **Backend de negocio (proyecto externo):**
+   - La documentación anterior lo describe como una API .NET, pero su versión, arquitectura, base de datos y despliegue no se verifican en este repositorio.
+   - Validar transacciones, autorización, aislamiento tenant, auditoría y respaldos directamente en el código y pruebas del backend antes de presentarlos como garantías.
 
-3. **Plataforma USM (Universal Subscription Manager - `cuadreEnv/USM`):**
-   - **Express API (Node.js + TypeScript):** Encargado de orquestar el alta de empresas, supervisión de salud del sistema, activación o desactivación remota de módulos y telemetría de rendimiento.
-   - **Frontend React con Tailwind:** Panel de control para el dueño del SaaS (tú como proveedor del servicio), con mapa interactivo en tiempo real de actividad por empresa, contadores de uso y gestión financiera de suscripciones.
+3. **USM (plataforma externa):**
+   - El ecosistema la describe como una plataforma de administración de empresas y suscripciones; su implementación y estado deben verificarse en su proyecto.
 
 ---
 
 ## 3. FILOSOFÍA DE DISEÑO, ESTILO Y EXPERIENCIA DE USUARIO (UI/UX)
 
-La usabilidad es la mayor ventaja competitiva de CuadreEnv. La mayoría de los sistemas contables fallan porque los empleados los rechazan por ser confusos y aburridos. CuadreEnv fue diseñado bajo tres principios fundamentales:
+La usabilidad es un objetivo de diseño de CuadreEnv. Estos principios requieren validación con usuarios antes de considerarse ventajas comprobadas:
 
 ### 3.1. Estética Visual de Alto Nivel (Premium Enterprise UI)
 - **Gama Cromática Armónica:** Interfaz oscura y clara equilibrada, con acentos en azul ultramar (#2563EB), verde esmeralda para balances y ganancias (#10B981), ámbar para alertas preventivas (#F59E0B) y rojo carmesí para déficits o bloqueos (#EF4444).
@@ -115,19 +108,21 @@ La usabilidad es la mayor ventaja competitiva de CuadreEnv. La mayoría de los s
 - **Glassmorphism y Microinteracciones Sutiles:** Paneles de tarjetas flotantes con sombreados suaves que jerarquizan la información visual, indicando estados de carga con *skeletons* elegantes en lugar de pantallas congeladas.
 
 ### 3.2. Ergonomía para Punto de Venta (Fast-Action POS UX)
-- **Diseñado para reducir clics:** Un cajero puede realizar una venta completa en menos de 5 segundos utilizando únicamente atajos de teclado (F2 buscar producto, F4 cobrar, Enter facturar) o una pantalla táctil.
+- **Objetivo de reducir clics:** medir con usuarios el tiempo y los errores de cobro antes de publicar cifras de velocidad o atajos disponibles.
 - **Prevención de Fatiga Visual:** Modos de contraste diseñados para jornadas laborales prolongadas de 8 a 12 horas.
 - **Protección contra Errores de Dedo:** Confirmaciones modales en acciones destructivas (anular factura, egreso de caja extraordinario), pero con flujos rápidos para cobro común en efectivo, tarjeta o transferencia.
 
-### 3.3. Adaptabilidad Responsiva Total
-- Funciona exactamente igual de bien en un monitor panorámico de oficina, en una pantalla táctil especializada de punto de venta (1024x768 o 1920x1080), como en una tablet para vendedores de pasillo o el teléfono móvil de un gerente que consulta las métricas desde su casa.
+### 3.3. Adaptabilidad responsiva
+- La experiencia debe validarse en los tamaños de pantalla y dispositivos objetivo; no se asume paridad funcional entre desktop, tablet y móvil.
 
 ---
 
-## 4. DESGLOSE EXHAUSTIVO DE MÓDULOS Y FUNCIONALIDADES
+## 4. DESCRIPCIÓN DE FLUJOS Y FUNCIONALIDADES OBJETIVO
+
+Las descripciones de esta sección son alcance funcional previsto; no confirman que el flujo esté terminado, probado o desplegado.
 
 ### 4.1. Módulo de Cuadre de Caja y Control de Efectivo (El Corazón de CuadreEnv)
-Este módulo elimina para siempre el misterio de los descuadres al final del día.
+Este módulo busca facilitar la revisión de diferencias al cierre de caja.
 - **Apertura de Caja Controlada:** Registro del monto base inicial con desglose detallado de billetes y monedas. No se permite operar el POS sin una caja formalmente abierta.
 - **Registro de Turnos por Usuario:** Cada cajero es responsable de su propio turno. La responsabilidad no se diluye entre compañeros de trabajo.
 - **Entradas y Salidas de Efectivo (Drops / Payouts):** Registro inmediato con motivo justificado (pago imprevisto a proveedor, flete, compra menor de insumos) y firma digital o autorización de supervisor.
@@ -141,13 +136,13 @@ Este módulo elimina para siempre el misterio de los descuadres al final del dí
 El motor generador de ingresos de la empresa.
 - **Búsqueda Ultrarrápida:** Búsqueda predictiva por código de barras, SKU, nombre o categoría en milisegundos.
 - **Soporte Multi-Moneda y Métodos de Pago Mixtos:** Posibilidad de pagar una misma cuenta dividida (ej. parte en efectivo, parte con tarjeta de crédito y parte con transferencia).
-- **Facturación Fiscal y Comprobantes (NCF):** Asignación automática de secuencia de comprobantes fiscales (Consumidor Final, Crédito Fiscal, Gubernamental, Especial).
+- **Facturación fiscal y comprobantes:** validar el alcance de NCF con la API. La facturación electrónica DGII e-CF no está implementada ni certificada.
 - **Manejo de Descuentos con Seguridad:** Descuentos promocionales por ítem o generales, sujetos a límites de rol para impedir regalos no autorizados.
 - **Retención de Carrito (Venta en Espera):** Si un cliente olvida su billetera, el cajero puede poner la venta en espera y atender a la siguiente persona sin perder los ítems escaneados.
 - **Impresión de Tickets Térmicos y Facturas A4:** Compatible con impresoras térmicas ESC/POS de 58mm y 80mm, así como formato PDF estándar para envío por correo electrónico o WhatsApp.
 
 ### 4.3. Módulo de Gestión de Inventario y Almacenes (WMS)
-Control absoluto de existencias físicas en tiempo real.
+Control de existencias y movimientos, según la disponibilidad de la API.
 - **Catálogo Integral de Productos:** Manejo de códigos de barra, imágenes, costos de compra promedio ponderado, precios minoristas, mayoristas y márgenes de ganancia.
 - **Multi-Almacén / Multi-Sucursal:** Control de stock individual por tienda, almacén central, bodega o furgón de reparto.
 - **Movimientos de Almacén Especializados:**
@@ -178,7 +173,7 @@ Ideal para empresas mixtas (venta de repuestos + taller, salones de belleza, con
 
 ### 4.7. Módulo de Analítica, Reportes Ejecutivos y Métricas en Tiempo Real
 Toma de decisiones fundamentada en datos, no en suposiciones.
-- **Dashboard Gerencial:** Indicadores Clave de Desempeño (KPIs) actualizados al segundo:
+- **Dashboard Gerencial:** Indicadores Clave de Desempeño (KPIs); su disponibilidad y frecuencia de actualización dependen de la API:
   - Volumen de ventas del día vs. día anterior.
   - Margen de ganancia bruta real.
   - Ticket promedio por cliente.
@@ -193,7 +188,7 @@ Gobernanza y control interno de operaciones sensibles.
 - **Aprobación Remota:** El administrador o gerente recibe la solicitud en su bandeja y puede autorizarla o rechazarla con un comentario desde cualquier lugar.
 
 ### 4.9. Módulo de Seguridad, Roles y Matriz de Permisos (RBAC Granular)
-Cada usuario ve y toca únicamente lo que le corresponde.
+Los permisos por usuario son un objetivo de diseño que debe verificarse en el backend.
 - **Roles Preconfigurados:**
   - *SuperAdmin / SysAdmin:* Control total técnico de la empresa y licencias.
   - *Admin / Gerente General:* Acceso a métricas de rentabilidad, finanzas, costos y configuraciones.
@@ -201,7 +196,7 @@ Cada usuario ve y toca únicamente lo que le corresponde.
   - *Cajero:* Acceso exclusivo al POS, su propia caja y consultas básicas de stock.
   - *Vendedor:* Consulta de catálogo, cotizaciones y pedidos sin acceso al dinero de caja ni a costos de compra.
 - **Matriz de Permisos Interactiva:** Posibilidad de crear roles personalizados encendiendo o apagando permisos individuales: Crear, Leer, Editar, Eliminar, Aprobar, Exportar.
-- **Protección de Rutas y Menús Reactivos:** La interfaz de usuario oculta automáticamente cualquier botón, módulo o menú al que el empleado no tenga acceso, y los *Guards* de Angular bloquean cualquier intento de acceso forzado por URL.
+- **Protección de interfaz:** los guards y menús pueden mejorar la navegación, pero la autorización debe aplicarse y probarse en el backend.
 
 ### 4.10. Módulo de Configuración Empresarial, Impuestos y Cumplimiento
 - **Identidad de Marca:** Carga de logotipo de la empresa, eslogan, pie de página del ticket, dirección y redes sociales.
@@ -209,10 +204,10 @@ Cada usuario ve y toca únicamente lo que le corresponde.
 - **Motor Impositivo Flexible:** Configuración de impuestos como ITBIS, IVA, Tax según el régimen tributario del país de operación.
 
 ### 4.11. Plataforma Central USM (SaaS & Tenant Orchestration)
-La herramienta secreta para el dueño del software (tu modelo de negocio).
-- **Alta de Nuevas Empresas en 30 Segundos:** Creación de un nuevo inquilino con base de datos propia o esquema aislado sin reiniciar servidores.
-- **Activación Modular por Plan:** ¿El cliente pagó el plan básico? Solo tiene Caja y POS. ¿Contrató el plan Pro? Se le encienden Almacenes y Compras. ¿Contrató Enterprise? Se encienden Métricas avanzadas y Aprobaciones. Todo en tiempo real mediante tokens de derecho (*entitlements*).
-- **Monitoreo de Salud y Telemetría:** Detección preventiva de lentitud, uso excesivo de ancho de banda o errores de conexión.
+La administración de suscripciones y empresas es un objetivo del ecosistema; su implementación y estado deben verificarse en el proyecto USM.
+- **Alta de empresas y planes:** definir y validar el flujo de aprovisionamiento y los límites por plan.
+- **Activación modular:** comprobar que los permisos se apliquen también en la API, no solo en la interfaz.
+- **Monitoreo:** documentar las métricas y alertas realmente configuradas.
 
 ---
 
@@ -235,23 +230,20 @@ Implementar CuadreEnv dentro de una organización produce una transformación ra
 
 El modelo de negocio de CuadreEnv está diseñado específicamente para que la adopción sea una **decisión obvia e indiscutible** para cualquier dueño de negocio:
 
-### 6.1. Retorno de Inversión (ROI) Inmediato
+### 6.1. Hipótesis de retorno de inversión (por validar)
 Una PyME promedio pierde entre un **3% y un 7% de sus ingresos brutos** al año debido a:
 - Errores de cálculo en vueltos y cobros manuales.
 - Robo hormiga de inventario sin auditar.
 - Venta de productos con costos desfasados por inflación.
 - Mercancía vencida o deteriorada en esquinas de bodega olvidadas.
 
-> **Ejemplo Real:** Un negocio modesto que factura \$15,000 USD al mes pierde aproximadamente \$600 USD mensuales en fugas invisibles.  
-> Al contratar CuadreEnv por un alquiler accesible de \$30 a \$60 USD al mes, **el sistema se paga solo en su primera semana de uso**, generando un ahorro neto de más de \$500 USD todos los meses.
+> **Ejemplo hipotético, no validado con clientes:** Un negocio que factura \$15,000 USD al mes podría tener pérdidas operativas; su monto debe medirse con datos del negocio. Los precios de \$30 a \$60 USD son solo un escenario de análisis, no una tarifa definida ni una promesa de ahorro.
 
-### 6.2. Cero Costo de Infraestructura para el Cliente (Sin Inversión Inicial Pesada)
-- **No requiere servidores caros:** Funciona 100% en la nube o en cualquier computador convencional con navegador web.
-- **Sin licencias exorbitantes:** A diferencia del software tradicional que cobra \$2,000 o \$5,000 USD de entrada por instalación, CuadreEnv se alquila como un servicio básico mensual (como la luz, el agua o el internet).
-- **Actualizaciones y Respaldos Incluidos:** El cliente siempre tiene la última versión con nuevas funciones, mejoras de seguridad y respaldos automáticos sin pagar horas de consultoría extra.
+### 6.2. Modelo de servicio (por definir)
+- Los requisitos de alojamiento, soporte, actualizaciones, respaldos y sus costos deben especificarse según el despliegue y el plan ofrecido.
 
 ### 6.3. Escalabilidad Sin Castigo
-El cliente puede comenzar con un solo punto de venta y una caja. A medida que su negocio crece y abre una segunda sucursal o un almacén adicional, simplemente actualiza su plan en USM en cuestión de segundos, sin traumatismos ni migraciones complicadas.
+Los planes y el proceso de ampliación por sucursal, caja o almacén deben definirse y probarse antes de ofrecerse comercialmente.
 
 ---
 
@@ -279,7 +271,7 @@ Pequeños proveedores y distribuidores que antes enviaban notas de papel ilegibl
 Muchos comerciantes tradicionales creen que la tecnología no es para ellos porque es "complicada o para ingenieros". CuadreEnv, con su interfaz amigable y su curva de aprendizaje de menos de 1 hora, derriba esa barrera mental, modernizando el comercio barrial, las cooperativas y las cadenas locales.
 
 ### 8.3. Respaldo para Financiamiento y Bancarización
-Uno de los mayores problemas de las empresas en crecimiento es que los bancos no les otorgan préstamos porque no pueden demostrar sus ventas con balances certificados. Con CuadreEnv, la empresa puede generar reportes históricos fehacientes de flujo de caja, volumen de ventas y valor de inventario, abriendo las puertas a líneas de crédito bancarias para expandirse.
+Los reportes de ventas, caja e inventario pueden ayudar a organizar información del negocio. Su exactitud, certificación y aceptación para solicitudes de crédito dependen del producto desplegado y de los requisitos de cada entidad financiera; no garantizan acceso a financiamiento.
 
 ### 8.4. Creación de tu Propio Ecosistema Recurrente de Negocio (SaaS Powerhouse)
 Para ti, como creador y distribuidor de la plataforma:
@@ -291,16 +283,14 @@ Para ti, como creador y distribuidor de la plataforma:
 
 ## 9. CONCLUSIONES Y PROYECCIÓN A FUTURO
 
-**CuadreEnv** no es un proyecto más de facturación; es una plataforma de software industrial diseñada con rigor ingenieril, sensibilidad de diseño y profundo conocimiento de las debilidades del comercio diario.
+**CuadreEnv** es un proyecto orientado a la gestión de operaciones comerciales. El posicionamiento, el nivel de madurez y las capacidades que se comuniquen deben corresponder al producto desplegado.
 
 Al combinar:
-- La robustez y velocidad atómica de **.NET 10**,
-- La experiencia reactiva y ergonómica de **Angular 17+**,
-- La orquestación multi-inquilino de **USM**,
+- El frontend **Angular 21** presente en este repositorio,
+- La API y la plataforma de suscripciones, que son proyectos externos y requieren verificación independiente,
 - Y un modelo de comercialización accesible e inclusivo,
 
-CuadreEnv se posiciona como el candidato ideal para liderar la transformación digital del sector productivo, ofreciendo una solución que **protege el dinero de las empresas, optimiza el tiempo de los empleados y genera un modelo de negocio SaaS altamente rentable y sostenible**.
+El valor, impacto y sostenibilidad comercial de CuadreEnv deben demostrarse con pilotos, métricas de uso y resultados de clientes.
 
 ---
-*Documento generado y validado con éxito para el proyecto CuadreEnv & USM.*  
-*Fecha de Registro: Septiembre 2026.*
+*Documento de visión y referencia; las capacidades deben validarse contra el producto desplegado.*

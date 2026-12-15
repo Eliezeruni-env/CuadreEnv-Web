@@ -1,19 +1,16 @@
-# 🏛️ Arquitectura Completa de Carpetas del Ecosistema CuadreEnv & USM
+# Arquitectura de referencia del ecosistema CuadreEnv
 
-Este documento describe la estructura de directorios y la arquitectura de software de todo el ecosistema de aplicaciones:
-1. **CuadreEnv Web (Frontend)** — Angular 18 (Signals, Standalone Components, CoreUI, RxJS).
-2. **CuadreEnv API (Backend)** — .NET 10 bajo Arquitectura Cebolla (Clean / Onion Architecture, EF Core, PostgreSQL / Multi-tenant).
-3. **USM (User & Subscription Management)** — Plataforma centralizada de autenticación, suscripciones, tenants y licencias (Express API Node.js/TypeScript + React Frontend).
+Este documento describe el frontend que vive en este repositorio y resume la arquitectura de backend y USM descrita en documentación del ecosistema. **El código fuente del backend y de USM no está incluido aquí**; sus tecnologías, estructura, controles y estado de despliegue no se verifican desde este proyecto. Trata las secciones externas como referencia, no como garantías de implementación. Los árboles de carpetas son esquemáticos y deben contrastarse con el repositorio correspondiente.
 
 ---
 
 ## 1. 🌐 CuadreEnv Web (Frontend Angular)
 
 ### 📌 Resumen Tecnológico
-- **Framework:** Angular 18 (Standalone Components, Signals reactivos, Control Flow `@if`, `@for`).
-- **Diseño & UI:** CoreUI Free Angular Admin Template, Bootstrap 5, SCSS modular.
+- **Framework:** Angular 21 (ver dependencias de `package.json`).
+- **Diseño & UI:** CoreUI Angular, Bootstrap 5 y SCSS modular.
 - **Librerías Clave:** `@zxing/browser` & `@zxing/library` (Escaneo de código de barras por cámara e imagen), RxJS, Chart.js.
-- **Ruta Base:** `c:\Users\pelie\source\repos\MyDev\cuadreEnv\CuadreEnv-web`
+- **Ubicación:** raíz de este repositorio.
 
 ```plaintext
 CuadreEnv-web/
@@ -26,7 +23,7 @@ CuadreEnv-web/
 │   ├── styles.scss                  # Estilos globales y temas
 │   ├── environments/                # Variables de entorno
 │   │   ├── environment.ts           # Configuración de desarrollo (API URL local)
-│   │   └── environment.prod.ts      # Configuración de producción (Heroku API)
+│   │   └── environment.prod.ts      # Configuración de producción; revisar la URL de API antes de desplegar
 │   ├── assets/                      # Recursos estáticos (logos, imágenes, iconos SVG)
 │   ├── app/                         # Núcleo y componentes compartidos globales
 │   │   ├── app.component.ts         # Contenedor raíz con router-outlet
@@ -106,14 +103,16 @@ CuadreEnv-web/
 
 ---
 
-## 2. 🛡️ CuadreEnv API (Backend .NET 10 - Onion Architecture)
+## 2. CuadreEnv API (referencia externa, pendiente de verificación)
+
+La API no forma parte de este repositorio. La siguiente estructura refleja una descripción previa de la arquitectura prevista; debe cotejarse con el repositorio de API y su configuración desplegada antes de tratarla como vigente.
 
 ### 📌 Resumen Tecnológico
 - **Framework:** .NET 10 Web API.
 - **Patrón:** Onion Architecture (Clean Architecture con inversión de dependencias estricta).
-- **ORM & BD:** Entity Framework Core con PostgreSQL (Supabase / AWS RDS).
-- **Seguridad:** JWT Bearer multi-tenant (claims de `CompanyId`), Rate Limiting, CORS estricto.
-- **Ruta Base:** `c:\Users\pelie\source\repos\MyDev\cuadreEnv\CuadreEnv-Api`
+- **ORM & BD:** La documentación previa menciona Entity Framework Core y PostgreSQL; confirmar proveedor y versión en el proyecto de API.
+- **Seguridad:** La documentación previa describe JWT y aislamiento por tenant; comprobarlo mediante código y pruebas del backend.
+- **Ubicación:** Fuera de este repositorio.
 
 ```plaintext
 CuadreEnv-Api/
@@ -141,7 +140,7 @@ CuadreEnv-Api/
 │
 ├── DataAccess/                      # CAPA 3: ACCESO A DATOS (Infraestructura)
 │   ├── OnionDbContext.cs            # DbContext con Query Filters globales multi-tenant
-│   ├── Configurations/              # Mapeo Fluent API de entidades a tablas de PostgreSQL
+│   ├── Configurations/              # Mapeo de entidades (proveedor de BD por confirmar)
 │   ├── Migrations/                  # Migraciones automáticas de Entity Framework Core
 │   ├── Repositories/                # Patrón Repositorio y Unit of Work
 │   │   ├── Abstract/                # IRepository<T>, IUnitOfWork
@@ -173,7 +172,7 @@ CuadreEnv-Api/
 └── crud-onion/                      # CAPA 5: API WEB Y PRESENTACIÓN (Host / Endpoints)
     ├── Program.cs                   # Configuración del pipeline HTTP, CORS, Auth y Swagger
     ├── appsettings.json             # Cadenas de conexión y configuración general
-    ├── appsettings.Production.json  # Configuración para despliegue en Heroku / AWS
+    ├── appsettings.Production.json  # Configuración de producción (no incluida aquí)
     ├── Hubs/
     │   └── SecurityAlertsHub.cs     # WebSocket SignalR para alertas en vivo y sincronización
     ├── Middleware/
@@ -194,13 +193,15 @@ CuadreEnv-Api/
 
 ---
 
-## 3. 🔑 USM (User & Subscription Management)
+## 3. USM (referencia externa, pendiente de verificación)
+
+USM tampoco forma parte de este repositorio. La tecnología y estructura siguientes provienen de documentación del ecosistema y deben verificarse en el proyecto correspondiente.
 
 ### 📌 Resumen Tecnológico
 - **Propósito:** Núcleo centralizado (SaaS Master) donde se crean las organizaciones (Tenants), se facturan los planes de suscripción y se gestionan las licencias de módulos de CuadreEnv.
 - **Backend:** Node.js, Express, TypeScript, Prisma ORM, PostgreSQL.
 - **Frontend:** React, Vite, Tailwind CSS / UI moderna.
-- **Ruta Base:** `c:\Users\pelie\source\repos\MyDev\cuadreEnv\USM`
+- **Ubicación:** Fuera de este repositorio.
 
 ```plaintext
 USM/
@@ -269,9 +270,9 @@ flowchart TD
     end
 
     subgraph CuadreEnv_Sys ["🏪 CuadreEnv (Instancia de Negocio)"]
-        C_FE["Angular 18 Frontend\n(POS, Inventario, Caja)"]
+        C_FE["Angular 21 Frontend\n(POS, Inventario, Caja)"]
         C_API[".NET 10 Onion API\n(Reglas de Negocio)"]
-        C_DB[("PostgreSQL\nCuadreEnv DB")]
+        C_DB[("Base de datos de la API\n(proveedor por confirmar)")]
         
         C_FE -- "1. Peticiones REST con JWT" --> C_API
         C_API -- "2. Multi-Tenant Query Filter" --> C_DB
@@ -281,7 +282,8 @@ flowchart TD
     C_FE -- "4. Escaneo de Códigos" --> EXT_API["🌐 OpenFoodFacts / UPCitemdb"]
 ```
 
-### Reglas de Aislamiento y Roles:
-1. **Multi-Tenant Estricto:** En `CuadreEnv-Api`, el `JwtTenantProvider` extrae el `CompanyId` de las credenciales firmadas. Ningún tenant puede ver o modificar registros de otro tenant.
-2. **Control de Módulos (USM ➔ CuadreEnv):** Cada vez que un usuario inicia sesión en `CuadreEnv`, el sistema consulta los módulos que la empresa tiene contratados en USM. Si no tiene contratado `BILLING`, la interfaz y las APIs de facturación quedan automáticamente ocultas y protegidas con `[AuthorizeModule]`.
-3. **Escáner Universal e Inventario:** En la **Entrada de Almacén**, la búsqueda es de catálogo general e internacional; si un producto no existe en el catálogo, se obtiene de bases globales y se crea en la base de datos de la empresa sin que el usuario tenga que salir de la pantalla.
+### Controles y flujos descritos en documentación externa
+Los siguientes comportamientos son requisitos o descripciones del ecosistema, no garantías verificadas en este repositorio:
+1. **Aislamiento por tenant:** validar autorización y separación de datos en la API con pruebas entre empresas; los guards del frontend no sustituyen controles del servidor.
+2. **Control de módulos:** comprobar que la autorización de módulos se aplique en el backend además de ocultar opciones en la interfaz.
+3. **Búsqueda de productos:** verificar en el frontend y la API qué catálogos externos se consultan y bajo qué condiciones se crean productos.

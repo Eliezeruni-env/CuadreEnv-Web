@@ -170,7 +170,90 @@
           </button>
         </div>
       } @else {
-        <div class="table-responsive">
+        <div class="d-md-none product-mobile-list">
+          @for (p of pagedProducts(); track p.id) {
+            <article class="product-mobile-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="min-w-0">
+                  <h6 class="fw-bold text-dark text-break mb-1">{{ p.description }}</h6>
+                  <div class="small text-muted text-break">
+                    {{ translationService.t('products.table.reference') }}:
+                    {{ p.reference || '-' }}
+                  </div>
+                </div>
+                @if (isServiceItem(p)) {
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
+                    Servicio
+                  </span>
+                } @else if (getStockState(p) === 'healthy') {
+                  <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                    En stock
+                  </span>
+                } @else if (getStockState(p) === 'low') {
+                  <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill">
+                    Stock bajo
+                  </span>
+                } @else {
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
+                    Agotado
+                  </span>
+                }
+              </div>
+
+              <div class="row g-2 mt-2">
+                <div class="col-7">
+                  <span class="small text-muted d-block">Código de barras</span>
+                  <span class="small font-monospace text-break">{{ p.barcode || '-' }}</span>
+                </div>
+                <div class="col-5 text-end">
+                  <span class="small text-muted d-block">Costo</span>
+                  <span class="small fw-bold font-monospace">RD$ {{ p.cost | number:'1.2-2' }}</span>
+                </div>
+                @if (!isServiceItem(p)) {
+                  <div class="col-12">
+                    <span class="small text-muted me-2">Existencia:</span>
+                    <span class="small fw-semibold">{{ p.stock }} uds</span>
+                  </div>
+                }
+              </div>
+
+              <div class="product-mobile-actions" aria-label="Acciones del producto">
+                @if (permissionService.canView('products')) {
+                  <button
+                    class="btn btn-sm btn-outline-primary"
+                    type="button"
+                    (click)="openDetailModal(p)"
+                    [attr.aria-label]="'Ver ' + p.description"
+                  >
+                    Ver
+                  </button>
+                }
+                @if (permissionService.canEdit('products')) {
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    (click)="openEditModal(p)"
+                    [attr.aria-label]="'Editar ' + p.description"
+                  >
+                    Editar
+                  </button>
+                }
+                @if (permissionService.canDelete('products')) {
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    type="button"
+                    (click)="deleteProduct(p)"
+                    [attr.aria-label]="'Eliminar ' + p.description"
+                  >
+                    Eliminar
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+
+        <div class="d-none d-md-block table-responsive">
           <table class="table table-hover align-middle mb-0 master-detail-table">
             <thead class="table-light text-secondary text-uppercase font-size-xs">
               <tr>

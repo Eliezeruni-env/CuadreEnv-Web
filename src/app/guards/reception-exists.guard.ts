@@ -27,9 +27,11 @@ export const ReceptionExistsGuard: CanActivateFn = (route: ActivatedRouteSnapsho
       return true;
     }),
     catchError((err) => {
-      console.warn('[ReceptionExistsGuard] Offline/Backend fallback:', err);
-      // Permitir continuar en contingencia offline o error del servidor
-      return of(true);
+      console.error('[ReceptionExistsGuard] Could not verify existing receipts:', err);
+      notificationService.error(
+        'No fue posible verificar si esta orden ya fue recepcionada. Conéctese al servidor e intente nuevamente.',
+      );
+      return of(router.parseUrl('/purchases/receipts'));
     }),
   );
 };

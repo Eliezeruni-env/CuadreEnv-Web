@@ -2,6 +2,11 @@
 
 Generado automáticamente: listado de patrones que pueden causar problemas responsive.
 
+## Seguimiento
+
+- Catálogo de productos: en pantallas menores a `md` se presentan tarjetas con las acciones disponibles según permisos; en desktop se conserva la tabla. Falta validar visualmente con dispositivos reales.
+- Los hallazgos restantes de esta auditoría siguen pendientes y deben verificarse contra las rutas actuales del repositorio.
+
 Prioridad - arreglos rápidos recomendados:
 
 - Reemplazar anchos inline en tablas/acciones (`style="width: 120px"`) por clases utilitarias o `.action-cell` y ocultar/colapsar en móvil.
@@ -10,16 +15,14 @@ Prioridad - arreglos rápidos recomendados:
 
 Archivos con hallazgos (ejemplos):
 
-- `src/app/views/products/products.component.scss`: overflow y anchos fijos en items.
+- `src/features/products/components/products/products.component.scss`: el listado móvil se muestra como tarjetas; revisar desbordamiento en filtros y modales.
 - `src/app/views/base/cards/cards.component.html`: uso de `style="width: 18rem;"` en múltiples tarjetas.
-- `src/app/layout/default-layout/default-header/default-header.component.html`: uso de `style="min-width: 220px;"` en dropdowns.
-- `src/app/views/*/*.html` (varios): columnas de acción con `style="width: 120px|150px|180px"` en tablas (products, customers, payments, users, purchases, sales, cash-register).
-- `src/app/shared/components/section-nav/section-nav.component.scss`: tiene `white-space: nowrap` en mobile y `overflow-x: auto` — revisar UX.
+- `src/layout/default-layout/default-header/default-header.component.html`: uso de `style="min-width: 220px;"` en dropdowns.
+- `src/features/*/*.html` (varios): columnas con anchos fijos en tablas; validar el desplazamiento horizontal y el acceso a acciones en móvil.
+- `src/features/cuadreEnv/components/section-nav/section-nav.component.scss`: usa `white-space: nowrap` con scroll horizontal en mobile; revisar UX.
 
 Siguiente paso sugerido:
 
-1. Migrar tablas a `app-table` gradualmente (empezar con `customers` y `products`).
-2. Añadir clases `.action-cell` y ocultar/colapsar botones en mobile (dropdown).
-3. Reemplazar estilos inline por variables y clases utilitarias en `src/scss`.
-
-Si quieres, empiezo migrando `customers` a `app-table` y corrigiendo sus columnas de acción.
+1. Validar visualmente el catálogo de productos en móvil y escritorio.
+2. Continuar con clientes y compras; revisar overflow y acceso a acciones en móvil.
+3. Reemplazar estilos inline restantes por clases responsive cuando se intervengan esos flujos.

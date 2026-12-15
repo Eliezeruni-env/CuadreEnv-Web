@@ -1,10 +1,9 @@
 {
-  "name": "coreui-free-angular-admin-template",
+  "name": "cuadreenv-web",
+  "description": "Frontend web de CuadreEnv para punto de venta y gestión comercial.",
   "version": "5.6.24",
-  "copyright": "Copyright 2026 creativeLabs Łukasz Holeczek",
   "license": "MIT",
-  "author": "The CoreUI Team (https://github.com/orgs/coreui/people) and contributors",
-  "homepage": "https://coreui.io/angular",
+  "homepage": "https://github.com/Eliezeruni-env/CuadreEnv-web",
   "config": {
     "theme": "default",
     "coreui_library_short_version": "5.6",
@@ -17,7 +16,7 @@
     "dev:mobile": "ng serve --host 0.0.0.0 --ssl",
     "start:dev": "ng serve -o",
     "build": "ng build",
-    "postbuild": "node -e \"const fs=require('fs'); const src=fs.existsSync('dist/cloudflare/browser')?'dist/cloudflare/browser':'dist/coreui-free-angular-admin-template/browser'; if(fs.existsSync(src)){ fs.cpSync(src, 'dist/cloudflare', { recursive: true }); }\"",
+    "postbuild": "node -e \"const fs=require('fs'); const src=fs.existsSync('dist/cloudflare/browser')?'dist/cloudflare/browser':'dist/cuadreenv-web/browser'; if(fs.existsSync(src)){ fs.cpSync(src, 'dist/cloudflare', { recursive: true }); }\"",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
@@ -67,10 +66,10 @@
     "npm": ">=10"
   },
   "bugs": {
-    "url": "https://github.com/coreui/coreui-free-angular-admin-template/issues"
+    "url": "https://github.com/Eliezeruni-env/CuadreEnv-web/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/coreui/coreui-free-angular-admin-template.git"
+    "url": "git+https://github.com/Eliezeruni-env/CuadreEnv-web.git"
   }
 }

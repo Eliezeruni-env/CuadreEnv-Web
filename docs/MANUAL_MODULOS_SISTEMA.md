@@ -2,6 +2,8 @@
 
 > **Propósito:** Documento canónico de especificación funcional para cada módulo del sistema CuadreEnv. Establece el objetivo de negocio, la operativa correcta esperada ("cómo debe funcionar sin problemas"), las reglas de validación y la prevención de comportamientos anómalos.
 
+> **Alcance:** esta guía describe el comportamiento esperado; no certifica que cada módulo esté implementado o disponible en producción. La facturación electrónica DGII e-CF no está implementada ni certificada.
+
 ---
 
 ## 1. MÓDULO DE CAJA Y ARQUEO (`/cash-register`)

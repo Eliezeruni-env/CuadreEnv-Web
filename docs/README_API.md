@@ -1,17 +1,16 @@
 # Documentación de Integración de la API para Frontend
 
-Este documento proporciona una guía completa y una referencia rápida de los endpoints, autenticación, puertos de desarrollo y buenas prácticas para la integración del Frontend con la API del backend.
+Este documento reúne una referencia de integración para endpoints, autenticación y desarrollo del frontend con la API.
+
+> **Estado de esta referencia:** la API no está incluida en este repositorio. Confirma rutas, claims, payloads, puertos y respuestas contra el código o Swagger de la versión desplegada antes de depender de ellos. El frontend configura su API local en `http://localhost:8080`; esto no confirma que la API escuche en ese puerto.
 
 ---
 
 ## 1. Información General de Conexión
 
-### 📌 Base URL (Desarrollo)
+### Base URL (desarrollo; confirmar en el proyecto de API)
 
-En el entorno de desarrollo local, la API se expone en los siguientes puertos por defecto (verificar en `Properties/launchSettings.json` si hay variaciones):
-
-- **HTTP:** `http://localhost:5000`
-- **HTTPS:** `https://localhost:5001`
+El puerto debe confirmarse en la configuración del proyecto de API y mantenerse alineado con `src/environments/environment.development.ts`.
 
 ### 🔒 Autenticación y Autorización
 

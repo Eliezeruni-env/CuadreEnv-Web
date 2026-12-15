@@ -2707,7 +2707,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
 
     // A) MODO OFFLINE: Resguardo en IndexedDB Outbox vinculando el cashRegisterId
     if (!isOnline) {
-      this.offlineSyncService.queueOfflineSale({
+      const offlineResult = this.offlineSyncService.queueOfflineSale({
         customerId: customerId || 1,
         customerName: customer,
         items: this.cart().map((c) => {
@@ -2743,6 +2743,15 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
         cashRegisterId: session.cashRegisterId || session.id,
         cashRegisterSessionId: session.sessionId || session.id,
       } as any);
+
+      if (!offlineResult.success) {
+        this.notificationService.error(
+          offlineResult.errorMessage ||
+            'No se pudo guardar la venta para procesarla sin conexión.',
+        );
+        this.isSubmitting.set(false);
+        return;
+      }
 
       const folio = `FAC-M-${Date.now().toString().slice(-4)}`;
       const ncf = `${this.ncfType()}000000${Date.now().toString().slice(-2)}`;
@@ -3012,7 +3021,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
         total: c.total,
       }));
 
-      this.offlineSyncService.queueOfflineSale({
+      const offlineResult = this.offlineSyncService.queueOfflineSale({
         customerId: customerId || 1,
         customerName: customer,
         items: this.cart().map((c) => ({
@@ -3035,6 +3044,14 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
         cashRegisterId: session.cashRegisterId || session.id,
         cashRegisterSessionId: session.sessionId || session.id,
       } as any);
+
+      if (!offlineResult.success) {
+        this.notificationService.error(
+          offlineResult.errorMessage ||
+            'No se pudo guardar la venta para procesarla sin conexión.',
+        );
+        return;
+      }
 
       const now = new Date();
       const formattedDate = formatInvoiceDateTime(now);

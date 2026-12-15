@@ -1,5 +1,7 @@
 # ESTRUCTURA DESCRIPTIVA DEL REPOSITORIO (CUADRE-ENV)
 
+> **Estado de esta guía:** contiene una estructura de referencia que puede no coincidir con el árbol actual. La API y USM no forman parte de este repositorio; confirma las rutas y tecnologías externas en sus propios proyectos.
+
 > **Guía Técnica de Organización del Código Fuente, Módulos, Componentes y Flujo de Datos**  
 > *Repositorio:* `CuadreEnv-web` (Frontend SPA / PWA) + Referencia de integración con `CuadreEnv-Api`
 
@@ -123,7 +125,8 @@ CuadreEnv-web/
 
 ## 4. SCRIPTS DE CONSTRUCCIÓN Y DESPLIEGUE
 
-- **`npm start`**: Inicia el servidor de desarrollo local en `http://localhost:4200`.
-- **`npm run build`**: Genera el bundle de producción en `dist/coreui-free-angular-admin-template/browser` y copia los archivos a `dist/cloudflare` para despliegue directo en Cloudflare Pages.
-- **`npm test`**: Ejecuta las suites de pruebas unitarias automatizadas con Jasmine/Karma o Vitest.
+- **`npm run dev`**: Inicia el servidor de desarrollo Angular local en `http://localhost:4200`.
+- **`npm start`**: Inicia el servidor definido en `server.js`.
+- **`npm run build`**: Genera el build de producción en `dist/cloudflare/browser`; el script `postbuild` prepara los archivos de salida.
+- **`npm test`**: Ejecuta las pruebas configuradas con Vitest.
 

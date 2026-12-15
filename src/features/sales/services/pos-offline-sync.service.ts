@@ -281,7 +281,22 @@ export class PosOfflineSyncService {
     receipt?: CompletedSaleDto;
     errorMessage?: string;
   } {
-    const method = (payload.paymentMethod || 'Efectivo').trim();
+    const method =
+      typeof payload.paymentMethod === 'string'
+        ? payload.paymentMethod.trim()
+        : '';
+    const normalizedMethod = method.toLowerCase();
+    if (
+      normalizedMethod !== 'efectivo' &&
+      normalizedMethod !== 'efectivo / contado'
+    ) {
+      return {
+        success: false,
+        errorMessage:
+          'No es posible procesar pagos con tarjeta o transferencia sin conexión. Debe cobrar en efectivo o restaurar la red.',
+      };
+    }
+
     const offlineId = 'OFFLINE-' + Date.now().toString(36).toUpperCase();
     const idempotencyKey = generateIdempotencyKey();
 

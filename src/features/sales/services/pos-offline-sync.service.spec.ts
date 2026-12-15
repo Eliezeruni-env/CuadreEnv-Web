@@ -86,11 +86,37 @@ describe('PosOfflineSyncService (Offline Queue & Idempotency)', () => {
       amountReceived: 590,
       change: 0,
     };
+    const transferPayload = {
+      ...cardPayload,
+      paymentMethod: 'Transferencia',
+    };
 
-    const res = service.queueOfflineSale(cardPayload);
+    for (const payload of [cardPayload, transferPayload]) {
+      const res = service.queueOfflineSale(payload);
+
+      expect(res.success).toBe(false);
+      expect(res.errorMessage).toContain('No es posible procesar pagos con tarjeta');
+      expect(service.pendingCount()).toBe(0);
+    }
+  });
+
+  it('should reject an empty payment method instead of assuming cash', () => {
+    const payload = {
+      customerId: null,
+      customerName: 'Consumidor final',
+      items: [],
+      subtotal: 100,
+      discount: 0,
+      itbis: 18,
+      total: 118,
+      paymentMethod: '',
+      amountReceived: 118,
+      change: 0,
+    };
+
+    const res = service.queueOfflineSale(payload);
 
     expect(res.success).toBe(false);
-    expect(res.errorMessage).toContain('No es posible procesar pagos con tarjeta');
     expect(service.pendingCount()).toBe(0);
   });
 

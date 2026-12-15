@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, of, from } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { Observable, from } from 'rxjs';
+import { map } from 'rxjs/operators';
 import {
   ApiClientService,
   extractArray,
@@ -324,6 +324,12 @@ export class PurchaseOrderReceiptService {
   existsReceiptOrRequest(purchaseOrderId: number): Observable<boolean> {
     return from(this.getReceipts()).pipe(
       map((res) => {
+        if (!res.success) {
+          throw new Error(
+            res.message || 'No se pudieron verificar las recepciones existentes.',
+          );
+        }
+
         const list = res.data || [];
         return list.some(
           (r) =>
@@ -331,7 +337,6 @@ export class PurchaseOrderReceiptService {
             (r.statusId === 1 || r.statusId === 2),
         );
       }),
-      catchError(() => of(false)),
     );
   }
 
@@ -340,6 +345,16 @@ export class PurchaseOrderReceiptService {
       const res = await this.api.get<any, any>('/PurchaseOrderReceipt', {
         headers: { 'X-Silent-500': 'true', 'X-Silent-Error': 'true' },
       });
+      if (res && typeof res === 'object' && res.success === false) {
+        return {
+          success: false,
+          data: this.getLocalReceipts(),
+          message:
+            res.message ||
+            'La API no pudo confirmar las recepciones existentes.',
+        };
+      }
+
       const list = extractArray<PurchaseOrderReceipt>(res);
       const local = this.getLocalReceipts();
       const merged = [...(list || [])];
@@ -351,9 +366,10 @@ export class PurchaseOrderReceiptService {
       return { success: true, data: merged };
     } catch {
       return {
-        success: true,
+        success: false,
         data: this.getLocalReceipts(),
-        message: 'Modo local activo.',
+        message:
+          'No se pudo consultar la API. Se muestran las recepciones locales; no fue posible confirmar si existe una recepción en el servidor.',
       };
     }
   }
