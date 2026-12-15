@@ -418,7 +418,7 @@
         </div>
       }
 
-      <!-- Direct Entry Switch -->
+      <!-- Approval preference for count discrepancies -->
       <div class="form-check form-switch p-3 bg-light rounded-3 border mb-3">
         <input
           class="form-check-input ms-0 me-2"
@@ -427,10 +427,10 @@
           [(ngModel)]="directApplyStock"
         />
         <label class="form-check-label fw-bold text-dark" for="directApplyStockCheck">
-          Sumar inmediatamente las cantidades al stock y Kardex del Almacén Receptor
+          Aplicar directamente cuando la recepción sea válida
         </label>
         <div class="text-secondary small mt-1">
-          Aplica el ingreso directamente a "{{ warehouses[0]?.name || 'Almacén Principal' }}" y actualiza los costos promedio en inventario sin pasar por la cola de autorización.
+          El servidor actualiza inventario, costo promedio y Kardex en una sola operación. Si se solicita aprobación o se excede lo ordenado, el stock no cambia hasta que se autorice.
         </div>
       </div>
 
@@ -451,7 +451,7 @@
         <button
           type="button"
           class="btn fw-semibold px-4 shadow-sm"
-          [ngClass]="directApplyStock() || !hasDiscrepancies() ? 'btn-success text-white' : 'btn-warning text-dark'"
+          [ngClass]="!directApplyStock() && hasDiscrepancies() ? 'btn-warning text-dark' : 'btn-success text-white'"
           [disabled]="isSubmitting()"
           (click)="processReception()"
         >
@@ -459,7 +459,7 @@
             <span class="spinner-border spinner-border-sm me-1"></span>
             Procesando...
           } @else {
-            {{ directApplyStock() || !hasDiscrepancies() ? '✓ Ingresar a Inventario de Inmediato' : 'Solicitar Autorización de Recepción' }}
+            {{ !directApplyStock() && hasDiscrepancies() ? 'Solicitar Autorización de Recepción' : 'Registrar Recepción en Servidor' }}
           }
         </button>
       </div>

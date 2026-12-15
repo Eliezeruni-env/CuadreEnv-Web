@@ -27,6 +27,7 @@ import { PosDraftStorageService } from '../../../sales/services/pos-draft-storag
 import { PosOfflineSyncService } from '../../../sales/services/pos-offline-sync.service';
 import { ApiClientService } from '../../../cuadreEnv/services/apiClient';
 import { CompanyService } from '../../../companies/services/company.service';
+import { PilotMetricsService } from '../../../dashboard/services/pilot-metrics.service';
 import {
   formatDateInRD,
   formatTimeInRD,
@@ -79,6 +80,7 @@ export class CloseRegisterModalComponent {
   private draftStorageService = inject(PosDraftStorageService);
   private offlineService = inject(PosOfflineSyncService);
   private api = inject(ApiClientService);
+  private pilotMetrics = inject(PilotMetricsService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
 
@@ -534,6 +536,7 @@ export class CloseRegisterModalComponent {
       });
 
       if (res.success) {
+        this.pilotMetrics.record('CASH_REGISTER_CLOSED');
         this.openCashOperationsError.set(null);
         this.serverCloseError.set(null);
         this.notificationService.success(

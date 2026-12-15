@@ -6,10 +6,6 @@ import {
   extractArray,
   getCompanyId,
 } from '../../cuadreEnv/services/apiClient';
-import { StockService } from '../../inventory/services/stock.service';
-import { WarehouseService } from '../../inventory/services/warehouse.service';
-import { ProductService } from '../../products/services/product.service';
-import { KardexService } from '../../inventory/services/kardex.service';
 import { PurchaseService } from './purchase.service';
 import { SupplierService } from './supplier.service';
 import type { ApiResponse, PurchaseDto } from '../../cuadreEnv/types/api';
@@ -29,12 +25,12 @@ const DEFAULT_ORDERS: PurchaseOrder[] = [];
 })
 export class PurchaseOrderReceiptService {
   private api = inject(ApiClientService);
-  private stockService = inject(StockService, { optional: true });
-  private warehouseService = inject(WarehouseService, { optional: true });
-  private productService = inject(ProductService, { optional: true });
-  private kardexService = inject(KardexService, { optional: true });
   private purchaseService = inject(PurchaseService, { optional: true });
   private supplierService = inject(SupplierService, { optional: true });
+  private readonly pendingReceiptKeys = new Map<
+    string,
+    { fingerprint: string; key: string; receiptDate: string }
+  >();
 
   getLocalOrders(): PurchaseOrder[] {
     try {
@@ -375,143 +371,127 @@ export class PurchaseOrderReceiptService {
   }
 
   async createReceipt(
-    receipt: Partial<PurchaseOrderReceipt>,
+    receipt: Partial<PurchaseOrderReceipt> & { requestApproval?: boolean },
   ): Promise<ApiResponse<PurchaseOrderReceipt>> {
-    const id = Date.now();
-    const receiptNum = `REC-${String(id).slice(-6)}`;
-    const orders = this.getLocalOrders();
-    const poIndex = orders.findIndex((o) => o.id === receipt.purchaseOrderId);
+    const purchaseId = Number(receipt.purchaseOrderId);
+    const warehouseId = Number(receipt.warehouseId);
+    if (!purchaseId || !warehouseId) {
+      throw new Error('Se requiere una orden de compra y un almacén válidos.');
+    }
+
+    const productDetails = (receipt.productDetails || []).filter(
+      (line) => Number(line.quantityReceived) > 0,
+    );
+    if (productDetails.length === 0) {
+      throw new Error('La recepción debe incluir al menos un producto con cantidad recibida.');
+    }
+
+    const requestData = {
+      purchaseId,
+      warehouseId,
+      supplierId: Number(receipt.supplierId || 0),
+      requestApproval: receipt.requestApproval === true,
+      details: productDetails.map((line) => ({
+        productId: Number(line.productId),
+        quantityReceived: Number(line.quantityReceived),
+        unitCost: Number(line.unitCost),
+        warehouseId: Number(line.warehouseId || warehouseId),
+      })),
+    };
+    const storageKey = `cuadreenv_pending_receipt_${getCompanyId() || 'unknown'}_${purchaseId}`;
+    const fingerprint = JSON.stringify(requestData);
+    let pending = this.pendingReceiptKeys.get(storageKey);
+
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (
+          parsed.fingerprint === fingerprint &&
+          typeof parsed.key === 'string' &&
+          typeof parsed.receiptDate === 'string'
+        ) {
+          pending = parsed;
+        }
+      }
+    } catch {
+      // The in-memory key still protects retries during this page session.
+    }
+
+    if (!pending || pending.fingerprint !== fingerprint) {
+      const key =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `receipt-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      pending = { fingerprint, key, receiptDate: new Date().toISOString() };
+    }
+    this.pendingReceiptKeys.set(storageKey, pending);
+    const payload = { ...requestData, receiptDate: pending.receiptDate };
+
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(pending));
+    } catch {
+      // Keep the key in memory if browser storage is unavailable.
+    }
+
+    const result = await this.api.post<any, any>(
+      '/PurchaseOrderReceipt',
+      payload,
+      { headers: { 'X-Idempotency-Key': pending.key } },
+    );
+    const response = result?.data ?? result;
+    const requestId = Number(response?.requestId ?? response?.RequestId ?? 0);
+    const isPendingApproval = requestId > 0;
+    const serverId = Number(response?.id ?? response?.Id ?? 0);
+    const id = isPendingApproval ? requestId : serverId;
+    if (!id) {
+      throw new Error('La API no devolvió el identificador de la recepción.');
+    }
+
+    this.pendingReceiptKeys.delete(storageKey);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // The successful server response is authoritative.
+    }
 
     const newReceipt: PurchaseOrderReceipt = {
       id,
-      receiptNumber: receiptNum,
-      prefix: 'REC',
-      purchaseOrderId: receipt.purchaseOrderId || 0,
+      receiptNumber: isPendingApproval
+        ? `SOL-${requestId}`
+        : `REC-${String(serverId).padStart(6, '0')}`,
+      prefix: isPendingApproval ? 'SOL' : 'REC',
+      purchaseOrderId: purchaseId,
       purchaseOrderNumber:
-        receipt.purchaseOrderNumber || `OC-${receipt.purchaseOrderId}`,
-      warehouseId: receipt.warehouseId || 1,
+        receipt.purchaseOrderNumber || `OC-${purchaseId}`,
+      warehouseId,
       warehouseName: receipt.warehouseName || 'Almacén Principal',
-      supplierId: receipt.supplierId || 1,
+      supplierId: Number(receipt.supplierId || 0),
       supplierName: receipt.supplierName || 'Proveedor',
-      receiptDate: new Date().toISOString(),
-      statusId: receipt.statusId || 1,
-      statusName:
-        receipt.statusId === 2 ? 'En Revisión (Manage Request)' : 'Aplicado',
+      receiptDate: response?.receiptDate ?? response?.ReceiptDate ?? payload.receiptDate,
+      statusId: isPendingApproval ? 2 : 1,
+      statusName: isPendingApproval ? 'En Revisión (Manage Request)' : 'Aplicado',
       comments: receipt.comments || '',
-      hasDiscrepancies: receipt.hasDiscrepancies || false,
-      productDetails: receipt.productDetails || [],
+      hasDiscrepancies: isPendingApproval || receipt.hasDiscrepancies || false,
+      productDetails,
     };
 
-    // If directly applied, increment stock and update purchase order lines
-    if (newReceipt.statusId === 1) {
-      for (const item of newReceipt.productDetails) {
-        if (item.quantityReceived > 0) {
-          if (this.stockService) {
-            await this.stockService.updateStock(
-              newReceipt.warehouseId,
-              item.productId,
-              item.quantityReceived,
-              item.productName,
-              item.barCode,
-            );
-          }
-
-          // Kardex Automático y Costo Promedio Ponderado Dinámico
-          try {
-            if (this.productService && this.kardexService) {
-              const productRes = await this.productService.getProduct(
-                item.productId,
-              );
-              if (productRes?.success && productRes.data) {
-                const currentProd = productRes.data;
-                const currentCost = Number(currentProd.cost || 0);
-                const currentStock = Number(currentProd.stock || 0);
-                const newWeightedCost =
-                  this.kardexService.calculateWeightedAverageCost(
-                    currentStock,
-                    currentCost,
-                    item.quantityReceived,
-                    item.unitCost,
-                  );
-
-                const sellPrice =
-                  currentProd.priceList ||
-                  currentProd.price ||
-                  (currentProd.cost ? currentProd.cost * 1.3 : 100);
-                const margin = this.kardexService.calculateProfitMargin(
-                  sellPrice,
-                  newWeightedCost,
-                );
-
-                // Ajuste automático de stock y costo unitario promedio en catálogo
-                await this.productService.updateProduct({
-                  ...currentProd,
-                  stock: currentStock + item.quantityReceived,
-                  cost: newWeightedCost,
-                });
-
-                // Asiento de trazabilidad en Kardex
-                this.kardexService.recordMovement({
-                  productId: item.productId,
-                  productName: item.productName,
-                  warehouseId: newReceipt.warehouseId,
-                  warehouseName: newReceipt.warehouseName,
-                  movementType: 'COMPRA',
-                  documentReference: receiptNum,
-                  quantityIn: item.quantityReceived,
-                  quantityOut: 0,
-                  stockBalance: currentStock + item.quantityReceived,
-                  unitCost: item.unitCost,
-                  previousAverageCost: currentCost,
-                  newAverageCost: newWeightedCost,
-                  sellingPrice: sellPrice,
-                  profitMarginPercentage: margin,
-                  isMarginWarning: margin < 15,
-                  notes: `Recepción de Orden de Compra ${newReceipt.purchaseOrderNumber}`,
-                });
-              }
-            }
-          } catch (kdxErr) {
-            console.warn(
-              'Error en cálculo de costo promedio ponderado Kardex:',
-              kdxErr,
-            );
-          }
-        }
-      }
-
-      // Update PO status
-      if (poIndex !== -1) {
-        const po = orders[poIndex];
+    if (!isPendingApproval) {
+      const orders = this.getLocalOrders();
+      const po = orders.find((order) => order.id === purchaseId);
+      if (po) {
         po.productDetails.forEach((line) => {
-          const received = newReceipt.productDetails.find(
-            (r) => r.productId === line.productId,
+          const received = productDetails.find(
+            (item) => item.productId === line.productId,
           );
-          if (received) {
-            line.quantityReceived += received.quantityReceived;
-          }
+          if (received) line.quantityReceived += received.quantityReceived;
         });
         const allCompleted = po.productDetails.every(
           (line) => line.quantityReceived >= line.quantityOrdered,
         );
-        po.statusId = allCompleted ? 3 : 2; // 3: Completada, 2: Parcial
+        po.statusId = allCompleted ? 3 : 2;
         po.statusName = allCompleted ? 'Completada' : 'Recepción Parcial';
         this.saveLocalOrders(orders);
-      }
-
-      if (this.purchaseService && newReceipt.purchaseOrderId) {
-        try {
-          const localPurchases = this.purchaseService.getLocalPurchases();
-          const pMatch = localPurchases.find(
-            (p) => p.id === newReceipt.purchaseOrderId,
-          );
-          if (pMatch) {
-            (pMatch as any).statusId = 3;
-            (pMatch as any).statusName = 'Recibida';
-            (pMatch as any).receptionCompleted = true;
-            this.purchaseService.saveLocalPurchases(localPurchases);
-          }
-        } catch {}
       }
     }
 
@@ -522,7 +502,9 @@ export class PurchaseOrderReceiptService {
     return {
       success: true,
       data: newReceipt,
-      message: `Recepción ${receiptNum} generada exitosamente.`,
+      message: isPendingApproval
+        ? `La recepción quedó pendiente de aprobación. Solicitud: ${requestId}.`
+        : `Recepción ${newReceipt.receiptNumber} aplicada en el servidor.`,
     };
   }
 }

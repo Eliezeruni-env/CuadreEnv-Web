@@ -1,0 +1,42 @@
+.customer-mobile-list {
+  padding: 0.75rem;
+}
+
+.customer-mobile-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.875rem;
+  background: #fff;
+}
+
+.customer-mobile-card + .customer-mobile-card {
+  margin-top: 0.75rem;
+}
+
+.customer-mobile-name {
+  margin: 0 0 0.25rem;
+  overflow-wrap: anywhere;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.customer-mobile-contact {
+  display: grid;
+  gap: 0.25rem;
+  color: #475569;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.customer-mobile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.customer-mobile-actions .btn {
+  min-height: 44px;
+}

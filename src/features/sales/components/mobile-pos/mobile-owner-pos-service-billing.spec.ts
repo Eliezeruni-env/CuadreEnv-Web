@@ -62,6 +62,7 @@ describe('MobileOwnerPosComponent - Módulo de Facturar Servicios PWA', () => {
 
     mockReceivableService = {
       createReceivable: vi.fn().mockResolvedValue({ success: true, id: 888 }),
+      getReceivables: vi.fn().mockResolvedValue({ success: true, data: [] }),
     };
 
     mockNotificationService = {
@@ -76,6 +77,10 @@ describe('MobileOwnerPosComponent - Módulo de Facturar Servicios PWA', () => {
       currentUser: vi.fn().mockReturnValue({ id: 1, fullName: 'Pedro Dueño' }),
       currentRole: vi.fn().mockReturnValue('Dueño'),
       companyId: vi.fn().mockReturnValue(1),
+      isInitializing: vi.fn().mockReturnValue(false),
+      isAuthenticated: vi.fn().mockReturnValue(true),
+      userCompanies: vi.fn().mockReturnValue([{ id: 1 }]),
+      loadUserCompanies: vi.fn().mockResolvedValue(undefined),
       logout: vi.fn(),
     };
 
@@ -94,7 +99,7 @@ describe('MobileOwnerPosComponent - Módulo de Facturar Servicios PWA', () => {
         { provide: PosOfflineSyncService, useValue: { queueOfflineSale: vi.fn() } },
         { provide: NotificationService, useValue: mockNotificationService },
         { provide: AuthService, useValue: mockAuthService },
-        { provide: CompanyService, useValue: { currentSettings: vi.fn().mockReturnValue({ companyName: 'Taller Express' }) } },
+        { provide: CompanyService, useValue: { currentSettings: vi.fn().mockReturnValue({ companyName: 'Taller Express' }), getCompanySettings: vi.fn().mockResolvedValue({ success: true, data: {} }) } },
         { provide: ServiceService, useValue: mockServiceService },
         { provide: ReceivableService, useValue: mockReceivableService },
         { provide: Router, useValue: { navigate: vi.fn() } },

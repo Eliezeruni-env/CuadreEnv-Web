@@ -1,10 +1,12 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { ApiClientService } from '../../cuadreEnv/services/apiClient';
 import { NotificationService } from '../../cuadreEnv/services/notification.service';
+import { PilotMetricsService } from '../../dashboard/services/pilot-metrics.service';
 import type { CompletedSaleDto } from '../components/sales/sale-completed-modal.component';
 
 export interface OfflineSaleRecord {
   id: string;
+  companyId?: string;
   idempotencyKey: string;
   createdAt: string;
   retryCount: number;
@@ -93,21 +95,68 @@ function openIndexedDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveToIndexedDb(record: OfflineSaleRecord): Promise<void> {
+async function loadFromIndexedDb(companyId: string): Promise<OfflineSaleRecord[]> {
+  const db = await openIndexedDb();
+  try {
+    return await new Promise<OfflineSaleRecord[]>((resolve, reject) => {
+      const request = db
+        .transaction(INDEXED_DB_STORE, 'readonly')
+        .objectStore(INDEXED_DB_STORE)
+        .getAll();
+      request.onsuccess = () => {
+        const records = Array.isArray(request.result)
+          ? (request.result as OfflineSaleRecord[])
+          : [];
+        resolve(
+          records.filter((record) => {
+            const recordCompanyId =
+              record.companyId || String(record.payload?.companyId || '');
+            return recordCompanyId === companyId;
+          }),
+        );
+      };
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveToIndexedDb(record: OfflineSaleRecord): Promise<boolean> {
   try {
     const db = await openIndexedDb();
-    const tx = db.transaction(INDEXED_DB_STORE, 'readwrite');
-    tx.objectStore(INDEXED_DB_STORE).put(record);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(INDEXED_DB_STORE, 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+        tx.objectStore(INDEXED_DB_STORE).put(record);
+      });
+      return true;
+    } finally {
+      db.close();
+    }
   } catch (e) {
     console.warn('[IndexedDB Outbox] Error al persistir venta offline:', e);
+    return false;
   }
 }
 
 export async function removeFromIndexedDb(id: string): Promise<void> {
   try {
     const db = await openIndexedDb();
-    const tx = db.transaction(INDEXED_DB_STORE, 'readwrite');
-    tx.objectStore(INDEXED_DB_STORE).delete(id);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(INDEXED_DB_STORE, 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+        tx.objectStore(INDEXED_DB_STORE).delete(id);
+      });
+    } finally {
+      db.close();
+    }
   } catch (e) {
     console.warn('[IndexedDB Outbox] Error al eliminar venta sincronizada:', e);
   }
@@ -156,6 +205,7 @@ function secureDecode<T>(raw: string): T | null {
 export class PosOfflineSyncService {
   private api = inject(ApiClientService);
   private notificationService = inject(NotificationService);
+  private pilotMetrics = inject(PilotMetricsService);
 
   private isOnlineSignal = signal<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -164,6 +214,7 @@ export class PosOfflineSyncService {
   private conflictsSignal = signal<OfflineConflictRecord[]>([]);
   private isSyncingSignal = signal<boolean>(false);
   private lastSyncErrorSignal = signal<string | null>(null);
+  private restoreQueueFromIndexedDb = false;
 
   readonly isOnline = computed(() => this.isOnlineSignal());
   readonly pendingCount = computed(() => this.pendingQueueSignal().length);
@@ -176,16 +227,22 @@ export class PosOfflineSyncService {
   constructor() {
     this.initNetworkListeners();
     this.reloadQueue();
+    void this.restoreQueueFromIndexedDbIfNeeded();
     this.reloadConflicts();
     this.startBackgroundSyncTimer();
   }
 
+  private getCompanyScope(): string {
+    if (typeof window === 'undefined' || !window.localStorage) return 'default';
+    try {
+      return localStorage.getItem('companyId') || 'default';
+    } catch {
+      return 'unavailable';
+    }
+  }
+
   private getQueueKey(): string {
-    const compId =
-      typeof window !== 'undefined' && window.localStorage
-        ? localStorage.getItem('companyId') || 'default'
-        : 'default';
-    return `${OFFLINE_QUEUE_KEY_PREFIX}${compId}`;
+    return `${OFFLINE_QUEUE_KEY_PREFIX}${this.getCompanyScope()}`;
   }
 
   private getConflictsKey(): string {
@@ -230,12 +287,44 @@ export class PosOfflineSyncService {
       const raw = localStorage.getItem(this.getQueueKey());
       if (raw) {
         const decoded = secureDecode<OfflineSaleRecord[]>(raw);
-        this.pendingQueueSignal.set(Array.isArray(decoded) ? decoded : []);
+        if (Array.isArray(decoded)) {
+          this.pendingQueueSignal.set(decoded);
+          this.restoreQueueFromIndexedDb = false;
+        } else {
+          this.pendingQueueSignal.set([]);
+          this.restoreQueueFromIndexedDb = true;
+          this.lastSyncErrorSignal.set(
+            'No se pudo leer la cola local. Se intentará recuperar desde el almacenamiento de respaldo.',
+          );
+        }
       } else {
         this.pendingQueueSignal.set([]);
+        this.restoreQueueFromIndexedDb = true;
       }
     } catch {
       this.pendingQueueSignal.set([]);
+      this.restoreQueueFromIndexedDb = true;
+      this.lastSyncErrorSignal.set(
+        'No se pudo acceder a la cola local. Se intentará recuperar desde el almacenamiento de respaldo.',
+      );
+    }
+  }
+
+  private async restoreQueueFromIndexedDbIfNeeded(): Promise<void> {
+    if (!this.restoreQueueFromIndexedDb) return;
+    try {
+      const records = await loadFromIndexedDb(this.getCompanyScope());
+      if (records.length > 0) {
+        this.pendingQueueSignal.set(records);
+        this.persistQueue(records);
+        this.lastSyncErrorSignal.set(null);
+        this.notificationService.warning(
+          `Se recuperaron ${records.length} venta(s) pendientes desde el almacenamiento local de respaldo.`,
+        );
+      }
+      this.restoreQueueFromIndexedDb = false;
+    } catch (error) {
+      console.warn('[PosOfflineSync] Could not restore IndexedDB queue:', error);
     }
   }
 
@@ -254,12 +343,14 @@ export class PosOfflineSyncService {
     }
   }
 
-  private persistQueue(queue: OfflineSaleRecord[]): void {
-    if (typeof window === 'undefined' || !window.localStorage) return;
+  private persistQueue(queue: OfflineSaleRecord[]): boolean {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
     try {
       localStorage.setItem(this.getQueueKey(), secureEncode(queue));
+      return true;
     } catch (e) {
       console.warn('[PosOfflineSync] Could not persist offline queue:', e);
+      return false;
     }
   }
 
@@ -276,11 +367,11 @@ export class PosOfflineSyncService {
    * Queue a sale when network is offline or request timed out.
    * STRICT BUSINESS RULE: Only CASH (Efectivo) sales can be accepted offline.
    */
-  queueOfflineSale(payload: OfflineSaleRecord['payload']): {
+  async queueOfflineSale(payload: OfflineSaleRecord['payload']): Promise<{
     success: boolean;
     receipt?: CompletedSaleDto;
     errorMessage?: string;
-  } {
+  }> {
     const method =
       typeof payload.paymentMethod === 'string'
         ? payload.paymentMethod.trim()
@@ -297,8 +388,8 @@ export class PosOfflineSyncService {
       };
     }
 
-    const offlineId = 'OFFLINE-' + Date.now().toString(36).toUpperCase();
     const idempotencyKey = generateIdempotencyKey();
+    const offlineId = `OFFLINE-${idempotencyKey}`;
 
     const localReceipt: CompletedSaleDto = {
       id: Date.now(),
@@ -327,6 +418,7 @@ export class PosOfflineSyncService {
 
     const record: OfflineSaleRecord = {
       id: offlineId,
+      companyId: this.getCompanyScope(),
       idempotencyKey,
       createdAt: new Date().toISOString(),
       retryCount: 0,
@@ -334,10 +426,23 @@ export class PosOfflineSyncService {
       localReceipt,
     };
 
-    const updated = [...this.pendingQueueSignal(), record];
+    const indexedDbStored = await saveToIndexedDb(record);
+    const currentQueue = this.pendingQueueSignal();
+    const updated = currentQueue.some((item) => item.id === record.id)
+      ? currentQueue
+      : [...currentQueue, record];
+    const localStorageStored = this.persistQueue(updated);
+    if (!localStorageStored && !indexedDbStored) {
+      return {
+        success: false,
+        errorMessage:
+          'No se pudo guardar la venta de forma persistente. Conserva el carrito y no cierres esta pantalla hasta recuperar el almacenamiento.',
+      };
+    }
+
     this.pendingQueueSignal.set(updated);
-    this.persistQueue(updated);
-    void saveToIndexedDb(record);
+    if (!localStorageStored) this.restoreQueueFromIndexedDb = true;
+    this.pilotMetrics.record('OFFLINE_SALE_QUEUED');
 
     return {
       success: true,
@@ -371,6 +476,7 @@ export class PosOfflineSyncService {
 
         if (res && (res.success || res.isSuccess || res.id || res.invoiceNumber)) {
           successCount++;
+          this.pilotMetrics.record('OFFLINE_SALE_SYNCED');
           void removeFromIndexedDb(record.id);
           this.notificationService.success(
             `Operación sincronizada exitosamente: ${res.invoiceNumber || res.id || record.idempotencyKey.substring(0, 8)}`,
@@ -381,14 +487,17 @@ export class PosOfflineSyncService {
           if (errLower.includes('stock') || errLower.includes('inventario')) {
             newConflicts.push(this.createConflictRecord(record, 'INSUFFICIENT_STOCK', res?.message || 'Stock insuficiente en almacén'));
             conflictCount++;
+            this.pilotMetrics.record('OFFLINE_SYNC_CONFLICT');
           } else if (errLower.includes('bloqueado') || errLower.includes('mora') || errLower.includes('cliente')) {
             newConflicts.push(this.createConflictRecord(record, 'CUSTOMER_BLOCKED', res?.message || 'Cliente con crédito bloqueado'));
             conflictCount++;
+            this.pilotMetrics.record('OFFLINE_SYNC_CONFLICT');
           } else {
             record.retryCount++;
             record.lastError = res?.message || 'Error del servidor al sincronizar';
             remainingQueue.push(record);
             failedCount++;
+            this.pilotMetrics.record('OFFLINE_SYNC_FAILED');
           }
         }
       } catch (err: any) {
@@ -400,18 +509,22 @@ export class PosOfflineSyncService {
           if (msgLower.includes('stock') || msgLower.includes('inventario')) {
             newConflicts.push(this.createConflictRecord(record, 'INSUFFICIENT_STOCK', errMsg));
             conflictCount++;
+            this.pilotMetrics.record('OFFLINE_SYNC_CONFLICT');
           } else if (msgLower.includes('bloqueado') || msgLower.includes('cliente') || msgLower.includes('mora')) {
             newConflicts.push(this.createConflictRecord(record, 'CUSTOMER_BLOCKED', errMsg));
             conflictCount++;
+            this.pilotMetrics.record('OFFLINE_SYNC_CONFLICT');
           } else {
             newConflicts.push(this.createConflictRecord(record, 'RULE_REJECT', errMsg));
             conflictCount++;
+            this.pilotMetrics.record('OFFLINE_SYNC_CONFLICT');
           }
         } else {
           record.retryCount++;
           record.lastError = errMsg || 'Fallo de conexión durante la sincronización';
           remainingQueue.push(record);
           failedCount++;
+          this.pilotMetrics.record('OFFLINE_SYNC_FAILED');
         }
       }
     }

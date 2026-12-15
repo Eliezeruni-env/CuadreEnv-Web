@@ -70,7 +70,59 @@
           }
         </div>
       } @else {
-        <div class="table-responsive">
+        <div class="customer-mobile-list d-md-none">
+          @for (c of pagedCustomers(); track c.id) {
+            <article class="customer-mobile-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="min-w-0">
+                  <h3 class="customer-mobile-name">{{ c.name }}</h3>
+                  <div class="small text-muted">#{{ c.id }} · {{ c.identification || 'Sin identificación' }}</div>
+                </div>
+                @if (isCashCustomer(c)) {
+                  <span class="badge bg-success-subtle text-success border">Activo</span>
+                } @else {
+                  <span
+                    class="badge"
+                    [ngClass]="c.active !== false ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
+                  >{{ c.active !== false ? 'Activo' : 'Inactivo' }}</span>
+                }
+              </div>
+
+              <div class="customer-mobile-contact">
+                <span>{{ c.phone || 'Sin teléfono' }}</span>
+                <span>{{ c.email || 'Sin correo' }}</span>
+              </div>
+
+              @if (isCashCustomer(c)) {
+                <span class="badge bg-secondary-subtle text-secondary border">Cliente del sistema</span>
+              } @else {
+                <div class="customer-mobile-actions">
+                  @if (permissionService.canEdit('customers')) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      (click)="openEditModal(c)"
+                    >Editar</button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      (click)="toggleCustomerStatus(c)"
+                    >{{ c.active !== false ? 'Desactivar' : 'Activar' }}</button>
+                  }
+                  @if (permissionService.canDelete('customers')) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      (click)="deleteCustomer(c.id!)"
+                    >Eliminar</button>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+
+        <div class="table-responsive d-none d-md-block">
           <table class="table table-hover align-middle mb-0 master-detail-table">
             <thead class="table-light text-secondary text-uppercase font-size-xs">
               <tr>

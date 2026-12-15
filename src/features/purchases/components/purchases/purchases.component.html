@@ -68,7 +68,43 @@
             </button>
           </div>
         } @else {
-          <div class="table-responsive">
+          <div class="purchases-mobile-list d-md-none">
+            @for (p of pagedPurchases(); track p.id) {
+              <article class="purchase-mobile-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <span class="badge bg-light text-dark border font-monospace">Compra #{{ p.id }}</span>
+                  <span class="purchase-mobile-total">RD$ {{ getPurchaseTotal(p) | number:'1.2-2' }}</span>
+                </div>
+                <div>
+                  <div class="fw-semibold text-dark">{{ getSupplierName(p) }}</div>
+                  <div class="small text-muted">{{ p.creationDate | date:'dd/MM/yyyy HH:mm' }}</div>
+                  <div class="small text-muted">Estado: {{ p.status || 'Pendiente' }}</div>
+                </div>
+                <div class="purchase-mobile-actions">
+                  @if (permissionService.canView('purchases')) {
+                    <button type="button" class="btn btn-sm btn-outline-primary" (click)="viewPurchaseDetail(p)">
+                      Ver detalle
+                    </button>
+                  }
+                  @if (canManualReceive()) {
+                    <button type="button" class="btn btn-sm btn-outline-success" (click)="receivePurchase(p)">
+                      Recibir
+                    </button>
+                  }
+                  @if (p.status !== 'PAID') {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="payPurchase(p)">
+                      Registrar pago
+                    </button>
+                  }
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="deletePurchase(p, $event)">
+                    Eliminar
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+
+          <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0 master-detail-table">
               <thead class="table-light text-secondary text-uppercase font-size-xs">
                 <tr>

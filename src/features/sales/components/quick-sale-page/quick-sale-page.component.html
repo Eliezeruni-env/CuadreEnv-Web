@@ -1,4 +1,49 @@
 <div class="quick-sale-page-container" [class.pos-compact-mode]="isCompactMode()">
+  @if (offlineService.pendingCount() > 0 || offlineService.conflictsCount() > 0 || !offlineService.isOnline() || offlineService.lastSyncError()) {
+    <section class="alert alert-warning d-grid gap-2 mt-3" role="status" aria-live="polite">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <strong>
+            @if (!offlineService.isOnline()) {
+              Sin conexión
+            } @else {
+              Estado de sincronización POS
+            }
+          </strong>
+          <div class="small">
+            {{ offlineService.pendingCount() }} pendiente(s) · {{ offlineService.conflictsCount() }} con conflicto
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-dark"
+          (click)="syncOfflineSales()"
+          [disabled]="!offlineService.isOnline() || offlineService.isSyncing() || offlineService.pendingCount() === 0"
+        >
+          {{ offlineService.isSyncing() ? 'Sincronizando…' : 'Reintentar sincronización' }}
+        </button>
+      </div>
+
+      @if (offlineService.lastSyncError()) {
+        <div class="small text-danger">{{ offlineService.lastSyncError() }}</div>
+      }
+
+      @for (sale of offlineService.pendingSales().slice(0, 3); track sale.id) {
+        <div class="small border-top pt-2">
+          Venta {{ sale.id }} · RD$ {{ sale.payload.total | number:'1.2-2' }}:
+          {{ sale.lastError || 'Aún no se ha confirmado en el servidor; restablece la conexión e intenta sincronizar.' }}
+        </div>
+      }
+
+      @for (conflict of offlineService.conflicts().slice(0, 3); track conflict.id) {
+        <div class="small border-top pt-2">
+          <strong>Revisión requerida:</strong> {{ conflict.errorMessage }}
+          <span class="d-block">No se reintentará automáticamente. Verifica caja, inventario y cliente; solicita revisión del responsable antes de corregir.</span>
+        </div>
+      }
+    </section>
+  }
+
   <!-- CABECERA (Card, padding 14px) -->
   <header class="pos-header-card">
     <div class="header-left">

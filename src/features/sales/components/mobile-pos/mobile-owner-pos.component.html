@@ -298,6 +298,47 @@
           <p class="greeting-subtitle mb-0">Aquí tienes el resumen de tu jornada.</p>
         </div>
 
+        @if (!offlineSyncService.isOnline() || offlineSyncService.pendingCount() > 0 || offlineSyncService.conflictsCount() > 0 || offlineSyncService.lastSyncError()) {
+          <section class="alert alert-warning d-grid gap-2 mb-3" role="status" aria-live="polite">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <strong>{{ offlineSyncService.isOnline() ? 'Sincronización pendiente' : 'POS sin conexión' }}</strong>
+                <div class="small">
+                  {{ offlineSyncService.pendingCount() }} pendiente(s) · {{ offlineSyncService.conflictsCount() }} requieren revisión
+                </div>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-dark"
+                (click)="syncOfflineSalesNow()"
+                [disabled]="!offlineSyncService.isOnline() || isSyncingOfflineSales() || offlineSyncService.pendingCount() === 0"
+              >
+                {{ isSyncingOfflineSales() ? 'Sincronizando…' : 'Reintentar' }}
+              </button>
+            </div>
+            @if (offlineSyncService.lastSyncError()) {
+              <div class="small text-danger">{{ offlineSyncService.lastSyncError() }}</div>
+            }
+            @for (sale of offlineSyncService.pendingSales().slice(0, 3); track sale.id) {
+              <div class="small border-top pt-2">
+                {{ sale.id }} · RD$ {{ sale.payload.total | number:'1.2-2' }}:
+                {{ sale.lastError || 'Pendiente de confirmación del servidor; restaura conexión e intenta de nuevo.' }}
+              </div>
+            }
+            @if (offlineSyncService.conflictsCount() > 0) {
+              <div class="small">
+                Hay ventas rechazadas por reglas de inventario o cliente. No se reintentan solas:
+                revisa el detalle con el responsable antes de corregir.
+              </div>
+              @for (conflict of offlineSyncService.conflicts().slice(0, 3); track conflict.id) {
+                <div class="small border-top pt-2">
+                  {{ conflict.offlineSaleId }}: {{ conflict.errorMessage }}
+                </div>
+              }
+            }
+          </section>
+        }
+
         <!-- CARD CAJA ACTUAL / EFECTIVO EN CAJA -->
         <div class="cuadre-card caja-status-card mb-3">
           <div class="d-flex justify-content-between align-items-center">

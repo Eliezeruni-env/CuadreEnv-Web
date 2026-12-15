@@ -52,6 +52,99 @@
       </div>
     </div>
 
+  @if (isPilotAdmin()) {
+    <div class="row g-3 mb-4">
+      @if (productsCount() === 0 || !hasRecordedSale() || !pilotMetrics.hasMilestone('first_cash_register_close')) {
+        <div class="col-12 col-xl-6">
+          <section class="card border rounded-4 p-3 h-100" aria-labelledby="first-day-title">
+            <h2 id="first-day-title" class="h6 fw-bold mb-1">Guía de primera jornada</h2>
+            <p class="small text-muted mb-3">Pasos para dejar el negocio listo. El progreso de cierre se guarda solo en este dispositivo.</p>
+            <ol class="list-unstyled d-grid gap-2 mb-0">
+              <li class="d-flex align-items-center gap-2">
+                <span aria-hidden="true">{{ productsCount() > 0 ? '✓' : '○' }}</span>
+                <a routerLink="/products">Carga al menos un producto</a>
+              </li>
+              <li class="d-flex align-items-center gap-2">
+                <span aria-hidden="true">{{ hasRecordedSale() ? '✓' : '○' }}</span>
+                <a routerLink="/pos">Registra la primera venta</a>
+              </li>
+              <li class="d-flex align-items-center gap-2">
+                <span aria-hidden="true">{{ pilotMetrics.hasMilestone('first_cash_register_close') ? '✓' : '○' }}</span>
+                <a routerLink="/cash-register">Completa el primer cierre de caja</a>
+              </li>
+            </ol>
+          </section>
+        </div>
+      }
+
+      <div class="col-12" [class.col-xl-6]="productsCount() === 0 || !hasRecordedSale() || !pilotMetrics.hasMilestone('first_cash_register_close')">
+        <section class="card border rounded-4 p-3 h-100" aria-labelledby="pilot-metrics-title">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+              <h2 id="pilot-metrics-title" class="h6 fw-bold mb-1">Medición del piloto</h2>
+              <p class="small text-muted mb-0">Opcional · solo este dispositivo · sin datos de clientes, usuarios ni montos.</p>
+            </div>
+            <label class="form-check form-switch mb-0">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                [checked]="pilotMetrics.enabled()"
+                (change)="onPilotMetricsToggle($event)"
+              />
+              <span class="form-check-label">Registrar eventos</span>
+            </label>
+          </div>
+
+          <div class="d-flex flex-wrap gap-3 small mt-3">
+            <span>Productos creados: <strong>{{ pilotMetrics.count('PRODUCT_CREATED') }}</strong></span>
+            <span>Ventas registradas: <strong>{{ pilotMetrics.count('SALE_RECORDED') }}</strong></span>
+            <span>Cierres: <strong>{{ pilotMetrics.count('CASH_REGISTER_CLOSED') }}</strong></span>
+            <span>POS offline: <strong>{{ pilotMetrics.count('OFFLINE_SALE_QUEUED') }}</strong></span>
+            <span>Conflictos: <strong>{{ pilotMetrics.count('OFFLINE_SYNC_CONFLICT') }}</strong></span>
+            <span>Fallos sync: <strong>{{ pilotMetrics.count('OFFLINE_SYNC_FAILED') }}</strong></span>
+            <span>Soporte: <strong>{{ pilotMetrics.count('SUPPORT_REQUEST_LOGGED') }}</strong></span>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              (click)="recordPilotSupportRequest()"
+              [disabled]="!pilotMetrics.enabled()"
+            >
+              Registrar consulta de soporte
+            </button>
+            <label class="small d-flex align-items-center gap-2">
+              ¿Continuaría pagando?
+              <select
+                class="form-select form-select-sm"
+                style="width: auto"
+                [disabled]="!pilotMetrics.enabled()"
+                [value]="pilotMetrics.pricingIntent() || ''"
+                (change)="onPilotPricingIntentChange($event)"
+              >
+                <option value="">Sin respuesta</option>
+                <option value="yes">Sí</option>
+                <option value="no">No</option>
+              </select>
+            </label>
+          </div>
+
+          @if (pilotMetrics.storageError()) {
+            <div class="small text-danger mt-2" role="alert">{{ pilotMetrics.storageError() }}</div>
+          }
+
+          <div class="mt-3">
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="exportPilotMetrics()">
+              Descargar reporte CSV
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+
   <!-- Loading State -->
   @if (isLoading() && todaySalesCount() === 0 && productsCount() === 0) {
     <div class="py-5 text-center card border-0 shadow-sm rounded-4 bg-white my-4">

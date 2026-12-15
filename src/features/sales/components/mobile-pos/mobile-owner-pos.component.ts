@@ -42,6 +42,7 @@ import { SaleService } from '../../services/sale.service';
 import { CustomerService } from '../../../customers/services/customer.service';
 import { FraudGuardianService } from '../../../cash-register/services/fraud-guardian.service';
 import { PosOfflineSyncService } from '../../services/pos-offline-sync.service';
+import { PilotMetricsService } from '../../../dashboard/services/pilot-metrics.service';
 import { WarehouseService } from '../../../inventory/services/warehouse.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import { AuthService } from '../../../cuadreEnv/services/auth.service';
@@ -177,7 +178,8 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
   private readonly saleService = inject(SaleService);
   private readonly customerService = inject(CustomerService);
   readonly fraudService = inject(FraudGuardianService);
-  private readonly offlineSyncService = inject(PosOfflineSyncService);
+  readonly offlineSyncService = inject(PosOfflineSyncService);
+  private readonly pilotMetrics = inject(PilotMetricsService);
   readonly notificationService = inject(NotificationService);
   readonly authService = inject(AuthService);
   private readonly companyService = inject(CompanyService);
@@ -387,6 +389,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
   // Loading & State
   isLoading = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
+  isSyncingOfflineSales = signal<boolean>(false);
   isSideMenuOpen = signal<boolean>(false);
   isClientsModalOpen = signal<boolean>(false);
   isCloseModalOpen = signal<boolean>(false);
@@ -2623,6 +2626,36 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
    * Procesa la venta de forma transparente vinculada a la sesión de caja activa.
    * La venta es inmediatamente visible en la PC en la tabla de Ventas y en los movimientos de Caja.
    */
+  async syncOfflineSalesNow(): Promise<void> {
+    if (!this.offlineSyncService.isOnline()) {
+      this.notificationService.warning(
+        'Sin conexión. Las ventas siguen guardadas y se reintentarán cuando vuelva internet.',
+      );
+      return;
+    }
+    if (this.isSyncingOfflineSales()) return;
+
+    this.isSyncingOfflineSales.set(true);
+    try {
+      const result = await this.offlineSyncService.syncPendingSales();
+      if (result.failedCount > 0 || result.conflictCount > 0) {
+        this.notificationService.warning(
+          `${result.successCount} venta(s) sincronizada(s); ${result.failedCount} pendiente(s) y ${result.conflictCount} requieren revisión.`,
+        );
+      } else if (result.successCount === 0) {
+        this.notificationService.info('No hay ventas pendientes de sincronizar.');
+      }
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Error de conexión';
+      this.notificationService.error(
+        `No se pudo completar la sincronización. Las ventas siguen pendientes. ${message}`,
+      );
+    } finally {
+      this.isSyncingOfflineSales.set(false);
+    }
+  }
+
   async processMobileSale(): Promise<void> {
     if (this.cart().length === 0) return;
 
@@ -2707,7 +2740,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
 
     // A) MODO OFFLINE: Resguardo en IndexedDB Outbox vinculando el cashRegisterId
     if (!isOnline) {
-      const offlineResult = this.offlineSyncService.queueOfflineSale({
+      const offlineResult = await this.offlineSyncService.queueOfflineSale({
         customerId: customerId || 1,
         customerName: customer,
         items: this.cart().map((c) => {
@@ -2753,6 +2786,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
         return;
       }
 
+      this.pilotMetrics.record('SALE_RECORDED');
       const folio = `FAC-M-${Date.now().toString().slice(-4)}`;
       const ncf = `${this.ncfType()}000000${Date.now().toString().slice(-2)}`;
 
@@ -2958,6 +2992,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
       triggerHapticSuccess();
       soundEffects.playKaChing();
 
+      this.pilotMetrics.record('SALE_RECORDED');
       if (typeof window !== 'undefined') {
         try {
           window.dispatchEvent(
@@ -3021,7 +3056,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
         total: c.total,
       }));
 
-      const offlineResult = this.offlineSyncService.queueOfflineSale({
+      const offlineResult = await this.offlineSyncService.queueOfflineSale({
         customerId: customerId || 1,
         customerName: customer,
         items: this.cart().map((c) => ({
@@ -3053,6 +3088,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
         return;
       }
 
+      this.pilotMetrics.record('SALE_RECORDED');
       const now = new Date();
       const formattedDate = formatInvoiceDateTime(now);
       const folio = `FAC-M-${Date.now().toString().slice(-4)}`;
@@ -3485,6 +3521,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
       });
 
       // Emisión de evento en vivo
+      this.pilotMetrics.record('SALE_RECORDED');
       if (typeof window !== 'undefined') {
         try {
           window.dispatchEvent(

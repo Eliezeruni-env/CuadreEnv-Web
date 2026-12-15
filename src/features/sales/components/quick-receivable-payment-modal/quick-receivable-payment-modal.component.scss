@@ -92,10 +92,45 @@
     .modal-footer-custom {
       display: flex;
       justify-content: flex-end;
+      flex-wrap: wrap;
       gap: 0.75rem;
       padding: 1rem 1.25rem;
       background: #f8fafc;
       border-top: 1px solid #e2e8f0;
+    }
+  }
+}
+
+@media (max-width: 575.98px) {
+  .modal-backdrop-custom {
+    padding: 0;
+
+    .modal-dialog-custom {
+      max-height: 100dvh;
+      min-height: 100dvh;
+      border-radius: 0;
+
+      .modal-header-custom,
+      .modal-body-custom,
+      .modal-footer-custom {
+        padding: 0.875rem;
+      }
+
+      .receivable-item-card {
+        align-items: flex-start !important;
+        flex-direction: column;
+      }
+
+      .selected-client-card .row > div {
+        width: 100%;
+        text-align: left !important;
+      }
+
+      .modal-footer-custom .btn {
+        flex: 1 1 100%;
+        min-height: 44px;
+        justify-content: center;
+      }
     }
   }
 }

@@ -72,3 +72,36 @@
     color: #0f172a;
   }
 }
+
+.purchases-mobile-list {
+  padding: 0.75rem;
+}
+
+.purchase-mobile-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.875rem;
+  background: #fff;
+}
+
+.purchase-mobile-card + .purchase-mobile-card {
+  margin-top: 0.75rem;
+}
+
+.purchase-mobile-total {
+  color: #0f172a;
+  font-weight: 700;
+  text-align: right;
+}
+
+.purchase-mobile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.purchase-mobile-actions .btn {
+  min-height: 44px;
+}

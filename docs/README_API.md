@@ -274,3 +274,14 @@ curl -X POST "https://localhost:5001/product" \
 ```
 
 ```
+
+## Estado de confiabilidad operativa
+
+La API vive en un repositorio separado. Las siguientes protecciones ya están implementadas en el código fuente del backend, pero deben validarse contra PostgreSQL y el backend desplegado antes de anunciar disponibilidad:
+
+- **Ventas POS:** el servidor serializa solicitudes con la misma clave, y confirma la venta, sus efectos y la respuesta idempotente dentro de la misma transacción. Los reintentos devuelven la respuesta previamente guardada.
+- **Recepciones:** el frontend ahora envía la operación a la API; no actualiza stock/costos localmente. La API bloquea la orden y los registros de producto/inventario implicados, comprueba cantidades acumuladas y confirma recepción, existencias, costo promedio, movimientos e idempotencia en una transacción. Solicitudes de aprobación y excesos sobre la orden no alteran stock hasta aprobarse; esa aprobación también aplica los cambios de forma transaccional.
+- **Auditoría:** `SaveChangesAsync` registra cambios de entidades auditables con empresa, actor, fecha, acción y payload. Aún falta una pantalla/API de consulta general con permisos y retención definidos.
+- **Respaldo y restauración completos:** siguen pendientes. Se eligió restaurar únicamente en una empresa vacía; el alcance recomendado es incluir catálogo y operación del negocio, excluyendo credenciales y tokens. Aún hay que definir el mapeo de relaciones con usuarios y validar el esquema contra PostgreSQL. No hay configuración de infraestructura ni conexión de integración PostgreSQL en este entorno, así que no se habilitó un endpoint de restauración potencialmente destructivo.
+
+La cola local POS y las métricas de pilotos siguen siendo locales y no sustituyen la idempotencia del servidor. El reporte de pilotos es opt-in y exportable; no envía telemetría a servicios externos. e-CF permanece sin iniciar y no se realizaron cambios de integración fiscal.

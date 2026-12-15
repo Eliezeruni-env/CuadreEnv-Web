@@ -5,6 +5,9 @@ Generado automáticamente: listado de patrones que pueden causar problemas respo
 ## Seguimiento
 
 - Catálogo de productos: en pantallas menores a `md` se presentan tarjetas con las acciones disponibles según permisos; en desktop se conserva la tabla. Falta validar visualmente con dispositivos reales.
+- Clientes: se añadió una lista de tarjetas para móvil con contacto y acciones permitidas; desktop conserva la tabla.
+- Compras: se añadió una tarjeta por orden en móvil con detalle, recepción, pago y eliminación; desktop conserva la tabla y el detalle expandible.
+- Cobro de cuentas por cobrar: el modal ocupa el alto disponible en móvil, apila los importes y adapta las acciones del pie.
 - Los hallazgos restantes de esta auditoría siguen pendientes y deben verificarse contra las rutas actuales del repositorio.
 
 Prioridad - arreglos rápidos recomendados:
@@ -24,5 +27,5 @@ Archivos con hallazgos (ejemplos):
 Siguiente paso sugerido:
 
 1. Validar visualmente el catálogo de productos en móvil y escritorio.
-2. Continuar con clientes y compras; revisar overflow y acceso a acciones en móvil.
-3. Reemplazar estilos inline restantes por clases responsive cuando se intervengan esos flujos.
+2. Validar visualmente productos, clientes, compras y cobros en teléfonos y tabletas reales.
+3. Revisar proveedores, formularios de compra y otros flujos con tablas anchas; no asumir que el desplazamiento horizontal es suficiente.

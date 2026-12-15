@@ -11,6 +11,7 @@ import {
   ApiClientService,
   getCompanyId,
 } from '../../cuadreEnv/services/apiClient';
+import { PilotMetricsService } from '../../dashboard/services/pilot-metrics.service';
 
 export interface ProductFilters {
   description?: string;
@@ -45,6 +46,7 @@ export interface PagedProductsResponse extends PagedResult<ProductDto> {
   providedIn: 'root',
 })
 export class ProductService {
+  private readonly pilotMetrics = inject(PilotMetricsService);
   private readonly http = inject(HttpClient);
   private readonly api = inject(ApiClientService);
   private readonly baseUrl =
@@ -674,17 +676,21 @@ export class ProductService {
     const payload = this.sanitizeProductPayload(product);
     try {
       const url = `${this.baseUrl}/product`;
-      return await firstValueFrom(
+      const response = await firstValueFrom(
         this.http.post<ApiResponse<ProductDto>>(url, payload),
       );
+      if (response?.success) this.pilotMetrics.record('PRODUCT_CREATED');
+      return response;
     } catch (err: any) {
       // Fallback a PascalCase solo si la ruta devuelve 404 (no duplicar errores 400 de validación)
       if (err?.status === 404) {
         try {
           const url2 = `${this.baseUrl}/Product`;
-          return await firstValueFrom(
+          const response = await firstValueFrom(
             this.http.post<ApiResponse<ProductDto>>(url2, payload),
           );
+          if (response?.success) this.pilotMetrics.record('PRODUCT_CREATED');
+          return response;
         } catch {}
       }
 
@@ -698,6 +704,7 @@ export class ProductService {
         };
         this.saveLocalProduct(localProduct);
         this.clearCache();
+        this.pilotMetrics.record('PRODUCT_CREATED');
         return {
           success: true,
           data: localProduct,

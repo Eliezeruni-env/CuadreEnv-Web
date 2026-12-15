@@ -41,6 +41,7 @@ import { TranslationService } from '../../../cuadreEnv/services/translation.serv
 import { StockService } from '../../../inventory/services/stock.service';
 import { SpinnerComponent, AlertComponent } from '@coreui/angular';
 import { HasModuleDirective } from '../../../../app/shared/directives/has-module.directive';
+import { PilotMetricsService } from '../../services/pilot-metrics.service';
 
 @Component({
   templateUrl: 'dashboard.component.html',
@@ -69,6 +70,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   public authService = inject(AuthService);
   public permissionService = inject(PermissionService);
   public translationService = inject(TranslationService);
+  public pilotMetrics = inject(PilotMetricsService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
 
@@ -100,6 +102,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Operational KPIs (Live & Today)
   todaySalesTotal = signal<number>(0);
   todaySalesCount = signal<number>(0);
+  hasRecordedSale = signal<boolean>(false);
   todayAverageTicket = computed(() => {
     const count = this.todaySalesCount();
     return count > 0 ? this.todaySalesTotal() / count : 0;
@@ -142,6 +145,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private pollTimer?: any;
 
   ngOnInit(): void {
+    this.pilotMetrics.refreshScope();
     this.loadDashboardData();
     this.setupLiveActivityFeed();
     this.pollTimer = setInterval(() => {
@@ -272,6 +276,70 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.loadDashboardData();
   }
 
+  isPilotAdmin(): boolean {
+    return (
+      this.authService.isSuperUser() ||
+      this.authService.hasRole([
+        'Admin',
+        'Owner',
+        'Manager',
+        'admin',
+        'owner',
+        'manager',
+      ])
+    );
+  }
+
+  onPilotMetricsToggle(event: Event): void {
+    const enabled = (event.target as HTMLInputElement).checked;
+    if (this.pilotMetrics.setEnabled(enabled)) {
+      this.notificationService.info(
+        enabled
+          ? 'Medición piloto activada en este dispositivo. No se envían datos a servicios externos.'
+          : 'Medición piloto pausada. Los eventos ya registrados se conservan localmente.',
+      );
+    } else {
+      this.notificationService.error(
+        this.pilotMetrics.storageError() ||
+          'No se pudo actualizar la preferencia de medición.',
+      );
+    }
+  }
+
+  exportPilotMetrics(): void {
+    if (this.pilotMetrics.downloadCsv()) {
+      this.notificationService.success(
+        'Reporte piloto descargado. Contiene únicamente fechas y tipos de evento.',
+      );
+    } else {
+      this.notificationService.warning(
+        'No hay eventos de piloto para exportar en este dispositivo.',
+      );
+    }
+  }
+
+  recordPilotSupportRequest(): void {
+    if (!this.pilotMetrics.enabled()) {
+      this.notificationService.warning(
+        'Activa la medición del piloto para registrar esta consulta.',
+      );
+      return;
+    }
+    this.pilotMetrics.record('SUPPORT_REQUEST_LOGGED');
+    this.notificationService.info('Consulta de soporte registrada localmente.');
+  }
+
+  onPilotPricingIntentChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value !== 'yes' && value !== 'no') return;
+    if (!this.pilotMetrics.setPricingIntent(value)) {
+      this.notificationService.error(
+        this.pilotMetrics.storageError() ||
+          'Activa la medición del piloto antes de registrar la respuesta.',
+      );
+    }
+  }
+
   async loadDashboardData() {
     this.isLoading.set(true);
     this.errorMessage.set(null);
@@ -319,6 +387,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       if (!canViewSales) {
         this.todaySalesCount.set(0);
         this.todaySalesTotal.set(0);
+        this.hasRecordedSale.set(false);
       }
       if (!canViewCash) this.activeCashRegistersCount.set(0);
       if (!canViewReceivables) {
@@ -412,6 +481,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
             }
           }
         }
+
+        this.hasRecordedSale.set(
+          filteredSales.length > 0 ||
+            this.pilotMetrics.hasMilestone('first_sale'),
+        );
 
         let dateFilteredSales = filteredSales;
         if (from) {

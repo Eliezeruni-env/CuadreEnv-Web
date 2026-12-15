@@ -5,14 +5,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PurchaseOrderReceiptService } from '../../services/purchase-order-receipt.service';
 import { PurchaseService } from '../../services/purchase.service';
 import { ProductService } from '../../../products/services/product.service';
-import { ManageRequestService } from '../../../inventory/services/manage-request.service';
 import { WarehouseService } from '../../../inventory/services/warehouse.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import {
   PurchaseOrder,
   PurchaseOrderReceiptDetail,
 } from '../../../../app/models/purchase-order';
-import { ManageRequestType } from '../../../../app/models/manage-request';
 import type { Warehouse } from '../../../../app/models/warehouse';
 import type { ProductDto } from '../../../cuadreEnv/types/api';
 
@@ -27,7 +25,6 @@ export class PurchaseOrderReceiptFormComponent implements OnInit {
   private poService = inject(PurchaseOrderReceiptService);
   private purchaseService = inject(PurchaseService, { optional: true });
   private productService = inject(ProductService, { optional: true });
-  private manageRequestService = inject(ManageRequestService);
   private warehouseService = inject(WarehouseService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
@@ -407,57 +404,33 @@ export class PurchaseOrderReceiptFormComponent implements OnInit {
     this.isSubmitting.set(true);
 
     const discrepancies = this.hasDiscrepancies();
-    const shouldDirectApply = this.directApplyStock() || !discrepancies;
-
     try {
-      if (!shouldDirectApply && discrepancies) {
-        // Create Manage Request for supervisor approval
-        const payloadJson = JSON.stringify({
-          purchaseOrderId: this.selectedOrder.id,
-          orderNumber: this.selectedOrder.orderNumber,
-          warehouseId: this.selectedWarehouseId,
-          supplierName: this.selectedOrder.supplierName,
-          items: this.receiptLines,
-          comments: this.receptionComments,
-        });
+      const whName =
+        this.warehouses.find((w) => w.id === this.selectedWarehouseId)?.name ||
+        'Almacén Principal';
+      const res = await this.poService.createReceipt({
+        purchaseOrderId: this.selectedOrder.id,
+        purchaseOrderNumber: this.selectedOrder.orderNumber,
+        warehouseId: this.selectedWarehouseId,
+        warehouseName: whName,
+        supplierId: this.selectedOrder.supplierId,
+        supplierName: this.selectedOrder.supplierName,
+        comments: this.receptionComments,
+        requestApproval: !this.directApplyStock() && discrepancies,
+        hasDiscrepancies: discrepancies,
+        productDetails: this.receiptLines,
+      });
 
-        const reqRes = await this.manageRequestService.createRequest({
-          requestType: ManageRequestType.PurchaseReceipt,
-          typeName: 'Recepción de Compra con Discrepancia',
-          comment: `Recepción de ${this.selectedOrder.orderNumber} con cantidades físicas discrepantes a la orden.`,
-          payloadJson,
-        });
-
-        if (reqRes?.success) {
-          this.notificationService.warning(
-            'Se detectaron variaciones en el conteo físico. Se ha generado la solicitud de autorización en la bandeja de supervisión.',
-          );
-          this.router.navigate(['/inventory/manage-requests']);
-        }
-      } else {
-        // Direct reception: incrementa stock y kardex de inmediato
-        const whName =
-          this.warehouses.find((w) => w.id === this.selectedWarehouseId)?.name ||
-          'Almacén Principal';
-        const res = await this.poService.createReceipt({
-          purchaseOrderId: this.selectedOrder.id,
-          purchaseOrderNumber: this.selectedOrder.orderNumber,
-          warehouseId: this.selectedWarehouseId,
-          warehouseName: whName,
-          supplierId: this.selectedOrder.supplierId,
-          supplierName: this.selectedOrder.supplierName,
-          comments: this.receptionComments,
-          statusId: 1, // Direct applied
-          hasDiscrepancies: false,
-          productDetails: this.receiptLines,
-        });
-
-        if (res?.success) {
-          this.notificationService.success(
-            `¡Mercancía ingresada a inventario exitosamente! Se sumaron ${this.totalReceivedUnits} unidades al stock del almacén "${whName}". Comprobante: ${res.data?.receiptNumber}.`,
-          );
-          this.router.navigate(['/purchases/receipts']);
-        }
+      if (res?.success && res.data?.statusId === 2) {
+        this.notificationService.warning(
+          `La recepción quedó pendiente de aprobación. Solicitud: ${res.data.receiptNumber}.`,
+        );
+        this.router.navigate(['/inventory/manage-requests']);
+      } else if (res?.success) {
+        this.notificationService.success(
+          `¡Mercancía ingresada a inventario exitosamente! Se sumaron ${this.totalReceivedUnits} unidades al stock del almacén "${whName}". Comprobante: ${res.data?.receiptNumber}.`,
+        );
+        this.router.navigate(['/purchases/receipts']);
       }
     } catch (e: any) {
       this.notificationService.showApiError(e);

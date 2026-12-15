@@ -68,6 +68,7 @@ import {
   ProductPackagingService,
   type ProductPackaging,
 } from '../../../products/services/product-packaging.service';
+import { PilotMetricsService } from '../../../dashboard/services/pilot-metrics.service';
 import { WarehouseService } from '../../../inventory/services/warehouse.service';
 import { StockService } from '../../../inventory/services/stock.service';
 import { KardexService } from '../../../inventory/services/kardex.service';
@@ -175,6 +176,7 @@ export class QuickSalePageComponent implements OnInit, OnDestroy {
   readonly offlineService = inject(PosOfflineSyncService);
   readonly draftStorageService = inject(PosDraftStorageService);
   readonly realtimeAlertService = inject(RealtimeAlertService);
+  private readonly pilotMetrics = inject(PilotMetricsService);
 
   private cashRegisterService = inject(CashRegisterService);
   private productService = inject(ProductService);
@@ -1577,6 +1579,7 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
 
   private persistLastCompletedSale(sale: CompletedSaleDto): void {
     this.lastCompletedSale.set(sale);
+    this.pilotMetrics.record('SALE_RECORDED');
     if (typeof window === 'undefined') return;
     try {
       window.sessionStorage?.setItem(
@@ -1811,14 +1814,18 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
     }
     soundEffects.playBeep();
     try {
-      await this.offlineService.syncPendingSales();
-      this.notificationService.success(
-        'Sincronización de ventas offline completada con éxito.',
-      );
+      const result = await this.offlineService.syncPendingSales();
+      if (result.failedCount > 0 || result.conflictCount > 0) {
+        this.notificationService.warning(
+          `${result.successCount} venta(s) sincronizada(s); ${result.failedCount} pendiente(s) y ${result.conflictCount} requieren revisión.`,
+        );
+      } else if (result.successCount === 0) {
+        this.notificationService.info('No hay ventas pendientes de sincronizar.');
+      }
     } catch (e: any) {
-      this.notificationService.warning(
+      this.notificationService.error(
         e?.message ||
-          'Hubo un inconveniente al sincronizar algunas ventas con el servidor.',
+          'No se pudo completar la sincronización. Las ventas siguen pendientes.',
       );
     }
   }
@@ -4293,7 +4300,7 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
 
     // Check Offline state directly before dispatching
     if (!this.offlineService.isOnline()) {
-      this.handleOfflineSaleExecution(payload);
+      await this.handleOfflineSaleExecution(payload);
       return;
     }
 
@@ -4432,8 +4439,8 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
     }
   }
 
-  private handleOfflineSaleExecution(payload: any): void {
-    const offlineResult = this.offlineService.queueOfflineSale(payload);
+  private async handleOfflineSaleExecution(payload: any): Promise<void> {
+    const offlineResult = await this.offlineService.queueOfflineSale(payload);
     this.isLoading.set(false);
     this.isSubmitting.set(false);
 
@@ -4482,7 +4489,7 @@ ${bank.holderName ? `👤 *Titular:* ${bank.holderName}\n` : ''}${bank.holderRnc
     const alertData = this.criticalAlert();
     if (!alertData || !alertData.rawPayload) return;
     this.criticalAlert.set(null);
-    this.handleOfflineSaleExecution(alertData.rawPayload);
+    void this.handleOfflineSaleExecution(alertData.rawPayload);
   }
 
   dismissCriticalAlert(): void {

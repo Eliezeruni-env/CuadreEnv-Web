@@ -29,6 +29,7 @@ import { KtPaginatorComponent } from '../../../billing/components/kt-paginator/k
 @Component({
   selector: 'app-customers',
   templateUrl: './customers.component.html',
+  styleUrls: ['./customers.component.scss'],
   standalone: true,
   imports: [
     CommonModule,
