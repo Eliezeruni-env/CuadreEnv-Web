@@ -110,22 +110,27 @@ export class RegisterComponent {
       });
 
       if (res.success) {
-        this.successMessage.set('Registration successful! Logging in...');
+        const tenantName = formVal.createCompanyName?.trim() || '';
+        if (tenantName) {
+          this.successMessage.set('Registration successful! Logging in...');
 
-        // Auto-login after registration
-        await this.authService.login({
-          email: formVal.email,
-          password: formVal.password,
-          deviceId: 'web-browser',
-        });
+          // Auto-login after registration using the created company as tenant
+          await this.authService.login({
+            tenant: tenantName,
+            email: formVal.email,
+            password: formVal.password,
+            deviceId: 'web-browser',
+          });
 
-        setTimeout(() => {
-          if (formVal.createCompanyName) {
+          setTimeout(() => {
             this.router.navigate(['/dashboard']);
-          } else {
-            this.router.navigate(['/companies/create']);
-          }
-        }, 1500);
+          }, 1500);
+        } else {
+          this.successMessage.set('Registration successful! Redirecting to sign in...');
+          setTimeout(() => {
+            this.router.navigate(['/login']);
+          }, 1500);
+        }
       } else {
         this.errorMessage.set(res.message || 'Registration failed.');
       }

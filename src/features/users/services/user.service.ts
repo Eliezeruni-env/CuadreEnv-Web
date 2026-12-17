@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ApiClientService } from '../../cuadreEnv/services/apiClient';
 import type {
   UserDto,
+  UserStatus,
   UserPagedResponse,
   CreateUserPayload,
   UpdateUserPayload,
@@ -16,6 +17,7 @@ export interface GetUsersParams {
   q?: string;
   role?: string;
   active?: boolean;
+  status?: UserStatus | string;
 }
 
 export type UserPagedResult = UserPagedResponse & {
@@ -40,7 +42,9 @@ export class UserService {
     };
     if (params?.q) queryParams['q'] = params.q;
     if (params?.role) queryParams['role'] = params.role;
-    if (params?.active !== undefined && params?.active !== null) {
+    if (params?.status) {
+      queryParams['status'] = String(params.status).trim().toLowerCase();
+    } else if (params?.active !== undefined && params?.active !== null) {
       queryParams['active'] = params.active;
     }
     // Note: Never send companyId / tenantId. The backend infers it securely from the JWT.
@@ -239,6 +243,19 @@ export class UserService {
   private normalizeUser(value: unknown): UserDto {
     const user = value && typeof value === 'object' ? value as Record<string, unknown> : {};
     const allowedModules = parseUserModules(user);
-    return { ...user, allowedModules } as UserDto;
+    const rawStatus = typeof user['status'] === 'string'
+      ? user['status'].trim().toLowerCase()
+      : typeof user['Status'] === 'string'
+        ? user['Status'].trim().toLowerCase()
+        : '';
+    const status: UserStatus =
+      rawStatus === 'active' || rawStatus === 'inactive' || rawStatus === 'deleted'
+        ? rawStatus
+        : user['isDeleted'] === true
+          ? 'deleted'
+          : user['active'] === false
+            ? 'inactive'
+            : 'active';
+    return { ...user, status, allowedModules } as UserDto;
   }
 }

@@ -75,8 +75,6 @@ export const authInterceptorFn: HttpInterceptorFn = (req, next) => {
 
   if (!isAuth && !isSwitchCompany && isValidCompanyId(companyId) && !headers.has('X-Company-Id')) {
     headers = headers.set('X-Company-Id', String(companyId));
-  } else if (isSwitchCompany && req.body && typeof req.body === 'object' && (req.body as any).companyId) {
-    headers = headers.set('X-Company-Id', String((req.body as any).companyId));
   }
 
   if (
@@ -143,8 +141,6 @@ export class AuthInterceptor implements HttpInterceptor {
 
     if (!isAuth && !isSwitchCompany && isValidCompanyId(companyId) && !headers.has('X-Company-Id')) {
       headers = headers.set('X-Company-Id', String(companyId));
-    } else if (isSwitchCompany && req.body && typeof req.body === 'object' && (req.body as any).companyId) {
-      headers = headers.set('X-Company-Id', String((req.body as any).companyId));
     }
 
     if (

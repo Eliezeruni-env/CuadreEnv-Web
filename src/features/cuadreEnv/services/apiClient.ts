@@ -536,19 +536,23 @@ export class ApiClientService {
     const token = getAccessToken();
     const compId = getCompanyId();
 
+    const lowerUrl = url.toLowerCase();
     const isPublicAuth =
-      url.toLowerCase().includes('/auth/login') ||
-      url.toLowerCase().includes('/auth/register') ||
-      url.toLowerCase().includes('/auth/forgot-password') ||
-      url.toLowerCase().includes('/auth/reset-password') ||
-      url.toLowerCase().includes('/hc');
+      lowerUrl.includes('/auth/login') ||
+      lowerUrl.includes('/auth/register') ||
+      lowerUrl.includes('/auth/forgot-password') ||
+      lowerUrl.includes('/auth/reset-password') ||
+      lowerUrl.includes('/hc');
+    const isSwitchCompany = lowerUrl.includes('switch-company');
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       'X-Correlation-ID': correlationId,
       ...(!isPublicAuth && token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(!isPublicAuth && compId ? { 'X-Company-Id': String(compId) } : {}),
+      ...(!isPublicAuth && !isSwitchCompany && compId
+        ? { 'X-Company-Id': String(compId) }
+        : {}),
       ...(options.headers || {}),
     };
 
@@ -799,12 +803,19 @@ export async function doLogin(
   email: string,
   password: string,
   deviceId?: string,
+  tenant?: string,
 ) {
-  const body = await client.post<any, any>('/auth/login', {
+  const payload: Record<string, any> = {
     email,
     password,
     deviceId,
-  });
+  };
+  const trimmedTenant = tenant?.trim();
+  if (trimmedTenant) {
+    payload['tenant'] = trimmedTenant;
+  }
+
+  const body = await client.post<any, any>('/auth/login', payload);
 
   const accessToken =
     body?.accessToken ||

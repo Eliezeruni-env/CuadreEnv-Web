@@ -15,6 +15,8 @@ describe('LoginComponent', () => {
   });
 
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -22,6 +24,22 @@ describe('LoginComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should not call login when tenant is missing', async () => {
+    const authService = TestBed.inject(AuthService) as AuthService;
+    const loginSpy = vi.spyOn(authService, 'login');
+
+    component.loginForm.patchValue({
+      tenant: '',
+      email: 'admin@cuadreenv.com',
+      password: 'password123',
+    });
+
+    await component.onSubmit();
+
+    expect(loginSpy).not.toHaveBeenCalled();
+    expect(component.loginForm.get('tenant')?.invalid).toBe(true);
   });
 
   it('should display deactivated user error message and not navigate when user is inactive', async () => {
@@ -38,6 +56,7 @@ describe('LoginComponent', () => {
     });
 
     component.loginForm.patchValue({
+      tenant: 'Mi Empresa',
       email: 'inactive@example.com',
       password: 'password123'
     });
@@ -54,17 +73,24 @@ describe('LoginComponent', () => {
     const router = TestBed.inject(Router);
     const navigateByUrlSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true as any);
 
-    vi.spyOn(authService, 'login').mockResolvedValue({ accessToken: 'fake-jwt', refreshToken: 'fake-rt' });
+    const loginSpy = vi.spyOn(authService, 'login').mockResolvedValue({ accessToken: 'fake-jwt', refreshToken: 'fake-rt' });
     vi.spyOn(authService, 'companyId').mockReturnValue(1);
     vi.spyOn(authService, 'isSuperUser').mockReturnValue(false);
     authService.allowedModules.set(['sales']);
 
     component.loginForm.patchValue({
+      tenant: 'Mi Empresa',
       email: 'admin@cuadreenv.com',
       password: 'validPassword123',
     });
 
     await component.onSubmit();
+
+    expect(loginSpy).toHaveBeenCalledWith(expect.objectContaining({
+      tenant: 'Mi Empresa',
+      email: 'admin@cuadreenv.com',
+      password: 'validPassword123',
+    }));
 
     expect(component.errorMessage()).toBeNull();
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/dashboard');
@@ -80,6 +106,7 @@ describe('LoginComponent', () => {
     authService.allowedModules.set([]);
 
     component.loginForm.patchValue({
+      tenant: 'Mi Empresa',
       email: 'nomodules@cuadreenv.com',
       password: 'validPassword123',
     });
@@ -95,25 +122,26 @@ describe('LoginComponent', () => {
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/403');
   });
 
-  it('should display "Correo o contraseña incorrectos" when API returns 400 or 401', async () => {
+  it('should display "Empresa, correo o contraseña incorrectos." when API returns 400 or 401', async () => {
     const authService = TestBed.inject(AuthService) as AuthService;
     vi.spyOn(authService, 'login').mockRejectedValue({
       status: 400,
       error: {
         statusCode: 400,
-        message: 'Invalid email or password',
+        message: 'Invalid tenant, email or password.',
         errorCode: 'INVALID_CREDENTIALS',
       },
     });
 
     component.loginForm.patchValue({
+      tenant: 'Mi Empresa',
       email: 'wrong@cuadreenv.com',
       password: 'wrongPassword',
     });
 
     await component.onSubmit();
 
-    expect(component.errorMessage()).toBe('Correo o contraseña incorrectos.');
+    expect(component.errorMessage()).toBe('Empresa, correo o contraseña incorrectos.');
     expect(component.isLoading()).toBe(false);
   });
 
@@ -125,6 +153,7 @@ describe('LoginComponent', () => {
     });
 
     component.loginForm.patchValue({
+      tenant: 'Mi Empresa',
       email: 'offline@cuadreenv.com',
       password: 'password123',
     });
@@ -144,6 +173,7 @@ describe('LoginComponent', () => {
     });
 
     component.loginForm.patchValue({
+      tenant: 'Mi Empresa',
       email: 'forbidden@cuadreenv.com',
       password: 'password123',
     });
@@ -162,6 +192,7 @@ describe('LoginComponent', () => {
     });
 
     component.loginForm.patchValue({
+      tenant: 'Mi Empresa',
       email: 'notfound@cuadreenv.com',
       password: 'password123',
     });

@@ -126,7 +126,7 @@
                           </span>
                         }
                       </div>
-                    } @else if (permissionService.canEdit('users') && u.id !== authService.currentUser()?.id) {
+                    } @else if (permissionService.canEdit('users') && u.id !== authService.currentUser()?.id && !isDeletedUser(u)) {
                       <select class="form-select form-select-sm" style="max-width: 140px;" (change)="changeUserRole(u, $event)">
                         <option value="Employee" [selected]="u.role === 'Employee'">Empleado</option>
                         <option value="Vendedor" [selected]="u.role === 'Vendedor'">Vendedor</option>
@@ -144,13 +144,15 @@
                   <td class="text-center">
                     <span
                       class="badge px-2.5 py-1 rounded-pill"
-                      [ngClass]="u.active !== false ? 'status-badge-success' : 'status-badge-danger'">
-                      {{ u.active !== false ? 'Activo' : 'Inactivo' }}
+                      [ngClass]="getUserStatusBadgeClass(u)">
+                      {{ getUserStatusLabel(u) }}
                     </span>
                   </td>
                   <td class="text-center pe-3">
                     @if (u.id === authService.currentUser()?.id) {
                       <span class="badge bg-light text-muted border">Tu cuenta</span>
+                    } @else if (isDeletedUser(u)) {
+                      <span class="badge bg-light text-muted border">Eliminado</span>
                     } @else {
                       <div class="d-inline-flex align-items-center justify-content-center gap-1.5">
                         @if (permissionService.canEdit('users')) {

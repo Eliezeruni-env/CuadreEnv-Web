@@ -64,6 +64,33 @@
 
         <!-- Form -->
         <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="auth-form">
+          <!-- Tenant / Company Input -->
+          <div class="form-group mb-3">
+            <div class="input-field-wrapper" [class.is-invalid]="loginForm.get('tenant')?.touched && loginForm.get('tenant')?.invalid">
+              <span class="field-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path>
+                  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path>
+                  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path>
+                  <path d="M10 6h4"></path>
+                  <path d="M10 10h4"></path>
+                  <path d="M10 14h4"></path>
+                  <path d="M10 18h4"></path>
+                </svg>
+              </span>
+              <input
+                type="text"
+                formControlName="tenant"
+                class="form-control-custom"
+                placeholder="Empresa (Nombre, RNC o ID)"
+                autocomplete="organization"
+              />
+            </div>
+            @if (loginForm.get('tenant')?.touched && loginForm.get('tenant')?.invalid) {
+              <div class="validation-error">Por favor introduce el nombre, RNC o ID de tu empresa.</div>
+            }
+          </div>
+
           <!-- Email Input -->
           <div class="form-group mb-3">
             <div class="input-field-wrapper" [class.is-invalid]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">

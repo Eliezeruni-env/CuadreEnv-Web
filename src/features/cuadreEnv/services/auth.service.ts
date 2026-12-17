@@ -42,6 +42,7 @@ interface DecodedToken {
   sub?: string; // userId
   id?: string | number;
   userId?: string | number;
+  user_id?: string | number;
   'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'?: string;
   name?: string;
   fullName?: string;
@@ -362,8 +363,9 @@ export class AuthService {
       '';
     const rawId =
       decoded.sub ||
-      decoded.id ||
+      decoded.user_id ||
       decoded.userId ||
+      decoded.id ||
       decoded[
         'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'
       ] ||
@@ -428,14 +430,15 @@ export class AuthService {
       }
     }
 
-    // 2. Extraer y determinar claim companyId asegurando que nunca opere con null o 0
+    // 2. Extraer y determinar claim companyId asegurando que el claim del JWT prevalezca
+    //    sobre el almacenamiento local (el backend rechaza con 403 si X-Company-Id != claim).
     const rawCompanyId =
+      decoded.tenant_id ??
+      decoded.company_id ??
       decoded.companyId ??
       decoded.CompanyId ??
-      decoded.company_id ??
       decoded.tenantId ??
       decoded.TenantId ??
-      decoded.tenant_id ??
       rawTokensResponse?.companyId ??
       rawTokensResponse?.CompanyId ??
       rawTokensResponse?.data?.companyId ??
@@ -446,13 +449,18 @@ export class AuthService {
 
     let compId: number | null = null;
 
-    // Prioridad 1: Si hay una empresa explícitamente seleccionada y almacenada en la sesión activa
-    const storedCompId = this.getInitialCompanyId();
-    if (storedCompId && storedCompId > 0) {
-      compId = storedCompId;
-    } else if (rawCompanyId !== undefined && rawCompanyId !== null) {
+    // Prioridad 1: Claim explícito del JWT (fuente de verdad en TenantMiddleware/JwtTenantProvider)
+    if (rawCompanyId !== undefined && rawCompanyId !== null) {
       const parsed = parseInt(rawCompanyId.toString(), 10);
       compId = !isNaN(parsed) && parsed > 0 ? parsed : null;
+    }
+
+    // Prioridad 2: Fallback al almacenamiento local solo cuando el JWT no incluye claim de tenant
+    if (compId === null || compId <= 0) {
+      const storedCompId = this.getInitialCompanyId();
+      if (storedCompId && storedCompId > 0) {
+        compId = storedCompId;
+      }
     }
 
     // Si sigue sin definirse pero hay empresas vinculadas, asignar la empresa por defecto o la primera
@@ -1203,6 +1211,7 @@ export class AuthService {
       credentials.email,
       credentials.password,
       credentials.deviceId || undefined,
+      credentials.tenant || undefined,
     );
     const loginUser =
       (tokens as any)?.user ||
@@ -1525,11 +1534,25 @@ export class AuthService {
         return [];
       }
 
-      // Si tiene una o varias empresas, verificar que la empresa activa pertenezca a sus membresías
+      // Si tiene una o varias empresas, verificar que la empresa activa pertenezca a sus membresías.
+      // No sobrescribir el companyId si el JWT ya fija un tenant distinto (evita 403 por mismatch).
+      const activeToken = getAccessToken();
+      const decodedActive = activeToken ? this.decodeJwt(activeToken) : null;
+      const rawTokenCompany =
+        decodedActive?.tenant_id ??
+        decodedActive?.company_id ??
+        decodedActive?.companyId ??
+        decodedActive?.CompanyId;
+      const tokenCompanyId =
+        rawTokenCompany !== undefined && rawTokenCompany !== null
+          ? parseInt(String(rawTokenCompany), 10)
+          : NaN;
+      const hasPinnedTokenCompany = !isNaN(tokenCompanyId) && tokenCompanyId > 0;
+
       const currentId = this.companyId();
       const currentValid = currentId && mapped.some((c) => c.id === currentId);
 
-      if (!currentValid) {
+      if (!currentValid && !hasPinnedTokenCompany) {
         const defaultCompany = mapped.find((c) => c.isDefault) || mapped[0];
         if (defaultCompany?.id) {
           this.companyId.set(defaultCompany.id);

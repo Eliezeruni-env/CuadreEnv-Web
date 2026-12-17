@@ -295,6 +295,12 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
     typeof document !== 'undefined' && !!document.fullscreenElement,
   );
 
+  mobileLoginTenant =
+    (typeof window !== 'undefined' &&
+      (localStorage.getItem('cuadre_remember_tenant') ||
+        localStorage.getItem('cuadre_last_tenant') ||
+        '')) ||
+    '';
   mobileLoginEmail =
     (typeof window !== 'undefined' &&
       (localStorage.getItem('cuadre_remember_user') ||
@@ -1168,8 +1174,16 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
   }
 
   async loginMobile(): Promise<void> {
+    const tenant = (this.mobileLoginTenant || '').trim();
     const email = (this.mobileLoginEmail || '').trim();
     const password = (this.mobileLoginPassword || '').trim();
+
+    if (!tenant) {
+      this.mobileLoginError.set(
+        'Por favor ingresa el nombre, RNC o ID de tu empresa.',
+      );
+      return;
+    }
 
     if (!email) {
       this.mobileLoginError.set(
@@ -1189,6 +1203,7 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
     try {
       const deviceId = getStableDeviceId();
       await this.authService.login({
+        tenant,
         email,
         password,
         deviceId,
@@ -1198,11 +1213,15 @@ export class MobileOwnerPosComponent implements OnInit, OnDestroy {
         sessionStorage.setItem('cuadre_mobile_session_active', 'true');
         sessionStorage.setItem('cuadre_mobile_logged_email', email);
         if (this.mobileRememberUser) {
+          localStorage.setItem('cuadre_remember_tenant', tenant);
+          localStorage.setItem('cuadre_last_tenant', tenant);
           localStorage.setItem('cuadre_remember_user', email);
           localStorage.setItem('cuadre_remember_me_checked', 'true');
           localStorage.setItem('cuadre_last_mobile_email', email);
           localStorage.setItem('cuadre_last_email', email);
         } else {
+          localStorage.removeItem('cuadre_remember_tenant');
+          localStorage.removeItem('cuadre_last_tenant');
           localStorage.removeItem('cuadre_remember_user');
           localStorage.setItem('cuadre_remember_me_checked', 'false');
         }

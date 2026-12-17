@@ -64,6 +64,27 @@ describe('UserService Direct Pagination Contract & SaaS Management', () => {
     expect(result.items[0].allowedModules).toEqual(['sales', 'cashregister']);
   });
 
+  it('should forward status query param and normalize active/inactive/deleted statuses', async () => {
+    mockApiClient.get.mockResolvedValue({
+      items: [
+        { id: 1, firstName: 'A', lastName: 'User', email: 'a@test.com', active: true, status: 'active' },
+        { id: 2, firstName: 'B', lastName: 'User', email: 'b@test.com', active: false, status: 'inactive' },
+        { id: 3, firstName: 'C', lastName: 'User', email: 'c@test.com', active: false, status: 'deleted' },
+      ],
+      total: 3,
+      page: 1,
+      pageSize: 10,
+      totalPages: 1,
+    });
+
+    const result = await service.getUsers({ page: 1, pageSize: 10, status: 'deleted' });
+
+    expect(mockApiClient.get).toHaveBeenCalledWith('/users', {
+      params: { page: 1, pageSize: 10, status: 'deleted' },
+    });
+    expect(result.items.map((u) => u.status)).toEqual(['active', 'inactive', 'deleted']);
+  });
+
   it('should call PATCH /users/{id}/status for activation/deactivation', async () => {
     mockApiClient.patch.mockResolvedValue({});
 

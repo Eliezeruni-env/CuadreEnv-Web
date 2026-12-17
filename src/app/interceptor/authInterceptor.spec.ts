@@ -57,6 +57,19 @@ describe('AuthInterceptor', () => {
     expect(interceptedReq.headers.has('X-Company-Id')).toBe(false);
   });
 
+  it('should not inject X-Company-Id on switch-company requests to avoid JWT mismatch', () => {
+    setAccessToken('my-test-jwt-token');
+    setCompanyId('42');
+
+    const req = new HttpRequest('POST', '/v1/auth/switch-company', { companyId: 99 });
+    interceptor.intercept(req, mockHandler);
+
+    expect(mockHandler.handle).toHaveBeenCalled();
+    const interceptedReq: HttpRequest<any> = mockHandler.handle.mock.calls[0][0];
+    expect(interceptedReq.headers.get('Authorization')).toBe('Bearer my-test-jwt-token');
+    expect(interceptedReq.headers.has('X-Company-Id')).toBe(false);
+  });
+
   it('should propagate errors from downstream handlers without suppressing them', async () => {
     const error401 = new HttpErrorResponse({
       status: 401,

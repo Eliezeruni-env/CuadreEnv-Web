@@ -7,7 +7,7 @@ import { CompanyService } from '../../../companies/services/company.service';
 import { NotificationService } from '../../../cuadreEnv/services/notification.service';
 import { ConfirmDialogService } from '../../../cuadreEnv/services/confirm-dialog.service';
 import { TranslationService } from '../../../cuadreEnv/services/translation.service';
-import type { UserDto } from '../../../cuadreEnv/types/api';
+import type { UserDto, UserStatus } from '../../../cuadreEnv/types/api';
 import { IconDirective } from '@coreui/icons-angular';
 import { InviteModalComponent } from './invite-modal.component';
 import { EmployeeModalComponent } from './employee-modal.component';
@@ -98,6 +98,10 @@ export class UsersComponent implements OnInit {
           label: this.translationService.t('customers.filterInactive'),
           value: 'inactive',
         },
+        {
+          label: this.translationService.t('users.filterDeleted'),
+          value: 'deleted',
+        },
       ],
     },
   ]);
@@ -136,16 +140,14 @@ export class UsersComponent implements OnInit {
       const activeFilters = this.filters();
       const q = String(activeFilters['search'] || '').trim();
       const role = String(activeFilters['role'] || '').trim();
-      const status = String(activeFilters['status'] || '').trim();
-      const active =
-        status === 'active' ? true : status === 'inactive' ? false : undefined;
+      const status = String(activeFilters['status'] || '').trim().toLowerCase();
 
       const res = await this.userService.getUsers({
         page: this.currentPage(),
         pageSize: this.pageSize,
         q: q || undefined,
         role: role || undefined,
-        active: active,
+        status: status || undefined,
       });
 
       this.users.set(res.items || []);
@@ -161,6 +163,33 @@ export class UsersComponent implements OnInit {
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  getUserStatus(user: UserDto): UserStatus {
+    const raw = String(user.status || '').trim().toLowerCase();
+    if (raw === 'active' || raw === 'inactive' || raw === 'deleted') {
+      return raw;
+    }
+    if (user.isDeleted) return 'deleted';
+    return user.active === false ? 'inactive' : 'active';
+  }
+
+  isDeletedUser(user: UserDto): boolean {
+    return this.getUserStatus(user) === 'deleted';
+  }
+
+  getUserStatusLabel(user: UserDto): string {
+    const status = this.getUserStatus(user);
+    if (status === 'deleted') return this.translationService.t('users.filterDeleted');
+    if (status === 'inactive') return this.translationService.t('customers.filterInactive');
+    return this.translationService.t('customers.filterActive');
+  }
+
+  getUserStatusBadgeClass(user: UserDto): string {
+    const status = this.getUserStatus(user);
+    if (status === 'deleted') return 'status-badge-neutral';
+    if (status === 'inactive') return 'status-badge-danger';
+    return 'status-badge-success';
   }
 
   onFiltersChange(values: FilterValues) {

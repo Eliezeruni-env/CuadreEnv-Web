@@ -77,6 +77,10 @@ export class LoginComponent implements OnInit {
   showNoModulesDialog = signal<boolean>(false);
 
   constructor() {
+    const queryTenant = this.route.snapshot.queryParamMap.get('tenant')?.trim() || '';
+    const rememberedTenant = typeof window !== 'undefined'
+      ? (queryTenant || localStorage.getItem('cuadre_remember_tenant') || localStorage.getItem('cuadre_last_tenant') || '')
+      : queryTenant;
     const rememberedUser = typeof window !== 'undefined'
       ? (localStorage.getItem('cuadre_remember_user') || localStorage.getItem('cuadre_last_email') || '')
       : '';
@@ -85,6 +89,7 @@ export class LoginComponent implements OnInit {
       : false;
 
     this.loginForm = this.fb.group({
+      tenant: [rememberedTenant, [Validators.required]],
       email: [rememberedUser, [Validators.required]],
       password: ['', [Validators.required]],
       rememberMe: [wasRemembered],
@@ -119,6 +124,7 @@ export class LoginComponent implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
+    const tenant = this.loginForm.value.tenant?.trim() || '';
     const email = this.loginForm.value.email?.trim() || '';
     const password = this.loginForm.value.password || '';
     const rememberMe = !!this.loginForm.value.rememberMe;
@@ -126,19 +132,24 @@ export class LoginComponent implements OnInit {
 
     try {
       await this.authService.login({
+        tenant,
         email,
         password,
         deviceId,
         rememberMe,
       });
 
-      // Persistencia de recordar usuario
+      // Persistencia de recordar usuario y empresa
       if (typeof window !== 'undefined' && window.localStorage) {
         if (rememberMe) {
+          localStorage.setItem('cuadre_remember_tenant', tenant);
+          localStorage.setItem('cuadre_last_tenant', tenant);
           localStorage.setItem('cuadre_remember_user', email);
           localStorage.setItem('cuadre_remember_me_checked', 'true');
           localStorage.setItem('cuadre_last_email', email);
         } else {
+          localStorage.removeItem('cuadre_remember_tenant');
+          localStorage.removeItem('cuadre_last_tenant');
           localStorage.removeItem('cuadre_remember_user');
           localStorage.removeItem('cuadre_remember_me_checked');
           localStorage.removeItem('cuadre_last_email');
@@ -189,6 +200,7 @@ export class LoginComponent implements OnInit {
 
       if (
         errorCode === 'USER_INACTIVE' ||
+        errorCode === 'ACCOUNT_SUSPENDED' ||
         serverMsg.toLowerCase().includes('desactivad') ||
         serverMsg.toLowerCase().includes('inactiv')
       ) {
@@ -204,7 +216,7 @@ export class LoginComponent implements OnInit {
       }
 
       if (status === 400 || status === 401) {
-        this.errorMessage.set('Correo o contraseña incorrectos.');
+        this.errorMessage.set('Empresa, correo o contraseña incorrectos.');
         return;
       }
 

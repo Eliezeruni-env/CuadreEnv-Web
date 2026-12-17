@@ -53,6 +53,21 @@ export function mapApiErrorToUserMessage(rawError: any): MappedApiError {
   }
 
   // 2. Critical Database / Infrastructure Errors (TABLE_MISSING, DB_ERROR, statusCode >= 500)
+  if (errorCode === 'TENANT_RESOLUTION_UNAVAILABLE') {
+    return {
+      type: 'warning',
+      title: 'Servicio Temporalmente No Disponible',
+      message: rawMessage || 'No fue posible validar el contexto de empresa en este momento.',
+      errorCode,
+      statusCode: statusCode || 503,
+      requestId,
+      timestamp,
+      path,
+      isCritical: true,
+      fieldErrors,
+    };
+  }
+
   if (errorCode === 'TABLE_MISSING' || errorCode === 'DB_ERROR' || statusCode >= 500) {
     let friendlyMessage = 'Estamos trabajando en una avería del servidor. El equipo de desarrollo se encargará de resolverlo a la brevedad.';
     if (errorCode === 'TABLE_MISSING') {
@@ -173,12 +188,26 @@ export function mapApiErrorToUserMessage(rawError: any): MappedApiError {
   }
 
   // 6. Security / Auth Errors
-  if (errorCode === 'USER_INACTIVE' || rawMessage.toLowerCase().includes('desactivad')) {
+  if (errorCode === 'USER_INACTIVE' || errorCode === 'ACCOUNT_SUSPENDED' || rawMessage.toLowerCase().includes('desactivad')) {
     return {
       type: 'danger',
-      title: 'Usuario Desactivado',
+      title: errorCode === 'ACCOUNT_SUSPENDED' ? 'Cuenta Suspendida' : 'Usuario Desactivado',
       message: rawMessage || 'Este usuario está desactivado. Comuníquese con el administrador para reactivar su cuenta.',
-      errorCode: 'USER_INACTIVE',
+      errorCode: errorCode === 'ACCOUNT_SUSPENDED' ? 'ACCOUNT_SUSPENDED' : 'USER_INACTIVE',
+      statusCode: statusCode || 403,
+      requestId,
+      timestamp,
+      path,
+      isCritical: false,
+    };
+  }
+
+  if (errorCode === 'COMPANY_ACCESS_DENIED') {
+    return {
+      type: 'danger',
+      title: 'Acceso Denegado',
+      message: rawMessage || 'No tienes acceso activo a la empresa solicitada.',
+      errorCode,
       statusCode: statusCode || 403,
       requestId,
       timestamp,

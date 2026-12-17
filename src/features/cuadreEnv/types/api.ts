@@ -87,6 +87,7 @@ export interface RegisterRequestDto {
 export interface LoginRequestDto {
   email: string;
   password: string;
+  tenant?: string | null;
   deviceId?: string | null;
   rememberMe?: boolean;
 }
@@ -191,6 +192,8 @@ export interface UserPagedResponse {
   totalPages: number;
 }
 
+export type UserStatus = 'active' | 'inactive' | 'deleted';
+
 export interface UserDto {
   id?: number;
   firstName: string;
@@ -214,6 +217,8 @@ export interface UserDto {
   roles?: string[]; // Multiple roles assigned to employee
   roleIds?: number[];
   active?: boolean;
+  status?: UserStatus;
+  isDeleted?: boolean;
   isSuperUser?: boolean;
   allowedModules?: string[];
   temporaryPassword?: string | null;
