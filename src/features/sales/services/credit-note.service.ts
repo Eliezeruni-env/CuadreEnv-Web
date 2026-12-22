@@ -117,9 +117,8 @@ export class CreditNoteService {
   private getLocalBillings(): Billing[] {
     try {
       const cid = getCompanyId();
-      const raw =
-        localStorage.getItem(cid ? `${BILLING_STORAGE_KEY}_${cid}` : BILLING_STORAGE_KEY) ||
-        localStorage.getItem(BILLING_STORAGE_KEY);
+      if (!cid || Number(cid) <= 0) return [];
+      const raw = localStorage.getItem(`${BILLING_STORAGE_KEY}_${cid}`);
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];

@@ -84,9 +84,7 @@ function getClosedRegisterIds(): number[] {
   if (typeof window === 'undefined' || !window.localStorage) return [];
   try {
     const key = getClosedRegistersKey();
-    const raw =
-      window.localStorage.getItem(key) ||
-      window.localStorage.getItem(CLOSED_REGISTERS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(key);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -211,13 +209,7 @@ export class CashRegisterService {
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
         const tenantKey = getActiveSessionKey();
-        const raw =
-          window.localStorage.getItem(tenantKey) ||
-          window.localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY) ||
-          window.localStorage.getItem(
-            'cuadreenv_active_cash_register_session',
-          ) ||
-          window.localStorage.getItem('cuadre_active_cash_register_session');
+        const raw = window.localStorage.getItem(tenantKey);
         if (raw) return JSON.parse(raw);
       } catch {
         // ignore JSON parse error

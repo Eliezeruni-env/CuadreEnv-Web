@@ -38,25 +38,23 @@ export class BillingService {
 
     try {
       if (typeof localStorage !== 'undefined') {
+        const compId = getCompanyId();
+        if (!compId || Number(compId) <= 0) {
+          return [];
+        }
+        // Aislamiento estricto por tenant: leer únicamente la clave del tenant activo
         const kScoped = getBillingStorageKey();
         const rawScoped = localStorage.getItem(kScoped);
         if (rawScoped) {
-          try { checkAndAdd(JSON.parse(rawScoped)); } catch {}
-        }
-
-        const rawBase = localStorage.getItem(BILLING_STORAGE_KEY_BASE);
-        if (rawBase) {
-          try { checkAndAdd(JSON.parse(rawBase)); } catch {}
-        }
-
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(BILLING_STORAGE_KEY_BASE)) {
-            try {
-              const val = localStorage.getItem(k);
-              if (val) checkAndAdd(JSON.parse(val));
-            } catch {}
-          }
+          try {
+            const parsed = JSON.parse(rawScoped);
+            if (Array.isArray(parsed)) {
+              const filtered = parsed.filter(
+                (item: any) => !item?.companyId || Number(item.companyId) === Number(compId)
+              );
+              checkAndAdd(filtered);
+            }
+          } catch {}
         }
       }
     } catch {}

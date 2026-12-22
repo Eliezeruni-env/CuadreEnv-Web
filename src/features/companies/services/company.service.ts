@@ -112,9 +112,7 @@ export class CompanyService {
     try {
       if (typeof window !== 'undefined') {
         const specificKey = this.getStorageKey();
-        const stored =
-          localStorage.getItem(specificKey) ||
-          localStorage.getItem(SETTINGS_STORAGE_KEY);
+        const stored = localStorage.getItem(specificKey);
         if (stored) {
           const parsed = JSON.parse(stored);
           if (!parsed.bankAccounts || parsed.bankAccounts.length === 0) {
