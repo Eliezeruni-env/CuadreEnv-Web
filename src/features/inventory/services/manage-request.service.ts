@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { ApiClientService, extractArray } from '../../cuadreEnv/services/apiClient';
+import { ApiClientService, extractArray, getCompanyId } from '../../cuadreEnv/services/apiClient';
 import { StockService } from './stock.service';
 import type { ApiResponse } from '../../cuadreEnv/types/api';
 import {
@@ -18,9 +18,16 @@ export class ManageRequestService {
   private api = inject(ApiClientService);
   private stockService = inject(StockService);
 
+  private getScopedStorageKey(): string | null {
+    const compId = getCompanyId();
+    return compId && Number(compId) > 0 ? `${MANAGE_REQUESTS_STORAGE_KEY}_${compId}` : null;
+  }
+
   private getLocalRequests(): ManageRequest[] {
     try {
-      const raw = localStorage.getItem(MANAGE_REQUESTS_STORAGE_KEY);
+      const key = this.getScopedStorageKey();
+      if (!key) return [];
+      const raw = localStorage.getItem(key);
       if (!raw) {
         return [];
       }
@@ -32,7 +39,9 @@ export class ManageRequestService {
 
   private saveLocalRequests(list: ManageRequest[]): void {
     try {
-      localStorage.setItem(MANAGE_REQUESTS_STORAGE_KEY, JSON.stringify(list));
+      const key = this.getScopedStorageKey();
+      if (!key) return;
+      localStorage.setItem(key, JSON.stringify(list));
     } catch (e) {
       console.error('Error saving local manage requests:', e);
     }

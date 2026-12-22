@@ -1621,21 +1621,8 @@ export class AuthService {
         throw new Error('Respuesta de cambio de empresa inválida.');
       }
 
-      // 2. Éxito confirmado: purgar cachés y estado de la empresa anterior
-      if (typeof window !== 'undefined') {
-        window.localStorage?.removeItem('app_active_cash_register_session');
-        window.localStorage?.removeItem('cuadreenv_active_cash_register_session');
-        window.localStorage?.removeItem('cuadre_active_cash_register_session');
-        window.localStorage?.removeItem('cuadre_company_settings');
-        window.localStorage?.removeItem('cuadreenv_warehouses_db');
-        window.localStorage?.removeItem('cuadreenv_stock_db');
-        window.localStorage?.removeItem('cuadreenv_warehouse_entries_db');
-        window.localStorage?.removeItem('cuadreEnv_inventory_movements');
-        window.sessionStorage?.removeItem('cuadre_company_settings');
-        window.sessionStorage?.removeItem('active_company_id');
-        window.sessionStorage?.removeItem('allowedModules');
-        window.sessionStorage?.removeItem('hasAllModules');
-      }
+      // 2. Éxito confirmado: purgar por completo cachés y almacenamiento de la empresa anterior
+      purgeTenantStorage();
 
       // 3. Aplicar tokens renovados y actualizar CompanyId
       const rawAccess = switchedTokens.accessToken || switchedTokens.AccessToken || switchedTokens.token;

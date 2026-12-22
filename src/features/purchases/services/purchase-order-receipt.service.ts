@@ -34,40 +34,14 @@ export class PurchaseOrderReceiptService {
 
   getLocalOrders(): PurchaseOrder[] {
     try {
-      const ordersMap = new Map<number | string, PurchaseOrder>();
       const compId = getCompanyId();
-      const keys = [
-        PURCHASE_ORDERS_STORAGE_KEY,
-        compId ? `${PURCHASE_ORDERS_STORAGE_KEY}_${compId}` : null,
-      ].filter(Boolean) as string[];
-
-      if (typeof window !== 'undefined' && window.localStorage) {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(PURCHASE_ORDERS_STORAGE_KEY) && !keys.includes(k)) {
-            keys.push(k);
-          }
-        }
+      if (!compId || Number(compId) <= 0 || typeof window === 'undefined' || !window.localStorage) {
+        return [];
       }
-
-      for (const key of keys) {
-        const raw = localStorage.getItem(key);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              parsed.forEach((o: any) => {
-                const k = o.id || o.orderNumber;
-                if (k && !ordersMap.has(k)) {
-                  ordersMap.set(k, o);
-                }
-              });
-            }
-          } catch {}
-        }
-      }
-
-      return Array.from(ordersMap.values());
+      const raw = localStorage.getItem(`${PURCHASE_ORDERS_STORAGE_KEY}_${compId}`);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -76,11 +50,8 @@ export class PurchaseOrderReceiptService {
   saveLocalOrders(list: PurchaseOrder[]): void {
     try {
       const compId = getCompanyId();
-      const raw = JSON.stringify(list);
-      localStorage.setItem(PURCHASE_ORDERS_STORAGE_KEY, raw);
-      if (compId) {
-        localStorage.setItem(`${PURCHASE_ORDERS_STORAGE_KEY}_${compId}`, raw);
-      }
+      if (!compId || Number(compId) <= 0) return;
+      localStorage.setItem(`${PURCHASE_ORDERS_STORAGE_KEY}_${compId}`, JSON.stringify(list));
     } catch (e) {
       console.error('Error saving local orders:', e);
     }
@@ -101,40 +72,14 @@ export class PurchaseOrderReceiptService {
 
   getLocalReceipts(): PurchaseOrderReceipt[] {
     try {
-      const receiptsMap = new Map<number | string, PurchaseOrderReceipt>();
       const compId = getCompanyId();
-      const keys = [
-        RECEIPTS_STORAGE_KEY,
-        compId ? `${RECEIPTS_STORAGE_KEY}_${compId}` : null,
-      ].filter(Boolean) as string[];
-
-      if (typeof window !== 'undefined' && window.localStorage) {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(RECEIPTS_STORAGE_KEY) && !keys.includes(k)) {
-            keys.push(k);
-          }
-        }
+      if (!compId || Number(compId) <= 0 || typeof window === 'undefined' || !window.localStorage) {
+        return [];
       }
-
-      for (const key of keys) {
-        const raw = localStorage.getItem(key);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              parsed.forEach((r: any) => {
-                const k = r.id || r.receiptNumber;
-                if (k && !receiptsMap.has(k)) {
-                  receiptsMap.set(k, r);
-                }
-              });
-            }
-          } catch {}
-        }
-      }
-
-      return Array.from(receiptsMap.values());
+      const raw = localStorage.getItem(`${RECEIPTS_STORAGE_KEY}_${compId}`);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -143,11 +88,8 @@ export class PurchaseOrderReceiptService {
   saveLocalReceipts(list: PurchaseOrderReceipt[]): void {
     try {
       const compId = getCompanyId();
-      const raw = JSON.stringify(list);
-      localStorage.setItem(RECEIPTS_STORAGE_KEY, raw);
-      if (compId) {
-        localStorage.setItem(`${RECEIPTS_STORAGE_KEY}_${compId}`, raw);
-      }
+      if (!compId || Number(compId) <= 0) return;
+      localStorage.setItem(`${RECEIPTS_STORAGE_KEY}_${compId}`, JSON.stringify(list));
     } catch (e) {
       console.error('Error saving local receipts:', e);
     }

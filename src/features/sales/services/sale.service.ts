@@ -51,83 +51,23 @@ export class SaleService {
 
     try {
       if (typeof localStorage !== 'undefined') {
-        // 1. Scoped company key
+        const compId = getCompanyId();
+        if (!compId || Number(compId) <= 0) {
+          return [];
+        }
+        // Aislamiento estricto por tenant: leer únicamente la clave de la empresa activa
         const currentKey = getSalesStorageKey();
         const rawCurrent = localStorage.getItem(currentKey);
         if (rawCurrent) {
-          try { checkAndAdd(JSON.parse(rawCurrent)); } catch {}
-        }
-
-        // 2. Global unscoped cache keys
-        const rawBase = localStorage.getItem(SALES_STORAGE_KEY_BASE);
-        if (rawBase) {
-          try { checkAndAdd(JSON.parse(rawBase)); } catch {}
-        }
-
-        const rawOld = localStorage.getItem('cuadreenv_local_sales');
-        if (rawOld) {
-          try { checkAndAdd(JSON.parse(rawOld)); } catch {}
-        }
-
-        const rawDefault = localStorage.getItem(`${SALES_STORAGE_KEY_BASE}_default`);
-        if (rawDefault) {
-          try { checkAndAdd(JSON.parse(rawDefault)); } catch {}
-        }
-
-        const rawOne = localStorage.getItem(`${SALES_STORAGE_KEY_BASE}_1`);
-        if (rawOne) {
-          try { checkAndAdd(JSON.parse(rawOne)); } catch {}
-        }
-
-        // 3. Scan all keys in localStorage for local sales or billing invoices
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (!k) continue;
-
-          if (k.startsWith('cuadreenv_local_sales') || k.startsWith('cuadreenv_sales')) {
-            try {
-              const val = localStorage.getItem(k);
-              if (val) checkAndAdd(JSON.parse(val));
-            } catch {}
-          } else if (k.startsWith('cuadreenv_billing_invoices_db')) {
-            try {
-              const val = localStorage.getItem(k);
-              if (val) {
-                const billings = JSON.parse(val);
-                if (Array.isArray(billings)) {
-                  for (const b of billings) {
-                    const bKey = `${b.id ?? ''}_${b.billingNumber ?? b.invoiceNumber ?? ''}`;
-                    if (!seen.has(bKey)) {
-                      seen.add(bKey);
-                      list.push({
-                        id: b.id || Date.now(),
-                        total: Number(b.amountTotal || b.total || 0),
-                        paidAmount: Number(b.amountTotal || b.total || 0),
-                        creationDate: b.creationDate || new Date().toISOString(),
-                        customerId: b.clientId || b.customerId,
-                        customerName: b.clientName || b.customerName || 'Consumidor Final',
-                        invoiceNumber: b.billingNumber || b.ncf || `FAC-${b.id}`,
-                        isCancelled: b.statusId === 3 || b.hasAFullCreditNote === true,
-                        isDelivery: Boolean(b.isDelivery),
-                        deliveryAddress: b.deliveryAddress || null,
-                        deliveryFee: Number(b.deliveryFee || 0),
-                        details: (b.productDetails || b.details || []).map((d: any) => ({
-                          productId: d.productId || d.id || 1,
-                          productName: d.productName || d.description || 'Producto',
-                          productCode: d.barCode || d.barcode || `PROD-${d.productId || 1}`,
-                          quantity: Number(d.quantity || 1),
-                          unitPrice: Number(d.price || d.unitPrice || 0),
-                          total: Number(d.totalAmount || (Number(d.quantity || 1) * Number(d.price || 0))),
-                        })),
-                        paymentMethod: b.billingTypeName || 'Efectivo',
-                        originChannel: 'Facturación Directa',
-                      } as any);
-                    }
-                  }
-                }
-              }
-            } catch {}
-          }
+          try {
+            const parsed = JSON.parse(rawCurrent);
+            if (Array.isArray(parsed)) {
+              const filtered = parsed.filter(
+                (item: any) => !item?.companyId || Number(item.companyId) === Number(compId)
+              );
+              checkAndAdd(filtered);
+            }
+          } catch {}
         }
       }
     } catch {}
@@ -138,28 +78,22 @@ export class SaleService {
   saveLocalSale(sale: SaleResponseDto): void {
     try {
       if (typeof localStorage === 'undefined') return;
+      const compId = getCompanyId();
+      if (!compId || Number(compId) <= 0) return;
 
-      const keysToSave = [
-        getSalesStorageKey(),
-        SALES_STORAGE_KEY_BASE,
-        'cuadreenv_local_sales',
-      ];
-
-      for (const k of keysToSave) {
-        try {
-          const raw = localStorage.getItem(k);
-          const list: SaleResponseDto[] = raw ? JSON.parse(raw) : [];
-          const existingIdx = list.findIndex(
-            (s) => s.id === sale.id || (sale.invoiceNumber && s.invoiceNumber === sale.invoiceNumber)
-          );
-          if (existingIdx >= 0) {
-            list[existingIdx] = { ...list[existingIdx], ...sale };
-          } else {
-            list.unshift(sale);
-          }
-          localStorage.setItem(k, JSON.stringify(list));
-        } catch {}
+      const k = getSalesStorageKey();
+      const raw = localStorage.getItem(k);
+      const list: SaleResponseDto[] = raw ? JSON.parse(raw) : [];
+      const scopedSale = { ...sale, companyId: Number(compId) } as SaleResponseDto;
+      const existingIdx = list.findIndex(
+        (s) => s.id === scopedSale.id || (scopedSale.invoiceNumber && s.invoiceNumber === scopedSale.invoiceNumber)
+      );
+      if (existingIdx >= 0) {
+        list[existingIdx] = { ...list[existingIdx], ...scopedSale };
+      } else {
+        list.unshift(scopedSale);
       }
+      localStorage.setItem(k, JSON.stringify(list));
     } catch (e) {
       console.error('Error saving local sale cache:', e);
     }

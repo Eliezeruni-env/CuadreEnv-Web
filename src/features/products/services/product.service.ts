@@ -91,10 +91,22 @@ export class ProductService {
     return false;
   }
 
+  private getPhotoStorageKey(): string | null {
+    const compId = getCompanyId();
+    return compId && Number(compId) > 0 ? `${this.PHOTO_STORAGE_KEY}_${compId}` : null;
+  }
+
+  private getMetricsStorageKey(): string | null {
+    const compId = getCompanyId();
+    return compId && Number(compId) > 0 ? `${this.METRICS_STORAGE_KEY}_${compId}` : null;
+  }
+
   getProductPhoto(idOrBarcode: number | string): string | null {
     if (typeof window === 'undefined') return null;
     try {
-      const raw = localStorage.getItem(this.PHOTO_STORAGE_KEY);
+      const key = this.getPhotoStorageKey();
+      if (!key) return null;
+      const raw = localStorage.getItem(key);
       if (!raw) return null;
       const map = JSON.parse(raw);
       return map[String(idOrBarcode)] || null;
@@ -106,10 +118,12 @@ export class ProductService {
   saveProductPhoto(idOrBarcode: number | string, photoDataUrl: string): void {
     if (typeof window === 'undefined') return;
     try {
-      const raw = localStorage.getItem(this.PHOTO_STORAGE_KEY);
+      const key = this.getPhotoStorageKey();
+      if (!key) return;
+      const raw = localStorage.getItem(key);
       const map = raw ? JSON.parse(raw) : {};
       map[String(idOrBarcode)] = photoDataUrl;
-      localStorage.setItem(this.PHOTO_STORAGE_KEY, JSON.stringify(map));
+      localStorage.setItem(key, JSON.stringify(map));
     } catch (e) {
       console.warn('Could not store product photo locally:', e);
     }
@@ -122,7 +136,9 @@ export class ProductService {
   ): void {
     if (typeof window === 'undefined') return;
     try {
-      const raw = localStorage.getItem(this.METRICS_STORAGE_KEY);
+      const key = this.getMetricsStorageKey();
+      if (!key) return;
+      const raw = localStorage.getItem(key);
       const map = raw ? JSON.parse(raw) : {};
       const current = map[productId] || {};
       const price = current.price || unitCost * 1.35;
@@ -138,7 +154,7 @@ export class ProductService {
         supplierId: supplierId || current.supplierId,
         lastPurchaseDate: new Date().toISOString(),
       };
-      localStorage.setItem(this.METRICS_STORAGE_KEY, JSON.stringify(map));
+      localStorage.setItem(key, JSON.stringify(map));
     } catch (e) {
       console.warn('Could not save product cost metrics:', e);
     }
@@ -153,7 +169,9 @@ export class ProductService {
   } | null {
     if (typeof window === 'undefined') return null;
     try {
-      const raw = localStorage.getItem(this.METRICS_STORAGE_KEY);
+      const key = this.getMetricsStorageKey();
+      if (!key) return null;
+      const raw = localStorage.getItem(key);
       if (!raw) return null;
       const map = JSON.parse(raw);
       return map[productId] || null;
@@ -642,9 +660,13 @@ export class ProductService {
   public getLocalProducts(): ProductDto[] {
     if (typeof window === 'undefined') return [];
     try {
-      const compId = getCompanyId() || 'default';
+      const compId = getCompanyId();
+      if (!compId || Number(compId) <= 0) return [];
       const raw = localStorage.getItem(`${this.LOCAL_PRODUCTS_KEY}_${compId}`);
-      return raw ? JSON.parse(raw) : [];
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list)
+        ? list.filter((p: any) => !p?.companyId || Number(p.companyId) === Number(compId))
+        : [];
     } catch {
       return [];
     }
@@ -653,16 +675,18 @@ export class ProductService {
   public saveLocalProduct(product: ProductDto): void {
     if (typeof window === 'undefined') return;
     try {
-      const compId = getCompanyId() || 'default';
+      const compId = getCompanyId();
+      if (!compId || Number(compId) <= 0) return;
       const key = `${this.LOCAL_PRODUCTS_KEY}_${compId}`;
       const list = this.getLocalProducts();
+      const scopedProduct = { ...product, companyId: Number(compId) };
       const idx = list.findIndex(
-        (p) => p.id === product.id || (product.barcode && p.barcode === product.barcode)
+        (p) => p.id === scopedProduct.id || (scopedProduct.barcode && p.barcode === scopedProduct.barcode)
       );
       if (idx !== -1) {
-        list[idx] = { ...list[idx], ...product };
+        list[idx] = { ...list[idx], ...scopedProduct };
       } else {
-        list.unshift(product);
+        list.unshift(scopedProduct);
       }
       localStorage.setItem(key, JSON.stringify(list));
     } catch {}

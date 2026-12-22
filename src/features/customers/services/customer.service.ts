@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import {
   ApiClientService,
   extractArray,
+  getCompanyId,
 } from '../../cuadreEnv/services/apiClient';
 import type { CustomerDto, ApiResponse } from '../../cuadreEnv/types/api';
 
@@ -35,9 +36,16 @@ export class CustomerService {
   >();
   private readonly CACHE_TTL = 10000;
 
+  private getLocalCustomersKey(): string | null {
+    const compId = getCompanyId();
+    return compId && Number(compId) > 0 ? `cuadre_local_customers_${compId}` : null;
+  }
+
   private getLocalCustomers(): CustomerDto[] {
     try {
-      const raw = localStorage.getItem('cuadre_local_customers');
+      const key = this.getLocalCustomersKey();
+      if (!key) return [];
+      const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -46,7 +54,9 @@ export class CustomerService {
 
   private saveLocalCustomers(list: CustomerDto[]): void {
     try {
-      localStorage.setItem('cuadre_local_customers', JSON.stringify(list));
+      const key = this.getLocalCustomersKey();
+      if (!key) return;
+      localStorage.setItem(key, JSON.stringify(list));
     } catch {}
   }
 
