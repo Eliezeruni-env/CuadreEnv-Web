@@ -276,6 +276,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.loadDashboardData();
   }
 
+  // Desactivado temporalmente para demo/producción; cambiar a true para reactivar
+  readonly showPilotOnboardingSection = false;
+
   isPilotAdmin(): boolean {
     return (
       this.authService.isSuperUser() ||

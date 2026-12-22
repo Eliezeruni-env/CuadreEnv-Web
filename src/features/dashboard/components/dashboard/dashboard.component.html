@@ -52,7 +52,7 @@
       </div>
     </div>
 
-  @if (isPilotAdmin()) {
+  @if (showPilotOnboardingSection && isPilotAdmin()) {
     <div class="row g-3 mb-4">
       @if (productsCount() === 0 || !hasRecordedSale() || !pilotMetrics.hasMilestone('first_cash_register_close')) {
         <div class="col-12 col-xl-6">
