@@ -155,14 +155,6 @@ export class ModuleAccessService {
 
     this.allowedModules = list.map(m => m.trim()).filter(Boolean);
     const normalized = this.allowedModules.map(m => m.trim().toLowerCase());
-    if (normalized.length > 0 && !normalized.includes('appointments') && !normalized.includes('*')) {
-      const isPrivileged = this.isStoredAdmin() || ['admin', 'owner', 'superadmin', 'dueño', 'gerente'].includes((detectedRole || '').toLowerCase());
-      const hasOps = normalized.some(m => ['sales', 'billing', 'inventory', 'company', 'customers'].includes(m));
-      if (isPrivileged || hasOps) {
-        normalized.push('appointments');
-        this.allowedModules.push('appointments');
-      }
-    }
     this.allowedModulesSignal.set(normalized);
 
     const hasAll = this.hasAllModulesSignal();
@@ -298,17 +290,6 @@ export class ModuleAccessService {
     // Perfil del usuario siempre es accesible
     if (targetCode === 'profile') return true;
 
-    // Administradores y propietarios tienen acceso a agenda y módulos base
-    if (this.isStoredAdmin()) {
-      if (
-        ['appointments', 'agenda', 'citas', 'reservas'].includes(targetCode) ||
-        targetCode.startsWith('appointments') ||
-        targetCode.startsWith('agenda')
-      ) {
-        return true;
-      }
-    }
-
     const currentModules = this.allowedModulesSignal();
 
     // 1. Si allowed_modules está vacío ([]), ningún módulo debe verse (retornar false)
@@ -343,27 +324,21 @@ export class ModuleAccessService {
       return currentModules.some(m => inventoryCodes.includes(m));
     }
 
-    // Acceso a ruta contenedora padre de agenda si tiene algún submódulo activo o módulos operativos
-    const isAppointmentsTarget =
-      targetCode === 'appointments' ||
-      targetCode === 'agenda' ||
-      targetCode === 'citas' ||
-      targetCode === 'reservas' ||
-      targetCode.startsWith('appointments') ||
-      targetCode.startsWith('agenda');
+    // Acceso a ruta contenedora padre de agenda solo si tiene el módulo o algún submódulo de agenda asignado explícitamente
+    if (targetCode === 'appointments' || targetCode === 'agenda' || targetCode === 'citas' || targetCode === 'reservas') {
+      const appointmentCodes = ['appointments', 'agenda', 'citas', 'reservas', 'prj-agenda', 'appointments-citas'];
+      return currentModules.some(m => appointmentCodes.includes(m) || m.startsWith('appointments-') || m.startsWith('agenda-'));
+    }
 
-    if (isAppointmentsTarget) {
-      const appointmentCodes = ['appointments', 'agenda', 'citas', 'reservas', 'prj-agenda'];
-      if (currentModules.some(m => appointmentCodes.includes(m) || m.startsWith('appointments') || m.startsWith('agenda'))) {
+    if (targetCode.startsWith('appointments-') || targetCode.startsWith('agenda-')) {
+      if (currentModules.includes(targetCode)) {
         return true;
       }
-      if (this.isStoredAdmin()) {
+      const hasGranularAppointments = currentModules.some(m => m.startsWith('appointments-') || m.startsWith('agenda-'));
+      if (!hasGranularAppointments && currentModules.some(m => ['appointments', 'agenda', 'citas', 'reservas', 'prj-agenda', 'appointments-citas'].includes(m))) {
         return true;
       }
-      // Habilitar acceso a agenda para usuarios que tienen módulos operativos asignados
-      if (currentModules.some(m => ['sales', 'billing', 'company', 'customers', 'inventory', 'cash-register', 'cashregister', 'pos'].includes(m))) {
-        return true;
-      }
+      return false;
     }
 
     // 4. Mapeo Canónico de Módulos y Submódulos (MODULE_MAP)

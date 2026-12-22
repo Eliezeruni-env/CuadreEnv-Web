@@ -819,6 +819,15 @@ export class AuthService {
       agenda: 'appointments',
       citas: 'appointments',
       reservas: 'appointments',
+      appointmentscalendar: 'appointments-calendar',
+      appointmentsreservations: 'appointments-reservations',
+      appointmentsclients: 'appointments-clients',
+      appointmentsbookingpage: 'appointments-booking-page',
+      appointmentsservices: 'appointments-services',
+      appointmentsprofessionals: 'appointments-professionals',
+      appointmentsreports: 'appointments-reports',
+      appointmentssettings: 'appointments-settings',
+      appointmentscitas: 'appointments',
 
       // Venta fraccionada / menudeo y submódulos de ventas y productos
       productsdetailsales: 'products.detail_sales',
@@ -838,9 +847,6 @@ export class AuthService {
       productssettings: 'products-settings',
       configuracionproductos: 'products-settings',
     };
-    if (compact.startsWith('appointments') || compact.startsWith('agenda') || compact.startsWith('citas') || compact.startsWith('reservas')) {
-      return 'appointments';
-    }
     return aliases[compact] ?? compact;
   }
 
@@ -849,9 +855,14 @@ export class AuthService {
     if (licensed.includes('*')) return true;
 
     const normTarget = this.normalizeModuleCode(moduleCode);
-    if (normTarget === 'appointments' || normTarget.startsWith('appointments')) return true;
     const licensedNorm = licensed.map((m) => this.normalizeModuleCode(m));
     if (licensedNorm.includes(normTarget)) return true;
+
+    if (licensedNorm.includes('appointments')) {
+      if (normTarget === 'appointments' || normTarget.startsWith('appointments-')) {
+        return true;
+      }
+    }
 
     // Paquetes comerciales y jerarquías de módulos:
     if (licensedNorm.includes('company')) {
@@ -932,12 +943,7 @@ export class AuthService {
 
   hasModule(moduleCode: string): boolean {
     if (!moduleCode?.trim()) return false;
-    if (this.isSuperUser() || this.isPlatformSuperUser()) return true;
-
-    const norm = this.normalizeModuleCode(moduleCode);
-    if (norm === 'appointments' && (this.hasRole(['Admin', 'Owner', 'SuperUser', 'SuperAdmin', 'Manager']) || this.moduleAccessService.isStoredAdmin())) {
-      return true;
-    }
+    if (this.isPlatformSuperUser()) return true;
 
     // Si tiene comodín explícito '*' o 'all', otorgar acceso completo
     const assigned = this.allowedModules();
@@ -978,10 +984,10 @@ export class AuthService {
 
   hasLicensedModule(moduleCode: string): boolean {
     if (!moduleCode?.trim()) return false;
-    if (this.isSuperUser() || this.isPlatformSuperUser()) return true;
+    if (this.isPlatformSuperUser()) return true;
     if (this.hasAllModules()) return true;
     const norm = this.normalizeModuleCode(moduleCode);
-    if (norm === 'inventory-warehouses' || norm === 'appointments')
+    if (norm === 'inventory-warehouses')
       return true;
     const licensed = this.licensedModules();
     if (licensed === null) return true;
