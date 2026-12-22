@@ -409,13 +409,9 @@ export class ModuleAccessService {
     }
 
     // 3. Control de familia de configuración del sistema (idioma / tema)
+    // Si no tiene comodín '*' y el feature no está asignado explícitamente en allowedModules, ocultarlo.
     if (target.startsWith('system-')) {
-      const hasAnySystemConfigured = currentModules.some(m => m.startsWith('system-') || m.startsWith('system_'));
-      if (hasAnySystemConfigured) {
-        return false;
-      }
-      // Por defecto activado para no romper experiencia legacy si no fue restringido en USM
-      return true;
+      return false;
     }
 
     // 4. Control de familia Agenda & Citas
