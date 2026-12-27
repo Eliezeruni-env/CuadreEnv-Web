@@ -42,6 +42,7 @@ export const routes: Routes = [
   },
   {
     path: 'mobile',
+    canActivate: [authGuard, moduleGuard('mobile-pos')],
     loadComponent: () =>
       import('../features/sales/components/mobile-pos/mobile-owner-pos.component').then(
         (m) => m.MobileOwnerPosComponent,

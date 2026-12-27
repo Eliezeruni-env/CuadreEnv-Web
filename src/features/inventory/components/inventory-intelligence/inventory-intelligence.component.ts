@@ -33,10 +33,10 @@ export class InventoryIntelligenceComponent implements OnInit {
   reorderSuggestions = signal<ReorderSuggestion[]>([]);
   deadStockItems = signal<DeadStockItem[]>([]);
   profitMetrics = signal<GrossProfitMetric>({
-    totalSalesNet: 29690,
-    totalCogs: 9114,
-    grossProfit: 20576,
-    grossMarginPercent: 69.3,
+    totalSalesNet: 0,
+    totalCogs: 0,
+    grossProfit: 0,
+    grossMarginPercent: 0,
   });
 
   // Filtros
@@ -102,53 +102,23 @@ export class InventoryIntelligenceComponent implements OnInit {
     this.isLoading.set(true);
     try {
       const res = await this.intelligenceService.analyzeInventory(this.analysisDays());
-      if (res.reorderSuggestions && res.reorderSuggestions.length > 0) {
-        this.reorderSuggestions.set(res.reorderSuggestions);
-        this.deadStockItems.set(res.deadStockItems);
-        this.profitMetrics.set(res.profitMetrics);
-      } else {
-        // Fallback default sample matching Image 3
-        this.reorderSuggestions.set([
-          {
-            productId: 1,
-            productName: 'Coca-Cola Original · COCA-COLA SERVICES SA/NV',
-            barcode: '5449000000996',
-            currentStock: 10,
-            dailyVelocity: 3.03,
-            daysOfCover: 3,
-            leadTimeDays: 5,
-            safetyStock: 10,
-            reorderPoint: 26,
-            suggestedPurchaseQty: 91,
-            unitCost: 100,
-            estimatedInvestment: 9100,
-            supplierName: 'COCA-COLA SERVICES SA/NV',
-            urgency: 'WARNING',
-          },
-        ]);
-        this.deadStockItems.set([
-          {
-            productId: 2,
-            productName: 'Nesquik Chocolate 400g',
-            barcode: '7613033687140',
-            currentStock: 20,
-            unitCost: 255,
-            unitPrice: 320,
-            immobilizedCapital: 5100,
-            daysInactive: 45,
-            suggestedDiscountPercent: 15,
-            suggestedSalePrice: 272,
-          },
-        ]);
-        this.profitMetrics.set({
-          totalSalesNet: 29690,
-          totalCogs: 9114,
-          grossProfit: 20576,
-          grossMarginPercent: 69.3,
-        });
-      }
-    } catch (e) {
+      this.reorderSuggestions.set(res.reorderSuggestions || []);
+      this.deadStockItems.set(res.deadStockItems || []);
+      this.profitMetrics.set(
+        res.profitMetrics || {
+          totalSalesNet: 0,
+          totalCogs: 0,
+          grossProfit: 0,
+          grossMarginPercent: 0,
+        },
+      );
+    } catch (e: any) {
       console.error('Error calculando inteligencia de inventario:', e);
+      this.notificationService.error(
+        e?.response?.data?.message || 'No se pudo cargar la inteligencia de inventario desde el servidor.',
+      );
+      this.reorderSuggestions.set([]);
+      this.deadStockItems.set([]);
     } finally {
       this.isLoading.set(false);
     }
@@ -279,49 +249,32 @@ export class InventoryIntelligenceComponent implements OnInit {
         productDetails: orderLines,
       };
 
-      let finalOrderId: any = numericId;
-
-      if (this.purchaseService) {
-        try {
-          const res = await this.purchaseService.createPurchase(purchasePayload);
-          if (res?.data?.id) {
-            finalOrderId = res.data.id;
-          }
-        } catch {
-          // Local fallback handled in service
-        }
+      if (!this.purchaseService) {
+        throw new Error('Servicio de compras no disponible.');
       }
 
-      // Persistir explícitamente en PurchaseOrderReceiptService para visibilidad inmediata
-      const poOrder: any = {
-        id: finalOrderId,
-        orderNumber: poCode,
-        prefix: 'OC',
-        supplierId: 1,
-        supplierName: purchasePayload.supplierName,
-        warehouseId: 1,
-        warehouseName: 'Almacén Principal',
-        orderDate: new Date().toISOString(),
-        statusId: 1,
-        statusName: 'Pendiente',
-        total: totalAmount,
-        subTotal: totalAmount,
-        items: orderLines,
-        details: orderLines,
-        productDetails: orderLines,
-      };
+      const res = await this.purchaseService.createPurchase(purchasePayload);
+      const finalOrderId: any = res?.data?.id ?? numericId;
 
       if (this.poReceiptService) {
+        const poOrder: any = {
+          id: finalOrderId,
+          orderNumber: poCode,
+          prefix: 'OC',
+          supplierId: 1,
+          supplierName: purchasePayload.supplierName,
+          warehouseId: 1,
+          warehouseName: 'Almacén Principal',
+          orderDate: new Date().toISOString(),
+          statusId: 1,
+          statusName: 'Pendiente',
+          total: totalAmount,
+          subTotal: totalAmount,
+          items: orderLines,
+          details: orderLines,
+          productDetails: orderLines,
+        };
         this.poReceiptService.savePurchaseOrder(poOrder);
-      } else {
-        try {
-          const rawLocal = localStorage.getItem('cuadreenv_purchase_orders_db');
-          const localList = rawLocal ? JSON.parse(rawLocal) : [];
-          if (!localList.some((o: any) => o.id === poOrder.id || o.orderNumber === poOrder.orderNumber)) {
-            localList.unshift(poOrder);
-            localStorage.setItem('cuadreenv_purchase_orders_db', JSON.stringify(localList));
-          }
-        } catch {}
       }
 
       this.notificationService.success(

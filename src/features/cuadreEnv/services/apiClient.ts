@@ -178,28 +178,19 @@ let accessToken: string | null = null;
 export function setAccessToken(token: string | null) {
   accessToken = token;
   if (typeof window !== 'undefined') {
-    if (token) {
-      if (window.sessionStorage) {
+    if (window.sessionStorage) {
+      if (token) {
         sessionStorage.setItem('accessToken', token);
-        sessionStorage.setItem('auth_token', token);
-      }
-      if (window.localStorage) {
-        if (isRememberMe()) {
-          localStorage.setItem('accessToken', token);
-          localStorage.setItem('auth_token', token);
-        } else {
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('auth_token');
-        }
-      }
-    } else {
-      if (window.sessionStorage) {
+      } else {
         sessionStorage.removeItem('accessToken');
-        sessionStorage.removeItem('auth_token');
       }
-      if (window.localStorage) {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('auth_token');
+      sessionStorage.removeItem('auth_token');
+    }
+    // Never duplicate JWTs into localStorage
+    if (window.localStorage) {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('auth_token');
+      if (!token) {
         localStorage.removeItem('refreshToken');
         localStorage.removeItem('auth_refresh_token');
       }
@@ -209,24 +200,11 @@ export function setAccessToken(token: string | null) {
 
 export function getAccessToken(): string | null {
   if (accessToken) return accessToken;
-  if (typeof window !== 'undefined') {
-    const sessionToken =
-      window.sessionStorage &&
-      (sessionStorage.getItem('accessToken') ||
-        sessionStorage.getItem('auth_token'));
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    const sessionToken = sessionStorage.getItem('accessToken');
     if (sessionToken) {
       accessToken = sessionToken;
       return sessionToken;
-    }
-
-    if (isRememberMe() && window.localStorage) {
-      const localToken =
-        localStorage.getItem('accessToken') ||
-        localStorage.getItem('auth_token');
-      if (localToken) {
-        accessToken = localToken;
-        return localToken;
-      }
     }
   }
   return null;
@@ -236,21 +214,11 @@ let memoryRefreshToken: string | null = null;
 
 export function getRefreshToken(): string | null {
   if (memoryRefreshToken) return memoryRefreshToken;
-  if (typeof window !== 'undefined') {
-    const sessionRefresh =
-      window.sessionStorage &&
-      (sessionStorage.getItem('refreshToken') ||
-        sessionStorage.getItem('auth_refresh_token'));
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    const sessionRefresh = sessionStorage.getItem('refreshToken');
     if (sessionRefresh) {
       memoryRefreshToken = sessionRefresh;
       return sessionRefresh;
-    }
-
-    if (isRememberMe() && window.localStorage) {
-      return (
-        localStorage.getItem('refreshToken') ||
-        localStorage.getItem('auth_refresh_token')
-      );
     }
   }
   return null;
@@ -259,29 +227,17 @@ export function getRefreshToken(): string | null {
 export function setRefreshToken(token?: string | null) {
   memoryRefreshToken = token ?? null;
   if (typeof window !== 'undefined') {
-    if (token) {
-      if (window.sessionStorage) {
+    if (window.sessionStorage) {
+      if (token) {
         sessionStorage.setItem('refreshToken', token);
-        sessionStorage.setItem('auth_refresh_token', token);
-      }
-      if (window.localStorage) {
-        if (isRememberMe()) {
-          localStorage.setItem('refreshToken', token);
-          localStorage.setItem('auth_refresh_token', token);
-        } else {
-          localStorage.removeItem('refreshToken');
-          localStorage.removeItem('auth_refresh_token');
-        }
-      }
-    } else {
-      if (window.sessionStorage) {
+      } else {
         sessionStorage.removeItem('refreshToken');
-        sessionStorage.removeItem('auth_refresh_token');
       }
-      if (window.localStorage) {
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('auth_refresh_token');
-      }
+      sessionStorage.removeItem('auth_refresh_token');
+    }
+    if (window.localStorage) {
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('auth_refresh_token');
     }
   }
 }

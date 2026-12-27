@@ -125,7 +125,7 @@ export class LotExpirationTrackerComponent implements OnInit {
     }
   }
 
-  saveNewLot(): void {
+  async saveNewLot(): Promise<void> {
     const pId = Number(this.selectedProductId());
     const prod = this.productsList().find((p) => p.id === pId);
 
@@ -144,24 +144,35 @@ export class LotExpirationTrackerComponent implements OnInit {
       return;
     }
 
-    const created = this.lotService.saveLotBatch({
-      productId: Number(prod.id) || 1,
-      productName: prod.description || `Producto #${prod.id}`,
-      barcode: prod.barcode || undefined,
-      lotNumber: this.newLotNumber().trim(),
-      expirationDate: this.newExpirationDate(),
-      quantity: Number(this.newQuantity()) || 1,
-      unitCost: Number(this.newCost()) || Number(prod.cost || 0),
-    });
+    this.isLoading.set(true);
+    try {
+      const created = await this.lotService.saveLotBatch({
+        productId: Number(prod.id) || 1,
+        productName: prod.description || `Producto #${prod.id}`,
+        barcode: prod.barcode || undefined,
+        lotNumber: this.newLotNumber().trim(),
+        expirationDate: this.newExpirationDate(),
+        quantity: Number(this.newQuantity()) || 1,
+        unitCost: Number(this.newCost()) || Number(prod.cost || 0),
+      });
 
-    this.lots.update((list) => [created, ...list]);
-    this.notificationService.success(`Lote ${created.lotNumber} registrado correctamente.`);
-    this.closeCreateModal();
+      this.lots.update((list) => [created, ...list].sort((a, b) => a.daysRemaining - b.daysRemaining));
+      this.notificationService.success(`Lote ${created.lotNumber} registrado correctamente.`);
+      this.closeCreateModal();
+    } catch (e: any) {
+      this.notificationService.error(e?.response?.data?.message || e?.message || 'Error al guardar el lote.');
+    } finally {
+      this.isLoading.set(false);
+    }
   }
 
-  deleteLot(id: string): void {
-    this.lotService.deleteLotBatch(id);
-    this.lots.update((list) => list.filter((l) => l.id !== id));
-    this.notificationService.info('Registro de lote eliminado.');
+  async deleteLot(id: string): Promise<void> {
+    try {
+      await this.lotService.deleteLotBatch(id);
+      this.lots.update((list) => list.filter((l) => l.id !== id));
+      this.notificationService.info('Registro de lote eliminado.');
+    } catch (e: any) {
+      this.notificationService.error(e?.response?.data?.message || e?.message || 'Error al eliminar el lote.');
+    }
   }
 }
